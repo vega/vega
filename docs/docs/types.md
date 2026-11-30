@@ -148,7 +148,7 @@ All variants also accept the [common pattern properties](#PatternCommon) describ
 <a name="PatternNamed" href="#PatternNamed">#</a>
 **Named Pattern**
 
-References a pattern definition from the pattern registry by name. Vega includes the following built-in patterns, reproducing a common texture vocabulary: `diagonal-stripe`, `horizontal-stripe`, `vertical-stripe`, `caps`, `circles`, `crosses`, `crosshatch`, `grid`, `squares`, `nylon`, `waves`, `woven`, and `houndstooth`. Additional patterns can be registered at runtime using the [vega.pattern](../api/extensibility/#patterns) extensibility method.
+References a pattern definition from the pattern registry by name. Vega includes the following built-in patterns, reproducing a common texture vocabulary: `diagonal-stripe`, `horizontal-stripe`, `vertical-stripe`, `caps`, `circles`, `crosses`, `crosshatch`, `grid`, `squares`, `nylon`, `waves`, `woven`, and `houndstooth`.
 
 A named pattern's geometry and tile size are locked to its registry definition, so that its visual design (for example, stripe continuity) cannot be broken by overrides; use the `scale` property to resize a named pattern, and the `foreground` and `background` properties to recolor it.
 

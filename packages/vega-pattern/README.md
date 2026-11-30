@@ -12,7 +12,7 @@ A pattern is an object with a single `pattern` property. Four variants are disti
 
 ### Named
 
-References a [built-in pattern](#built-in-patterns) (or one added via [`pattern`](#pattern)) by name. Geometry and tile size are locked at registration; use `foreground`/`background` to recolor and `scale` to resize.
+References a [built-in pattern](#built-in-patterns) by name. Geometry and tile size are locked to the built-in definition; use `foreground`/`background` to recolor and `scale` to resize.
 
 ```json
 {
@@ -140,33 +140,6 @@ A print-friendly palette interleaving solid greyscale values with textures, the 
 Pattern values may also be listed directly in a range array, mixed freely with plain colors: `"range": [{"pattern": {"name": "crosshatch"}}, "#f58518"]`.
 
 ## API Reference
-
-<a name="pattern" href="#pattern">#</a>
-vega.<b>pattern</b>(<i>name</i>[, <i>definition</i>])
-[<>](https://github.com/vega/vega/blob/master/packages/vega-pattern/src/patterns.ts "Source")
-
-Registry function for adding and accessing named pattern definitions, in the manner of [`vega.scheme`](https://vega.github.io/vega/docs/api/extensibility/#schemes). The *name* argument is a String; names are *not* case sensitive. If *definition* is not provided, this method returns the matching registry entry, or `null` if none exists. If *definition* is provided, it is stored (a shallow copy) under *name*, overwriting any existing entry. Re-exported on the top-level `vega` namespace.
-
-A definition declares the pattern geometry with exactly one of:
-
-- `shape` (an SVG path string in tile coordinates)
-- `rule` (an angled lines generator)
-- `url` (an image to tile), along with a `tileSize` and optional default `fill`, `stroke`, `strokeWidth`, and `background`.
-
-Once registered, a pattern's geometry and `tileSize` are locked: specifications referencing it by name may recolor and resize it, but not alter its design.
-
-```js
-// register a custom pattern, then reference it by name in a spec
-vega.pattern('bricks', {
-  shape: 'M0,6 H12 M6,0 V6',
-  tileSize: 12,
-  stroke: '#000',
-  strokeWidth: 1
-});
-
-vega.pattern('bricks'); // { shape: 'M0,6 H12 M6,0 V6', tileSize: 12, … }
-vega.pattern('nope');   // null
-```
 
 <a name="pattern-expression" href="#pattern-expression">#</a>
 <b>pattern</b>(<i>spec</i>[, <i>overrides</i>]) · expression function

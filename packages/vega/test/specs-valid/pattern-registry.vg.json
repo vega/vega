@@ -1,6 +1,6 @@
 {
   "$schema": "https://vega.github.io/schema/vega/v6.json",
-  "description": "The four pattern-wrapper variant kinds side by side: a named (registry) pattern, an inline shape-path pattern, an inline generated rule pattern, and an image pattern. Programmatic extension of the built-in registry (registering a brand-new named pattern at runtime) is a JS-API capability -- analogous to vega-scale's scheme() -- exercised in pattern-registry-test.js rather than spec JSON, since specs cannot call into the registration function.",
+  "description": "The four pattern-wrapper variant kinds side by side: a named (registry) pattern, an inline shape-path pattern, an inline generated rule pattern, and an image pattern.",
   "width": 360,
   "height": 100,
   "padding": 5,
