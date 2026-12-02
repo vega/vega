@@ -1,5 +1,5 @@
 import {Operator} from 'vega-dataflow';
-import {compare, inherits} from 'vega-util';
+import {compare, inherits, isArray} from 'vega-util';
 
 /**
  * Generates a comparator function.
@@ -18,5 +18,12 @@ inherits(Compare, Operator);
 function update(_) {
   return (this.value && !_.modified())
     ? this.value
-    : compare(_.fields, _.orders);
+    : compare(comparatorValues(_.fields), comparatorValues(_.orders));
+}
+
+function comparatorValues(values) {
+  // The parser puts a standalone signal reference in a single parameter slot.
+  return isArray(values) && values.length === 1 && isArray(values[0])
+    ? values[0]
+    : values;
 }
