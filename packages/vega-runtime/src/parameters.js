@@ -130,7 +130,14 @@ function getSubflow(_, ctx) {
     const subctx = ctx.fork().parse(spec),
           op = subctx.get(spec.operators[0].id),
           p = subctx.signals.parent;
-    if (p) p.set(parent);
+    if (p) {
+      p.set(parent);
+      if (p !== op && hasOwnProperty(subctx.signals, 'parent')) {
+        // Upstream transforms can mutate the parent datum in place.
+        p.modified(true);
+        dataflow.connect(p, p.parameters({pulse: op}));
+      }
+    }
     op.detachSubflow = () => ctx.detach(subctx);
     return op;
   };
