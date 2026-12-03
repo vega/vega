@@ -1,11 +1,12 @@
 import { SignalRef } from '../index.js';
+import { Pattern } from './encode.js';
 import { ColorScheme } from './scheme.js';
 
 export type RangeEnum =
   'width' | 'height' | 'symbol' | 'category' | 'ordinal' | 'ramp' | 'diverging' | 'heatmap';
 
 export type RangeRawArray = (number | SignalRef)[];
-export type RangeRaw = (null | boolean | string | number | SignalRef | RangeRawArray)[];
+export type RangeRaw = (null | boolean | string | number | SignalRef | RangeRawArray | Pattern)[];
 export type RangeScheme =
   | RangeEnum
   | RangeRaw
