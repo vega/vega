@@ -89,7 +89,7 @@ inherits(Bin, Transform, {
     }
 
     // start + n * step can round a few ulps below the extent maximum,
-    // so values within that error still go into the last bin (#4387)
+    // so values within that error still go into the last bin
     const eps = Epsilon * Math.max(Math.abs(start), Math.abs(stop));
 
     const f = function(t) {
