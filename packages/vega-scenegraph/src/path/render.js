@@ -313,15 +313,16 @@ export default function(context, path, l, t, sX, sY) {
   }
 }
 
-function drawArc(context, x, y, [rx, ry, rotation, large, sweep, endX, endY]) {
+function drawArc(context, x, y, [radiusX, radiusY, rotation, largeArcFlag, sweepFlag, endX, endY]) {
+  // https://www.w3.org/TR/SVG2/paths.html#ArcOutOfRangeParameters
   // SVG omits arcs with coincident endpoints, even when a radius is zero.
   if (x === endX && y === endY) return;
-  if (rx === 0 || ry === 0) {
+  if (radiusX === 0 || radiusY === 0) {
     context.lineTo(endX, endY);
     return;
   }
 
-  const seg = segments(endX, endY, rx, ry, large, sweep, rotation, x, y);
+  const seg = segments(endX, endY, radiusX, radiusY, largeArcFlag, sweepFlag, rotation, x, y);
   for (let i=0; i<seg.length; ++i) {
     const bez = bezier(seg[i]);
     context.bezierCurveTo(bez[0], bez[1], bez[2], bez[3], bez[4], bez[5]);
