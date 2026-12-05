@@ -2,6 +2,7 @@ import Bounds from '../Bounds.js';
 import {DegToRad, HalfPi} from '../util/constants.js';
 import {font, lineHeight, offset, textLines, textMetrics, textValue} from '../util/text.js';
 import {intersectBoxLine} from '../util/intersect.js';
+import {isPattern} from '../util/pattern.js';
 import {visit} from '../util/visit.js';
 import blend from '../util/canvas/blend.js';
 import fill from '../util/canvas/fill.js';
@@ -109,14 +110,23 @@ function draw(context, scene, bounds) {
     x = p.x1,
     y = p.y1;
 
-    if (item.angle) {
+    // a pattern is laid out in the coordinate space of the svg text
+    // element, so draw patterned text in that same space
+    const dx = item.dx || 0,
+          dy = (item.dy || 0) + offset(item),
+          local = isPattern(item.fill) || isPattern(item.stroke);
+
+    if (item.angle || local) {
       context.save();
       context.translate(x, y);
-      context.rotate(item.angle * DegToRad);
+      if (item.angle) context.rotate(item.angle * DegToRad);
+      if (local) context.translate(dx, dy);
       x = y = 0; // reset x, y
     }
-    x += (item.dx || 0);
-    y += (item.dy || 0) + offset(item);
+    if (!local) {
+      x += dx;
+      y += dy;
+    }
 
     tl = textLines(item);
     blend(context, item);
@@ -142,7 +152,7 @@ function draw(context, scene, bounds) {
       }
     }
 
-    if (item.angle) context.restore();
+    if (item.angle || local) context.restore();
   });
 }
 

@@ -4,10 +4,12 @@ import marks from './marks/index.js';
 import {ariaItemAttributes, ariaMarkAttributes} from './util/aria.js';
 import {cssClass, domChild, domClear, domCreate} from './util/dom.js';
 import {serializeXML} from './util/markup.js';
+import {isPattern} from './util/pattern.js';
 import {fontFamily, fontSize, lineHeight, textLines, textValue} from './util/text.js';
 import {visit} from './util/visit.js';
 import clip from './util/svg/clip.js';
 import metadata from './util/svg/metadata.js';
+import {patternRef, updatePatterns} from './util/svg/pattern.js';
 import {rootAttributes, stylesAttr, stylesCss} from './util/svg/styles.js';
 import {isArray} from 'vega-util';
 
@@ -354,6 +356,8 @@ export default class SVGRenderer extends Renderer {
       } else {
         if (isGradient(value)) {
           value = gradientRef(value, this._defs.gradient, href());
+        } else if (isPattern(value)) {
+          value = patternRef(value, this._defs.pattern, href(), item);
         }
         el.setAttribute(name, value + '');
       }
@@ -388,6 +392,11 @@ export default class SVGRenderer extends Renderer {
       index = updateClipping(el, defs.clipping[id], index);
     }
 
+    if (Object.keys(defs.pattern).length) {
+      if (!el) defs.el = (el = domChild(svg, RootIndex + 1, 'defs', svgns));
+      index = updatePatterns(el, defs.pattern, index);
+    }
+
     // clean-up
     if (el) {
       index === 0
@@ -403,6 +412,7 @@ export default class SVGRenderer extends Renderer {
     const def = this._defs;
     def.gradient = {};
     def.clipping = {};
+    def.pattern = {};
   }
 }
 
