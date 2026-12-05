@@ -9,6 +9,7 @@
     "Line & Area Charts": [
         {"name": "line-chart"},
         {"name": "area-chart"},
+        {"name": "pattern-area-chart"},
         {"name": "stacked-area-chart"},
         {"name": "horizon-graph"},
         {"name": "job-voyager"}
