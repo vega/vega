@@ -35,6 +35,7 @@ All Vega packages, by category:
   - [vega-expression](/packages/vega-expression): Vega expression language parser and standard function library.
   - [vega-format](/packages/vega-format): String formatting utilities and locale management for number and date values.
   - [vega-loader](/packages/vega-loader): Load and parse external files.
+  - [vega-pattern](/packages/vega-pattern): Built-in patterns for filling and stroking marks.
   - [vega-projection](/packages/vega-projection): Cartographic projections for geographic data.
   - [vega-projection-extended](/packages/vega-projection-extended): Extended collection of cartographic projections.
   - [vega-scale](/packages/vega-scale): Scale functions (linear, log, ordinal) and related methods.
