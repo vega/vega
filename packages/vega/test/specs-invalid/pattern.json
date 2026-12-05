@@ -1,0 +1,11 @@
+[
+  {"marks": [{"type": "rect", "encode": {"enter": {"fill": {"value": {"pattern": "circles"}}}}}]},
+  {"marks": [{"type": "rect", "encode": {"enter": {"fill": {"value": {"pattern": {}}}}}}]},
+  {"marks": [{"type": "rect", "encode": {"enter": {"fill": {"value": {"pattern": {"foreground": "red"}}}}}}]},
+  {"marks": [{"type": "rect", "encode": {"enter": {"fill": {"value": {"pattern": {"name": 1}}}}}}]},
+  {"marks": [{"type": "rect", "encode": {"enter": {"fill": {"value": {"pattern": {"name": "circles", "extra": 1}}}}}}]},
+  {"marks": [{"type": "rect", "encode": {"enter": {"fill": {"value": {"pattern": {"name": "circles", "repeat": "both"}}}}}}]},
+  {"marks": [{"type": "rect", "encode": {"enter": {"fill": {"value": {"pattern": {"name": "circles", "origin": "group"}}}}}}]},
+  {"marks": [{"type": "rect", "encode": {"enter": {"fill": {"value": {"pattern": {"name": "circles", "scale": "2"}}}}}}]},
+  {"marks": [{"type": "rect", "encode": {"enter": {"stroke": {"value": {"pattern": {"name": "circles"}, "extra": 1}}}}}]}
+]

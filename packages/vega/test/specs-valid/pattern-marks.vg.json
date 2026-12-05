@@ -1,0 +1,390 @@
+{
+  "$schema": "https://vega.github.io/schema/vega/v6.json",
+  "description": "Pattern fills and strokes for each mark type, and the effect of each pattern property.",
+  "width": 640,
+  "height": 345,
+  "padding": 5,
+
+  "signals": [
+    {
+      "name": "patternName",
+      "value": "diagonal-stripe",
+      "bind": {
+        "input": "select",
+        "name": "pattern",
+        "options": [
+          "diagonal-stripe", "horizontal-stripe", "vertical-stripe", "caps",
+          "circles", "crosses", "crosshatch", "grid", "houndstooth", "nylon",
+          "squares", "waves", "woven"
+        ]
+      }
+    },
+    {
+      "name": "patternOrigin",
+      "value": "view",
+      "bind": {"input": "select", "name": "origin", "options": ["view", "mark"]}
+    },
+    {
+      "name": "patternFill",
+      "update": "{pattern: {name: patternName, origin: patternOrigin}}"
+    }
+  ],
+
+  "data": [
+    {
+      "name": "series",
+      "values": [
+        {"t": 0, "v": 20}, {"t": 1, "v": 50}, {"t": 2, "v": 30},
+        {"t": 3, "v": 60}, {"t": 4, "v": 40}
+      ]
+    },
+    {
+      "name": "labels",
+      "values": [
+        {"x": 45, "y": 96, "text": "rect"},
+        {"x": 135, "y": 96, "text": "symbol"},
+        {"x": 230, "y": 96, "text": "symbol, angle"},
+        {"x": 320, "y": 96, "text": "arc"},
+        {"x": 411, "y": 96, "text": "path, scale"},
+        {"x": 550, "y": 96, "text": "text"},
+        {"x": 45, "y": 216, "text": "group"},
+        {"x": 155, "y": 216, "text": "rule"},
+        {"x": 280, "y": 216, "text": "line"},
+        {"x": 410, "y": 216, "text": "area"},
+        {"x": 540, "y": 216, "text": "trail"},
+        {"x": 40, "y": 326, "text": "colors"},
+        {"x": 110, "y": 326, "text": "scale"},
+        {"x": 180, "y": 326, "text": "strokeWidth"},
+        {"x": 250, "y": 326, "text": "repeat: false"},
+        {"x": 320, "y": 326, "text": "repeat: x"},
+        {"x": 390, "y": 326, "text": "repeat: y"},
+        {"x": 460, "y": 326, "text": "origin: view"},
+        {"x": 530, "y": 326, "text": "origin: mark"},
+        {"x": 600, "y": 326, "text": "stroke"}
+      ]
+    }
+  ],
+
+  "marks": [
+    {
+      "type": "text",
+      "from": {"data": "labels"},
+      "encode": {
+        "enter": {
+          "x": {"field": "x"},
+          "y": {"field": "y"},
+          "text": {"field": "text"},
+          "align": {"value": "center"},
+          "fontSize": {"value": 10},
+          "fill": {"value": "#444"}
+        }
+      }
+    },
+    {
+      "type": "group",
+      "encode": {
+        "enter": {"x": {"value": 10}, "y": {"value": 10}}
+      },
+      "marks": [
+        {
+          "type": "rect",
+          "encode": {
+            "enter": {
+              "x": {"value": 0},
+              "y": {"value": 0},
+              "width": {"value": 70},
+              "height": {"value": 70},
+              "stroke": {"value": "#333"}
+            },
+            "update": {"fill": {"signal": "patternFill"}}
+          }
+        },
+        {
+          "type": "symbol",
+          "encode": {
+            "enter": {
+              "x": {"value": 125},
+              "y": {"value": 35},
+              "size": {"value": 4000},
+              "shape": {"value": "circle"},
+              "stroke": {"value": "#333"}
+            },
+            "update": {"fill": {"signal": "patternFill"}}
+          }
+        },
+        {
+          "type": "symbol",
+          "encode": {
+            "enter": {
+              "x": {"value": 220},
+              "y": {"value": 35},
+              "size": {"value": 3600},
+              "shape": {"value": "square"},
+              "angle": {"value": 30},
+              "stroke": {"value": "#333"}
+            },
+            "update": {"fill": {"signal": "patternFill"}}
+          }
+        },
+        {
+          "type": "arc",
+          "encode": {
+            "enter": {
+              "x": {"value": 310},
+              "y": {"value": 35},
+              "innerRadius": {"value": 10},
+              "outerRadius": {"value": 35},
+              "startAngle": {"value": 0},
+              "endAngle": {"value": 4.5},
+              "stroke": {"value": "#333"}
+            },
+            "update": {"fill": {"signal": "patternFill"}}
+          }
+        },
+        {
+          "type": "path",
+          "encode": {
+            "enter": {
+              "x": {"value": 365},
+              "y": {"value": 5},
+              "path": {"value": "M30,0 L37,18 L57,18 L41,29 L48,46 L30,35 L12,46 L19,29 L3,18 L23,18 Z"},
+              "scaleX": {"value": 1.2},
+              "scaleY": {"value": 1.3},
+              "stroke": {"value": "#333"}
+            },
+            "update": {"fill": {"signal": "patternFill"}}
+          }
+        },
+        {
+          "type": "text",
+          "encode": {
+            "enter": {
+              "x": {"value": 465},
+              "y": {"value": 58},
+              "text": {"value": "Vega"},
+              "fontSize": {"value": 60},
+              "fontWeight": {"value": 900},
+              "stroke": {"value": "#333"}
+            },
+            "update": {"fill": {"signal": "patternFill"}}
+          }
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "encode": {
+        "enter": {"x": {"value": 10}, "y": {"value": 130}}
+      },
+      "marks": [
+        {
+          "type": "group",
+          "encode": {
+            "enter": {
+              "x": {"value": 0},
+              "y": {"value": 0},
+              "width": {"value": 70},
+              "height": {"value": 70},
+              "stroke": {"value": "#333"}
+            },
+            "update": {"fill": {"signal": "patternFill"}}
+          },
+          "marks": [
+            {
+              "type": "rect",
+              "encode": {
+                "enter": {
+                  "x": {"value": 20},
+                  "y": {"value": 20},
+                  "width": {"value": 30},
+                  "height": {"value": 30},
+                  "fill": {"value": "#fff"},
+                  "stroke": {"value": "#333"}
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "rule",
+          "encode": {
+            "enter": {
+              "x": {"value": 100},
+              "y": {"value": 35},
+              "x2": {"value": 190},
+              "y2": {"value": 35},
+              "strokeWidth": {"value": 40}
+            },
+            "update": {"stroke": {"signal": "patternFill"}}
+          }
+        },
+        {
+          "type": "line",
+          "from": {"data": "series"},
+          "encode": {
+            "enter": {
+              "x": {"signal": "220 + 25 * datum.t"},
+              "y": {"signal": "70 - datum.v"},
+              "strokeWidth": {"value": 14}
+            },
+            "update": {"stroke": {"signal": "patternFill"}}
+          }
+        },
+        {
+          "type": "area",
+          "from": {"data": "series"},
+          "encode": {
+            "enter": {
+              "x": {"signal": "350 + 25 * datum.t"},
+              "y": {"signal": "70 - datum.v"},
+              "y2": {"value": 70},
+              "stroke": {"value": "#333"}
+            },
+            "update": {"fill": {"signal": "patternFill"}}
+          }
+        },
+        {
+          "type": "trail",
+          "from": {"data": "series"},
+          "encode": {
+            "enter": {
+              "x": {"signal": "480 + 25 * datum.t"},
+              "y": {"signal": "70 - datum.v"},
+              "size": {"signal": "8 + datum.v / 3"}
+            },
+            "update": {"fill": {"signal": "patternFill"}}
+          }
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "encode": {
+        "enter": {"x": {"value": 10}, "y": {"value": 250}}
+      },
+      "marks": [
+        {
+          "type": "rect",
+          "encode": {
+            "enter": {
+              "x": {"value": 0},
+              "width": {"value": 60},
+              "height": {"value": 60},
+              "stroke": {"value": "#333"},
+              "fill": {
+                "value": {
+                  "pattern": {"name": "circles", "foreground": "crimson", "background": "#eee"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "rect",
+          "encode": {
+            "enter": {
+              "x": {"value": 70},
+              "width": {"value": 60},
+              "height": {"value": 60},
+              "stroke": {"value": "#333"},
+              "fill": {"value": {"pattern": {"name": "crosshatch", "scale": 2}}}
+            }
+          }
+        },
+        {
+          "type": "rect",
+          "encode": {
+            "enter": {
+              "x": {"value": 140},
+              "width": {"value": 60},
+              "height": {"value": 60},
+              "stroke": {"value": "#333"},
+              "fill": {
+                "value": {
+                  "pattern": {"name": "grid", "strokeWidth": 3, "shapeRendering": "crispEdges"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "rect",
+          "encode": {
+            "enter": {
+              "x": {"value": 210},
+              "width": {"value": 60},
+              "height": {"value": 60},
+              "stroke": {"value": "#333"},
+              "fill": {"value": {"pattern": {"name": "waves", "repeat": false, "scale": 3}}}
+            }
+          }
+        },
+        {
+          "type": "rect",
+          "encode": {
+            "enter": {
+              "x": {"value": 280},
+              "width": {"value": 60},
+              "height": {"value": 60},
+              "stroke": {"value": "#333"},
+              "fill": {"value": {"pattern": {"name": "squares", "repeat": "x"}}}
+            }
+          }
+        },
+        {
+          "type": "rect",
+          "encode": {
+            "enter": {
+              "x": {"value": 350},
+              "width": {"value": 60},
+              "height": {"value": 60},
+              "stroke": {"value": "#333"},
+              "fill": {"value": {"pattern": {"name": "squares", "repeat": "y"}}}
+            }
+          }
+        },
+        {
+          "type": "rect",
+          "encode": {
+            "enter": {
+              "x": {"value": 423},
+              "y": {"value": 3},
+              "width": {"value": 54},
+              "height": {"value": 54},
+              "stroke": {"value": "#333"},
+              "fill": {"value": {"pattern": {"name": "houndstooth", "origin": "view"}}}
+            }
+          }
+        },
+        {
+          "type": "rect",
+          "encode": {
+            "enter": {
+              "x": {"value": 493},
+              "y": {"value": 3},
+              "width": {"value": 54},
+              "height": {"value": 54},
+              "stroke": {"value": "#333"},
+              "fill": {"value": {"pattern": {"name": "houndstooth", "origin": "mark"}}}
+            }
+          }
+        },
+        {
+          "type": "rect",
+          "encode": {
+            "enter": {
+              "x": {"value": 565},
+              "y": {"value": 5},
+              "width": {"value": 50},
+              "height": {"value": 50},
+              "strokeWidth": {"value": 10},
+              "stroke": {
+                "value": {"pattern": {"name": "diagonal-stripe", "foreground": "navy"}}
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,687 @@
+{
+  "marktype": "group",
+  "name": "root",
+  "role": "frame",
+  "interactive": true,
+  "clip": false,
+  "items": [
+    {
+      "items": [
+        {
+          "marktype": "text",
+          "role": "mark",
+          "interactive": true,
+          "clip": false,
+          "items": [
+            {
+              "x": 45,
+              "y": 96,
+              "align": "center",
+              "fill": "#444",
+              "text": "rect",
+              "font": "sans-serif",
+              "fontSize": 10
+            },
+            {
+              "x": 135,
+              "y": 96,
+              "align": "center",
+              "fill": "#444",
+              "text": "symbol",
+              "font": "sans-serif",
+              "fontSize": 10
+            },
+            {
+              "x": 230,
+              "y": 96,
+              "align": "center",
+              "fill": "#444",
+              "text": "symbol, angle",
+              "font": "sans-serif",
+              "fontSize": 10
+            },
+            {
+              "x": 320,
+              "y": 96,
+              "align": "center",
+              "fill": "#444",
+              "text": "arc",
+              "font": "sans-serif",
+              "fontSize": 10
+            },
+            {
+              "x": 411,
+              "y": 96,
+              "align": "center",
+              "fill": "#444",
+              "text": "path, scale",
+              "font": "sans-serif",
+              "fontSize": 10
+            },
+            {
+              "x": 550,
+              "y": 96,
+              "align": "center",
+              "fill": "#444",
+              "text": "text",
+              "font": "sans-serif",
+              "fontSize": 10
+            },
+            {
+              "x": 45,
+              "y": 216,
+              "align": "center",
+              "fill": "#444",
+              "text": "group",
+              "font": "sans-serif",
+              "fontSize": 10
+            },
+            {
+              "x": 155,
+              "y": 216,
+              "align": "center",
+              "fill": "#444",
+              "text": "rule",
+              "font": "sans-serif",
+              "fontSize": 10
+            },
+            {
+              "x": 280,
+              "y": 216,
+              "align": "center",
+              "fill": "#444",
+              "text": "line",
+              "font": "sans-serif",
+              "fontSize": 10
+            },
+            {
+              "x": 410,
+              "y": 216,
+              "align": "center",
+              "fill": "#444",
+              "text": "area",
+              "font": "sans-serif",
+              "fontSize": 10
+            },
+            {
+              "x": 540,
+              "y": 216,
+              "align": "center",
+              "fill": "#444",
+              "text": "trail",
+              "font": "sans-serif",
+              "fontSize": 10
+            },
+            {
+              "x": 40,
+              "y": 326,
+              "align": "center",
+              "fill": "#444",
+              "text": "colors",
+              "font": "sans-serif",
+              "fontSize": 10
+            },
+            {
+              "x": 110,
+              "y": 326,
+              "align": "center",
+              "fill": "#444",
+              "text": "scale",
+              "font": "sans-serif",
+              "fontSize": 10
+            },
+            {
+              "x": 180,
+              "y": 326,
+              "align": "center",
+              "fill": "#444",
+              "text": "strokeWidth",
+              "font": "sans-serif",
+              "fontSize": 10
+            },
+            {
+              "x": 250,
+              "y": 326,
+              "align": "center",
+              "fill": "#444",
+              "text": "repeat: false",
+              "font": "sans-serif",
+              "fontSize": 10
+            },
+            {
+              "x": 320,
+              "y": 326,
+              "align": "center",
+              "fill": "#444",
+              "text": "repeat: x",
+              "font": "sans-serif",
+              "fontSize": 10
+            },
+            {
+              "x": 390,
+              "y": 326,
+              "align": "center",
+              "fill": "#444",
+              "text": "repeat: y",
+              "font": "sans-serif",
+              "fontSize": 10
+            },
+            {
+              "x": 460,
+              "y": 326,
+              "align": "center",
+              "fill": "#444",
+              "text": "origin: view",
+              "font": "sans-serif",
+              "fontSize": 10
+            },
+            {
+              "x": 530,
+              "y": 326,
+              "align": "center",
+              "fill": "#444",
+              "text": "origin: mark",
+              "font": "sans-serif",
+              "fontSize": 10
+            },
+            {
+              "x": 600,
+              "y": 326,
+              "align": "center",
+              "fill": "#444",
+              "text": "stroke",
+              "font": "sans-serif",
+              "fontSize": 10
+            }
+          ],
+          "zindex": 0
+        },
+        {
+          "marktype": "group",
+          "role": "scope",
+          "interactive": true,
+          "clip": false,
+          "items": [
+            {
+              "items": [
+                {
+                  "marktype": "rect",
+                  "role": "mark",
+                  "interactive": true,
+                  "clip": false,
+                  "items": [
+                    {
+                      "x": 0,
+                      "y": 0,
+                      "width": 70,
+                      "height": 70,
+                      "fill": {},
+                      "stroke": "#333"
+                    }
+                  ],
+                  "zindex": 0
+                },
+                {
+                  "marktype": "symbol",
+                  "role": "mark",
+                  "interactive": true,
+                  "clip": false,
+                  "items": [
+                    {
+                      "x": 125,
+                      "y": 35,
+                      "fill": {},
+                      "stroke": "#333",
+                      "size": 4000,
+                      "shape": "circle"
+                    }
+                  ],
+                  "zindex": 0
+                },
+                {
+                  "marktype": "symbol",
+                  "role": "mark",
+                  "interactive": true,
+                  "clip": false,
+                  "items": [
+                    {
+                      "x": 220,
+                      "y": 35,
+                      "fill": {},
+                      "stroke": "#333",
+                      "size": 3600,
+                      "shape": "square",
+                      "angle": 30
+                    }
+                  ],
+                  "zindex": 0
+                },
+                {
+                  "marktype": "arc",
+                  "role": "mark",
+                  "interactive": true,
+                  "clip": false,
+                  "items": [
+                    {
+                      "x": 310,
+                      "y": 35,
+                      "fill": {},
+                      "stroke": "#333",
+                      "startAngle": 0,
+                      "endAngle": 4.5,
+                      "innerRadius": 10,
+                      "outerRadius": 35
+                    }
+                  ],
+                  "zindex": 0
+                },
+                {
+                  "marktype": "path",
+                  "role": "mark",
+                  "interactive": true,
+                  "clip": false,
+                  "items": [
+                    {
+                      "x": 365,
+                      "y": 5,
+                      "fill": {},
+                      "stroke": "#333",
+                      "path": "M30,0 L37,18 L57,18 L41,29 L48,46 L30,35 L12,46 L19,29 L3,18 L23,18 Z",
+                      "scaleX": 1.2,
+                      "scaleY": 1.3
+                    }
+                  ],
+                  "zindex": 0
+                },
+                {
+                  "marktype": "text",
+                  "role": "mark",
+                  "interactive": true,
+                  "clip": false,
+                  "items": [
+                    {
+                      "x": 465,
+                      "y": 58,
+                      "fill": {},
+                      "stroke": "#333",
+                      "text": "Vega",
+                      "font": "sans-serif",
+                      "fontSize": 60,
+                      "fontWeight": 900
+                    }
+                  ],
+                  "zindex": 0
+                }
+              ],
+              "x": 10,
+              "y": 10
+            }
+          ],
+          "zindex": 0
+        },
+        {
+          "marktype": "group",
+          "role": "scope",
+          "interactive": true,
+          "clip": false,
+          "items": [
+            {
+              "items": [
+                {
+                  "marktype": "group",
+                  "role": "scope",
+                  "interactive": true,
+                  "clip": false,
+                  "items": [
+                    {
+                      "items": [
+                        {
+                          "marktype": "rect",
+                          "role": "mark",
+                          "interactive": true,
+                          "clip": false,
+                          "items": [
+                            {
+                              "x": 20,
+                              "y": 20,
+                              "width": 30,
+                              "height": 30,
+                              "fill": "#fff",
+                              "stroke": "#333"
+                            }
+                          ],
+                          "zindex": 0
+                        }
+                      ],
+                      "x": 0,
+                      "y": 0,
+                      "width": 70,
+                      "height": 70,
+                      "fill": {},
+                      "stroke": "#333"
+                    }
+                  ],
+                  "zindex": 0
+                },
+                {
+                  "marktype": "rule",
+                  "role": "mark",
+                  "interactive": true,
+                  "clip": false,
+                  "items": [
+                    {
+                      "x": 100,
+                      "y": 35,
+                      "stroke": {},
+                      "strokeWidth": 40,
+                      "x2": 190,
+                      "y2": 35
+                    }
+                  ],
+                  "zindex": 0
+                },
+                {
+                  "marktype": "line",
+                  "role": "mark",
+                  "interactive": true,
+                  "clip": false,
+                  "items": [
+                    {
+                      "x": 220,
+                      "y": 50,
+                      "stroke": {},
+                      "strokeWidth": 14
+                    },
+                    {
+                      "x": 245,
+                      "y": 20,
+                      "stroke": {},
+                      "strokeWidth": 14
+                    },
+                    {
+                      "x": 270,
+                      "y": 40,
+                      "stroke": {},
+                      "strokeWidth": 14
+                    },
+                    {
+                      "x": 295,
+                      "y": 10,
+                      "stroke": {},
+                      "strokeWidth": 14
+                    },
+                    {
+                      "x": 320,
+                      "y": 30,
+                      "stroke": {},
+                      "strokeWidth": 14
+                    }
+                  ],
+                  "zindex": 0
+                },
+                {
+                  "marktype": "area",
+                  "role": "mark",
+                  "interactive": true,
+                  "clip": false,
+                  "items": [
+                    {
+                      "x": 350,
+                      "y": 50,
+                      "height": 20,
+                      "fill": {},
+                      "stroke": "#333",
+                      "y2": 70
+                    },
+                    {
+                      "x": 375,
+                      "y": 20,
+                      "height": 50,
+                      "fill": {},
+                      "stroke": "#333",
+                      "y2": 70
+                    },
+                    {
+                      "x": 400,
+                      "y": 40,
+                      "height": 30,
+                      "fill": {},
+                      "stroke": "#333",
+                      "y2": 70
+                    },
+                    {
+                      "x": 425,
+                      "y": 10,
+                      "height": 60,
+                      "fill": {},
+                      "stroke": "#333",
+                      "y2": 70
+                    },
+                    {
+                      "x": 450,
+                      "y": 30,
+                      "height": 40,
+                      "fill": {},
+                      "stroke": "#333",
+                      "y2": 70
+                    }
+                  ],
+                  "zindex": 0
+                },
+                {
+                  "marktype": "trail",
+                  "role": "mark",
+                  "interactive": true,
+                  "clip": false,
+                  "items": [
+                    {
+                      "x": 480,
+                      "y": 50,
+                      "fill": {},
+                      "size": 14.666666666666668
+                    },
+                    {
+                      "x": 505,
+                      "y": 20,
+                      "fill": {},
+                      "size": 24.666666666666668
+                    },
+                    {
+                      "x": 530,
+                      "y": 40,
+                      "fill": {},
+                      "size": 18
+                    },
+                    {
+                      "x": 555,
+                      "y": 10,
+                      "fill": {},
+                      "size": 28
+                    },
+                    {
+                      "x": 580,
+                      "y": 30,
+                      "fill": {},
+                      "size": 21.333333333333336
+                    }
+                  ],
+                  "zindex": 0
+                }
+              ],
+              "x": 10,
+              "y": 130
+            }
+          ],
+          "zindex": 0
+        },
+        {
+          "marktype": "group",
+          "role": "scope",
+          "interactive": true,
+          "clip": false,
+          "items": [
+            {
+              "items": [
+                {
+                  "marktype": "rect",
+                  "role": "mark",
+                  "interactive": true,
+                  "clip": false,
+                  "items": [
+                    {
+                      "x": 0,
+                      "width": 60,
+                      "height": 60,
+                      "fill": {},
+                      "stroke": "#333"
+                    }
+                  ],
+                  "zindex": 0
+                },
+                {
+                  "marktype": "rect",
+                  "role": "mark",
+                  "interactive": true,
+                  "clip": false,
+                  "items": [
+                    {
+                      "x": 70,
+                      "width": 60,
+                      "height": 60,
+                      "fill": {},
+                      "stroke": "#333"
+                    }
+                  ],
+                  "zindex": 0
+                },
+                {
+                  "marktype": "rect",
+                  "role": "mark",
+                  "interactive": true,
+                  "clip": false,
+                  "items": [
+                    {
+                      "x": 140,
+                      "width": 60,
+                      "height": 60,
+                      "fill": {},
+                      "stroke": "#333"
+                    }
+                  ],
+                  "zindex": 0
+                },
+                {
+                  "marktype": "rect",
+                  "role": "mark",
+                  "interactive": true,
+                  "clip": false,
+                  "items": [
+                    {
+                      "x": 210,
+                      "width": 60,
+                      "height": 60,
+                      "fill": {},
+                      "stroke": "#333"
+                    }
+                  ],
+                  "zindex": 0
+                },
+                {
+                  "marktype": "rect",
+                  "role": "mark",
+                  "interactive": true,
+                  "clip": false,
+                  "items": [
+                    {
+                      "x": 280,
+                      "width": 60,
+                      "height": 60,
+                      "fill": {},
+                      "stroke": "#333"
+                    }
+                  ],
+                  "zindex": 0
+                },
+                {
+                  "marktype": "rect",
+                  "role": "mark",
+                  "interactive": true,
+                  "clip": false,
+                  "items": [
+                    {
+                      "x": 350,
+                      "width": 60,
+                      "height": 60,
+                      "fill": {},
+                      "stroke": "#333"
+                    }
+                  ],
+                  "zindex": 0
+                },
+                {
+                  "marktype": "rect",
+                  "role": "mark",
+                  "interactive": true,
+                  "clip": false,
+                  "items": [
+                    {
+                      "x": 423,
+                      "y": 3,
+                      "width": 54,
+                      "height": 54,
+                      "fill": {},
+                      "stroke": "#333"
+                    }
+                  ],
+                  "zindex": 0
+                },
+                {
+                  "marktype": "rect",
+                  "role": "mark",
+                  "interactive": true,
+                  "clip": false,
+                  "items": [
+                    {
+                      "x": 493,
+                      "y": 3,
+                      "width": 54,
+                      "height": 54,
+                      "fill": {},
+                      "stroke": "#333"
+                    }
+                  ],
+                  "zindex": 0
+                },
+                {
+                  "marktype": "rect",
+                  "role": "mark",
+                  "interactive": true,
+                  "clip": false,
+                  "items": [
+                    {
+                      "x": 565,
+                      "y": 5,
+                      "width": 50,
+                      "height": 50,
+                      "stroke": {},
+                      "strokeWidth": 10
+                    }
+                  ],
+                  "zindex": 0
+                }
+              ],
+              "x": 10,
+              "y": 250
+            }
+          ],
+          "zindex": 0
+        }
+      ],
+      "x": 0,
+      "y": 0,
+      "width": 640,
+      "height": 345
+    }
+  ],
+  "zindex": 0
+}
