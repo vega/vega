@@ -55,7 +55,12 @@ export default function(texts, size, compare, offset, anchor,
   // prepare text mark data for placing
   const data = texts.map(d => {
     const textWidth = infPadding ? textMetrics.width(d, d.text) : undefined;
-    maxTextWidth = Math.max(maxTextWidth, textWidth);
+    if (infPadding) {
+      const extent = !isGroupArea && d.angle % 360
+        ? Math.hypot(textWidth, d.fontSize)
+        : textWidth;
+      maxTextWidth = Math.max(maxTextWidth, extent);
+    }
     maxTextHeight = Math.max(maxTextHeight, d.fontSize);
 
     // boundary is [x1, xc, x2, y1, yc, y2]: the base mark's bounds and center,
