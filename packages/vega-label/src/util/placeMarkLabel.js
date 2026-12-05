@@ -12,17 +12,28 @@ export default function($, bitmaps, anchors, offsets) {
 
   return function(d) {
     const boundary = d.boundary,
-          textHeight = d.datum.fontSize;
+          angle = d.datum.angle % 360 || 0;
 
     // can not be placed if the mark is not visible in the graph bound
     if (boundary[2] < 0 || boundary[5] < 0 || boundary[0] > width || boundary[3] > height) {
       return false;
     }
 
-    let textWidth = d.textWidth ?? 0,
+    let textHeight = d.datum.fontSize,
+        textWidth = d.textWidth ?? 0,
         dx, dy, isInside, sizeFactor, insideFactor,
         x1, x2, y1, y2, xc, yc,
         _x1, _x2, _y1, _y2;
+
+    if (angle) {
+      const radians = angle * Math.PI / 180,
+            sin = Math.abs(Math.sin(radians)),
+            cos = Math.abs(Math.cos(radians)),
+            width = d.textWidth ?? textMetrics.width(d.datum, d.datum.text);
+
+      textWidth = width * cos + textHeight * sin;
+      textHeight = width * sin + textHeight * cos;
+    }
 
     // for each anchor and offset
     for (let i=0; i<n; ++i) {
@@ -62,11 +73,18 @@ export default function($, bitmaps, anchors, offsets) {
 
       if (test(_x1, _x2, _y1, _y2, bm0, bm1, x1, x2, y1, y2, boundary, isInside)) {
         // place label if the position is placeable
-        d.x = !dx ? xc : dx * insideFactor < 0 ? x2 : x1;
-        d.y = !dy ? yc : dy * insideFactor < 0 ? y2 : y1;
-
-        d.align = Aligns[dx * insideFactor + 1];
-        d.baseline = Baselines[dy * insideFactor + 1];
+        if (angle) {
+          // Rotating around the label center keeps the tested bounds in place.
+          d.x = xc;
+          d.y = yc;
+          d.align = 'center';
+          d.baseline = 'middle';
+        } else {
+          d.x = !dx ? xc : dx * insideFactor < 0 ? x2 : x1;
+          d.y = !dy ? yc : dy * insideFactor < 0 ? y2 : y1;
+          d.align = Aligns[dx * insideFactor + 1];
+          d.baseline = Baselines[dy * insideFactor + 1];
+        }
 
         bm0.setRange(_x1, _y1, _x2, _y2);
         // inside anchors test bm1, so placed labels must be marked there too
