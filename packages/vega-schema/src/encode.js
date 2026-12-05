@@ -150,10 +150,26 @@ const radialGradient = object({
   _stops_: def('gradientStops')
 });
 
+const namedPattern = object({
+  _name_: stringType,
+  foreground: stringType,
+  background: stringType,
+  strokeWidth: numberType,
+  repeat: oneOf(booleanType, enums(['x', 'y'])),
+  origin: enums(['view', 'mark']),
+  scale: numberType,
+  shapeRendering: stringType
+});
+
+const patternFill = object({
+  _pattern_: def('namedPattern')
+});
+
 const baseColorValue = oneOf(
   baseValueSchema('string', true),
   object({_value_: def('linearGradient')}),
   object({_value_: def('radialGradient')}),
+  object({_value_: def('pattern')}),
   object({
     _gradient_: scaleRef,
     start: array(numberType, {minItems: 2, maxItems: 2}),
@@ -303,5 +319,7 @@ export default {
   colorValue,
   gradientStops,
   linearGradient,
-  radialGradient
+  radialGradient,
+  namedPattern,
+  pattern: patternFill
 };
