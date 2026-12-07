@@ -213,6 +213,45 @@ tape('container:resize ignores zero-size notifications from hidden containers', 
   t.end();
 });
 
+tape('container:resize restores a chart revealed at the same size', async t => {
+  const env = setup(400, 300);
+  try {
+    const [width, resizes] = spec.signals;
+    const view = newView(env, {
+      ...spec,
+      signals: [
+        {
+          ...width,
+          on: width.on.concat({events: 'window:resize', update: width.update})
+        },
+        resizes
+      ]
+    });
+    await view.runAsync();
+
+    env.size.width = 0;
+    env.size.height = 0;
+    env.notify();
+    const win = env.el.ownerDocument.defaultView;
+    win.dispatchEvent(new win.Event('resize'));
+    await view.runAsync();
+    t.equal(view.signal('resizes'), 0, 'no container:resize event while hidden');
+    t.equal(view.width(), 0, 'window resize updates the hidden width');
+
+    env.size.width = 400;
+    env.size.height = 300;
+    env.notify();
+    await view.runAsync();
+    t.equal(view.signal('resizes'), 1, 'one container:resize event on reveal');
+    t.equal(view.width(), 400, 'width recovers at the previous container size');
+
+    view.finalize();
+  } finally {
+    env.teardown();
+  }
+  t.end();
+});
+
 tape('container:resize does not drop a resize that lands mid-run', async t => {
   const env = setup(400, 300);
   try {
