@@ -14,16 +14,16 @@ export default function observeContainer(view) {
 
   if (typeof ResizeObserver === 'undefined' || !el || !listeners.length) return;
 
-  // the size the listeners last saw, so that the observe-time notification
-  // and fractional changes that leave the client size intact dispatch nothing
+  // Track the last observed client size so unchanged notifications dispatch nothing.
   let width = el.clientWidth,
       height = el.clientHeight;
 
   view._resizeObserver = new ResizeObserver(() => {
-    if (!el.clientWidth && !el.clientHeight) return;
     if (el.clientWidth === width && el.clientHeight === height) return;
     width = el.clientWidth;
     height = el.clientHeight;
+    // Remember the hidden size so revealing at the previous size emits a resize.
+    if (!width && !height) return;
     listeners.forEach(handler => handler({type: 'resize', target: el}));
   });
 
