@@ -14,7 +14,6 @@ Reference documentation for common parameter **types** expected by Vega specific
 - [Color](#Color)
 - [Date](#Date)
 - [Gradient](#Gradient)
-- [Pattern](#Pattern)
 - [Number](#Number)
 - [Object](#Object)
 - [String](#String)
@@ -117,50 +116,6 @@ A gradient stop consists of a [Color](#Color) value and an _offset_ progress fra
 | :------------ | :---------------------------: | :------------|
 | offset        | {% include type t="Number" %} | {% include required %} The offset fraction for the color stop, indicating its position within the gradient.|
 | color         | [Color](#Color)               | {% include required %} The color value at this point in the gradient.|
-
-<br/><a name="Pattern" href="#Pattern">#</a>
-**Pattern** {% include tag ver="TBD" %}
-
-Accepts an object that specifies a repeating pattern with which to fill or stroke a mark, in place of a [Color](#Color). The object has a single _pattern_ property, whose value describes the pattern to draw.
-
-For example, to use the built-in diagonal stripe pattern, drawn in blue:
-
-```json
-{
-  "pattern": {
-    "name": "diagonal-stripe",
-    "foreground": "steelblue"
-  }
-}
-```
-
-A pattern may be given as the constant [Value](#Value) of a mark's `fill` or `stroke` property, or be produced by a [Signal](#Signal) expression such as `{"signal": "{pattern: {name: datum.texture}}"}`.
-
-<a name="NamedPattern" href="#NamedPattern">#</a>
-**Named Pattern**
-
-A named pattern is one of the patterns built in to Vega:
-
-{% include embed spec="pattern-gallery" %}
-
-| Name          | Type                          | Description  |
-| :------------ | :---------------------------: | :------------|
-| name          | {% include type t="String" %} | {% include required %} The name of a built-in pattern. One of `diagonal-stripe`, `horizontal-stripe`, `vertical-stripe`, `caps`, `circles`, `crosses`, `crosshatch`, `grid`, `houndstooth`, `nylon`, `squares`, `waves` or `woven`. Names are not case sensitive. A mark is left unpainted if the name is not recognized.|
-
-A named pattern also accepts the [pattern properties](#PatternProperties) below.
-
-<a name="PatternProperties" href="#PatternProperties">#</a>
-**Pattern Properties**
-
-| Name           | Type                          | Description  |
-| :------------- | :---------------------------: | :------------|
-| foreground     | [Color](#Color)               | The color of the shapes and lines that make up the pattern (default `"#000"`).|
-| background     | [Color](#Color)               | The color painted behind the pattern. By default the pattern has no background, and whatever lies beneath the mark shows through.|
-| strokeWidth    | {% include type t="Number" %} | The width of the lines of the pattern, in pixels before _scale_ is applied (default `1`). Has no effect on a pattern made up of filled shapes, such as `circles`.|
-| repeat         | {% include type t="Boolean|String" %} | How the pattern tile repeats. If `true` (the default), the tile repeats in both directions. Use `"x"` or `"y"` for a single row or column of tiles, or `false` for a single tile.|
-| origin         | {% include type t="String" %} | The point from which tiles are laid out. With `"view"`, tiles are laid out from the origin of the coordinate space of the enclosing group, such that neighboring marks share one continuous pattern. With `"mark"`, tiles are laid out from the position of each mark item. The default is `"view"` if _repeat_ is `true`, and `"mark"` otherwise. Has no effect on [text](../marks/text) marks, whose pattern is always laid out from the text position, and turns with the text.|
-| scale          | {% include type t="Number" %} | A scale factor for the size of the pattern tile (default `1`). The canvas renderer rounds the scaled tile size to a whole number of pixels.|
-| shapeRendering | {% include type t="String" %} | The [shape-rendering](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/shape-rendering) hint for the pattern, such as `"crispEdges"`. Applies to SVG output only.|
 
 <br/><a name="Number" href="#Number">#</a>
 **Number**
@@ -298,7 +253,7 @@ The base value must be specified using one of the following properties:
 | signal        | {% include type t="String" %} | A [signal](#Signal) name or expression.|
 | color         | {% include type t="ColorValue" %} | Specifies a color using value references for each color channel. See the [color value](#ColorValue) documentation.|
 | field         | {% include type t="FieldValue" %} | A data field name or descriptor. See the [field value](#FieldValue) documentation.|
-| value         | {% include type t="Any" %} | A constant value. Legal values include numbers, booleans, strings, [colors](#Color), [gradients](#Gradient), and [patterns](#Pattern).|
+| value         | {% include type t="Any" %} | A constant value. Legal values include numbers, booleans, strings, [colors](#Color), and [gradients](#Gradient).|
 
 These properties are listed here in precedence order. For example, if _signal_ is defined, any _color_, _field_ or _value_ properties will be ignored. In addition, the base value may be left undefined in the case of certain _scale_ values, or to indicate a `null` value.
 
