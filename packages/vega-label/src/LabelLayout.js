@@ -113,7 +113,9 @@ export default function(texts, size, compare, offset, anchor,
     : placeMarkLabel($, bitmaps, anchors, offsets);
 
   // place all labels
-  data.forEach(d => d.opacity = +place(d));
+  data.forEach(d => {
+    if (d.datum.text != null && d.datum.text !== '') d.opacity = +place(d);
+  });
 
   return data;
 }

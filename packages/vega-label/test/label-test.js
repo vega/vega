@@ -468,6 +468,112 @@ tape('Label avoids previously placed labels for inside anchors', t => {
   t.end();
 });
 
+tape('Label skips empty text without blocking neighboring labels', t => {
+  [0, null, Infinity].forEach(padding => {
+    ['', null, undefined].forEach(text => {
+      const df = new Dataflow(),
+            c0 = df.add(Collect);
+      df.add(Label, {
+        size: [100, 40],
+        anchor: ['left'],
+        offset: [2],
+        padding,
+        avoidBaseMark: false,
+        pulse: c0
+      });
+
+      df.pulse(c0, changeset().insert([
+        {text, x: 50, y: 20, fontSize: 10},
+        {text: 'visible', x: 50, y: 20, fontSize: 10}
+      ])).run();
+      const out = c0.value,
+            message = `text=${String(text)}, padding=${padding}`;
+      t.equal(out[0].opacity, 0, `${message}: empty label is hidden`);
+      t.equal(out[0].x, 50, `${message}: fallback x`);
+      t.equal(out[0].y, 20, `${message}: fallback y`);
+      t.equal(out[0].align, 'center', `${message}: fallback align`);
+      t.equal(out[0].baseline, 'middle', `${message}: fallback baseline`);
+      t.equal(out[1].opacity, 1, `${message}: neighboring label is visible`);
+      t.equal(out[1].x, 48, `${message}: neighboring label position`);
+    });
+  });
+
+  [0, false].forEach(text => {
+    const df = new Dataflow(),
+          c0 = df.add(Collect);
+    df.add(Label, {size: [100, 40], anchor: ['left'], avoidBaseMark: false, pulse: c0});
+    df.pulse(c0, changeset().insert([{text, x: 50, y: 20, fontSize: 10}])).run();
+    t.equal(c0.value[0].opacity, 1, `${text} is not empty text`);
+  });
+  t.end();
+});
+
+tape('Label skips empty text for inside anchors', t => {
+  const rect = {
+    x: 10, y: 10, width: 80, height: 20, fill: '#ddd',
+    bounds: new Bounds().set(10, 10, 90, 30),
+    mark: {marktype: 'rect'}
+  };
+  const df = new Dataflow(),
+        c0 = df.add(Collect);
+  df.add(Label, {size: [100, 40], anchor: ['middle'], pulse: c0});
+  df.pulse(c0, changeset().insert([
+    {text: '', fontSize: 10, datum: rect},
+    {text: 'visible', fontSize: 10, datum: rect}
+  ])).run();
+  t.equal(c0.value[0].opacity, 0, 'empty label is hidden');
+  t.equal(c0.value[1].opacity, 1, 'overlapping inside label is visible');
+  t.end();
+});
+
+tape('Label skips empty text for naive area placement', t => {
+  const area = {
+    bounds: new Bounds().set(10, 10, 90, 30),
+    mark: {marktype: 'group'},
+    items: [{marktype: 'area', items: [{x: 10, x2: 90, y: 10, y2: 30}]}]
+  };
+  const df = new Dataflow(),
+        c0 = df.add(Collect);
+  df.add(Label, {size: [100, 40], method: 'naive', pulse: c0});
+  df.pulse(c0, changeset().insert([
+    {text: '', fontSize: 10, datum: area},
+    {text: 'visible', fontSize: 10, datum: area}
+  ])).run();
+  const out = c0.value;
+  t.equal(out[0].opacity, 0);
+  t.equal(out[0].x, 50);
+  t.equal(out[0].y, 20);
+  t.equal(out[0].align, 'center');
+  t.equal(out[0].baseline, 'middle');
+  t.equal(out[1].opacity, 1);
+  t.equal(out[1].x, 50);
+  t.equal(out[1].y, 20);
+  t.end();
+});
+
+tape('Label skips empty text for bitmap-based area placement', t => {
+  ['reduced-search', 'floodfill'].forEach(method => {
+    const mark = {marktype: 'area', items: []},
+          area = {
+            bounds: new Bounds().set(10, 10, 90, 30),
+            mark: {marktype: 'group'},
+            items: [mark]
+          };
+    mark.items = [10, 50, 90].map(x => ({x, y: 10, y2: 30, height: 20, fill: '#ddd', mark}));
+
+    const df = new Dataflow(),
+          c0 = df.add(Collect);
+    df.add(Label, {size: [100, 40], method, pulse: c0});
+    df.pulse(c0, changeset().insert([
+      {text: '', fontSize: 10, datum: area},
+      {text: 'visible', fontSize: 10, datum: area}
+    ])).run();
+    t.equal(c0.value[0].opacity, 0, `${method}: empty label is hidden`);
+    t.equal(c0.value[1].opacity, 1, `${method}: non-empty label is visible`);
+  });
+  t.end();
+});
+
 tape('Label gives unplaced labels a position at the base mark center', t => {
   function data() {
     return [
