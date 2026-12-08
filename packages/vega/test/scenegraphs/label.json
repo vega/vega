@@ -40258,12 +40258,12 @@
               "fontSize": 8
             },
             {
-              "x": 315.5,
+              "x": 312,
               "y": 169.56521739130437,
-              "align": "left",
+              "align": "center",
               "baseline": "middle",
               "fill": "#000",
-              "opacity": 1,
+              "opacity": 0,
               "text": null,
               "font": "sans-serif",
               "fontSize": 8
