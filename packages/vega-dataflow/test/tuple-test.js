@@ -8,6 +8,8 @@ tape('ingest wraps primitive values and dates', t => {
   t.equal(tuple.data, date);
   t.equal(vega.ingest(5).data, 5);
   t.equal(vega.ingest('a').data, 'a');
+  t.equal(vega.ingest(null).data, null);
+  t.ok(vega.tupleid(vega.ingest(null)));
   t.end();
 });
 
