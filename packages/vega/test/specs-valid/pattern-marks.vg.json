@@ -272,9 +272,7 @@
               "height": {"value": 60},
               "stroke": {"value": "#333"},
               "fill": {
-                "value": {
-                  "pattern": {"name": "circles", "foreground": "crimson", "background": "#eee"}
-                }
+                "signal": "{pattern: {name: 'circles', foreground: 'crimson', background: '#eee'}}"
               }
             }
           }
@@ -287,7 +285,7 @@
               "width": {"value": 60},
               "height": {"value": 60},
               "stroke": {"value": "#333"},
-              "fill": {"value": {"pattern": {"name": "crosshatch", "scale": 2}}}
+              "fill": {"signal": "{pattern: {name: 'crosshatch', scale: 2}}"}
             }
           }
         },
@@ -300,9 +298,7 @@
               "height": {"value": 60},
               "stroke": {"value": "#333"},
               "fill": {
-                "value": {
-                  "pattern": {"name": "grid", "strokeWidth": 3, "shapeRendering": "crispEdges"}
-                }
+                "signal": "{pattern: {name: 'grid', strokeWidth: 3, shapeRendering: 'crispEdges'}}"
               }
             }
           }
@@ -315,7 +311,7 @@
               "width": {"value": 60},
               "height": {"value": 60},
               "stroke": {"value": "#333"},
-              "fill": {"value": {"pattern": {"name": "waves", "repeat": false, "scale": 3}}}
+              "fill": {"signal": "{pattern: {name: 'waves', repeat: false, scale: 3}}"}
             }
           }
         },
@@ -327,7 +323,7 @@
               "width": {"value": 60},
               "height": {"value": 60},
               "stroke": {"value": "#333"},
-              "fill": {"value": {"pattern": {"name": "squares", "repeat": "x"}}}
+              "fill": {"signal": "{pattern: {name: 'squares', repeat: 'x'}}"}
             }
           }
         },
@@ -339,7 +335,7 @@
               "width": {"value": 60},
               "height": {"value": 60},
               "stroke": {"value": "#333"},
-              "fill": {"value": {"pattern": {"name": "squares", "repeat": "y"}}}
+              "fill": {"signal": "{pattern: {name: 'squares', repeat: 'y'}}"}
             }
           }
         },
@@ -352,7 +348,7 @@
               "width": {"value": 54},
               "height": {"value": 54},
               "stroke": {"value": "#333"},
-              "fill": {"value": {"pattern": {"name": "houndstooth", "origin": "view"}}}
+              "fill": {"signal": "{pattern: {name: 'houndstooth', origin: 'view'}}"}
             }
           }
         },
@@ -365,7 +361,7 @@
               "width": {"value": 54},
               "height": {"value": 54},
               "stroke": {"value": "#333"},
-              "fill": {"value": {"pattern": {"name": "houndstooth", "origin": "mark"}}}
+              "fill": {"signal": "{pattern: {name: 'houndstooth', origin: 'mark'}}"}
             }
           }
         },
@@ -378,9 +374,7 @@
               "width": {"value": 50},
               "height": {"value": 50},
               "strokeWidth": {"value": 10},
-              "stroke": {
-                "value": {"pattern": {"name": "diagonal-stripe", "foreground": "navy"}}
-              }
+              "stroke": {"signal": "{pattern: {name: 'diagonal-stripe', foreground: 'navy'}}"}
             }
           }
         }
