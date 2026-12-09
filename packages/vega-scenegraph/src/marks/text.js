@@ -110,22 +110,27 @@ function draw(context, scene, bounds) {
     x = p.x1,
     y = p.y1;
 
-    // a pattern is laid out in the coordinate space of the svg text
-    // element, so draw patterned text in that same space
-    const dx = item.dx || 0,
-          dy = (item.dy || 0) + offset(item),
-          local = isPattern(item.fill);
+    // A canvas pattern is laid out in the coordinate space that is current
+    // when the text is filled, and an svg pattern in the space of the text
+    // element. So that both lay out tiles alike, patterned text is drawn at
+    // the origin of the space that attr() gives the svg text element.
+    const patterned = isPattern(item.fill);
 
-    if (item.angle || local) {
+    if (patterned) {
       context.save();
       context.translate(x, y);
       if (item.angle) context.rotate(item.angle * DegToRad);
-      if (local) context.translate(dx, dy);
-      x = y = 0; // reset x, y
-    }
-    if (!local) {
-      x += dx;
-      y += dy;
+      context.translate(item.dx || 0, (item.dy || 0) + offset(item));
+      x = y = 0;
+    } else {
+      if (item.angle) {
+        context.save();
+        context.translate(x, y);
+        context.rotate(item.angle * DegToRad);
+        x = y = 0; // reset x, y
+      }
+      x += (item.dx || 0);
+      y += (item.dy || 0) + offset(item);
     }
 
     tl = textLines(item);
@@ -152,7 +157,7 @@ function draw(context, scene, bounds) {
       }
     }
 
-    if (item.angle || local) context.restore();
+    if (item.angle || patterned) context.restore();
   });
 }
 
