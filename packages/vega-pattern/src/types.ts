@@ -17,7 +17,7 @@ export interface PatternEntry {
 
 /** A pattern fill value, as found on the fill of a scenegraph item. */
 export interface Pattern {
-  pattern: object;
+  pattern: Record<string, unknown>;
 }
 
 /** A fully resolved pattern, as consumed by the renderers. */

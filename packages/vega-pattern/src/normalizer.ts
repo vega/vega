@@ -1,12 +1,9 @@
 import {registry} from './registry.js';
 import type {NormalizedPattern, Pattern} from './types.js';
 
-const REPEAT: unknown[] = [true, false, 'x', 'y'];
-
 /** Test whether a value is a pattern fill, `{pattern: {...}}`. */
 export function isPattern(value: unknown): value is Pattern {
-  const def = value && typeof value === 'object' ? (value as Pattern).pattern : null;
-  return !!def && typeof def === 'object';
+  return isRecord(value) && isRecord(value.pattern);
 }
 
 /**
@@ -19,25 +16,25 @@ export function isPattern(value: unknown): value is Pattern {
 export function normalizePatternSpec(value: unknown): NormalizedPattern | null {
   if (!isPattern(value)) return null;
 
-  const def = value.pattern as Record<string, unknown>;
+  const def = value.pattern;
   const entry = typeof def.name === 'string' ? registry.get(def.name.toLowerCase()) : undefined;
   if (!entry) return null;
 
   const recolor = (declared?: string) =>
     declared && def.foreground != null ? paint(def.foreground) : declared;
-  const repeat = (REPEAT.includes(def.repeat) ? def.repeat : true) as NormalizedPattern['repeat'];
+  const repeat = isRepeat(def.repeat) ? def.repeat : true;
 
   return {
     shape: entry.shape,
     tileSize: entry.tileSize,
     fill: recolor(entry.fill),
     stroke: recolor(entry.stroke),
-    strokeWidth: isNumber(def.strokeWidth) && def.strokeWidth >= 0 ? def.strokeWidth : entry.strokeWidth,
+    strokeWidth: isFiniteNumber(def.strokeWidth) && def.strokeWidth >= 0 ? def.strokeWidth : entry.strokeWidth,
     background: paint(def.background),
     origin: def.origin === 'view' || def.origin === 'mark' ? def.origin
       : repeat === true ? 'view' : 'mark',
     repeat,
-    scale: isNumber(def.scale) && def.scale > 0 ? def.scale : 1
+    scale: isFiniteNumber(def.scale) && def.scale > 0 ? def.scale : 1
   };
 }
 
@@ -58,6 +55,14 @@ function paint(value: unknown): string | undefined {
   return value == null || value === 'transparent' || value === 'none' ? undefined : String(value);
 }
 
-function isNumber(value: unknown): value is number {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isRepeat(value: unknown): value is NormalizedPattern['repeat'] {
+  return typeof value === 'boolean' || value === 'x' || value === 'y';
+}
+
+function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
