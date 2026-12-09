@@ -7,12 +7,20 @@ import {SIZE, parseSVG, renderSVG, scene, square} from './pattern-util.js';
 // draws bounding boxes; load a separate instance that still draws glyphs
 const {default: Text} = await import('../src/marks/text.js?glyphs');
 
+// the width and height in pixels of one tile of the circles pattern at its
+// default scale
 const TILE = 10;
+
+// The largest difference in alpha, on the scale of 0 to 255, at which two
+// pixels still count as alike. Both sides of a comparison are drawn by the
+// same canvas with tiles on whole pixels, so they are expected to agree
+// exactly; this allows for a canvas build that samples a pattern slightly
+// differently. A misplaced tile differs by far more, at many pixels.
 const TOLERANCE = 8;
 
 const circles = origin => ({pattern: {name: 'circles', origin}});
 
-// one mark of each type, painted with the given fill or stroke
+// one mark of each type, painted with the given fill
 const marks = {
   'rect': fill => ({
     marktype: 'rect',

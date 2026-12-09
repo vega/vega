@@ -3,6 +3,9 @@ import pathParse from '../../path/parse.js';
 import pathRender from '../../path/render.js';
 import {canvas} from 'vega-canvas';
 
+// The most entries to keep in each cache. A dropped entry is drawn again
+// when next needed, so this trades memory for redrawing and never changes
+// what is drawn. Most scenes need one entry for each pattern.
 const MAX_ENTRIES = 64;
 
 const cells = new Map();
@@ -111,6 +114,7 @@ function cellImage({key, spec}, size) {
 }
 
 function remember(cache, key, value) {
+  // make room by dropping the entry that was added first
   if (cache.size >= MAX_ENTRIES) cache.delete(cache.keys().next().value);
   cache.set(key, value);
 }

@@ -162,6 +162,12 @@ function markupNode(m, node) {
   m.close();
 }
 
+// Offsets are kept to three decimal places: fine enough to cancel the
+// position of an element that is not on a whole pixel, and coarse enough to
+// drop the floating point noise that would otherwise give items that tile
+// alike a definition each.
+const PRECISION = 1e3;
+
 function round(value) {
-  return Math.round(value * 1e3) / 1e3;
+  return Math.round(value * PRECISION) / PRECISION;
 }

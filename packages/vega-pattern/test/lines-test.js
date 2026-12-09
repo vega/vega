@@ -11,9 +11,13 @@ function distinct(values) {
   return [...new Set(values)].sort((a, b) => a - b);
 }
 
+// Path coordinates are written to three decimal places, so an intercept
+// taken from two of them can be out by 0.001. Allow a few times that.
+const TOLERANCE = 5e-3;
+
 // A diagonal line set is seamless when every line's intercept falls on the tile grid.
 function onTileGrid(intercept, tileSize) {
-  return Math.abs(intercept - Math.round(intercept / tileSize) * tileSize) < 5e-3;
+  return Math.abs(intercept - Math.round(intercept / tileSize) * tileSize) < TOLERANCE;
 }
 
 tape('buildLinesPath emits one line set per angle', t => {
