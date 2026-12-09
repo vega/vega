@@ -33,3 +33,33 @@ tape('Collect updates a multi-field comparator from array-valued signals', async
   view.finalize();
   t.end();
 });
+
+tape('Collect keeps signal references in explicit comparator lists in their own slots', async t => {
+  const spec = {
+    signals: [
+      {name: 'primary', value: 'group'},
+      {name: 'direction', value: 'descending'}
+    ],
+    data: [{
+      name: 'table',
+      values: [
+        {id: 'a', group: 1, value: 1}, {id: 'b', group: 2, value: 3},
+        {id: 'c', group: 1, value: 2}, {id: 'd', group: 2, value: 0}
+      ],
+      transform: [{type: 'collect', sort: {
+        field: [{signal: 'primary'}, 'value'],
+        order: ['ascending', {signal: 'direction'}]
+      }}]
+    }]
+  };
+  const view = new vega.View(vega.parse(spec), {renderer: 'none'});
+  const ids = () => view.data('table').map(row => row.id);
+  await view.runAsync();
+  t.deepEqual(ids(), ['c', 'a', 'b', 'd']);
+  await view.signal('direction', 'ascending').runAsync();
+  t.deepEqual(ids(), ['a', 'c', 'd', 'b']);
+  await view.signal('primary', 'value').runAsync();
+  t.deepEqual(ids(), ['d', 'a', 'c', 'b']);
+  view.finalize();
+  t.end();
+});

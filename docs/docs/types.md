@@ -200,7 +200,7 @@ Comparators can not be specified using a single signal instance. However, the in
 }
 ```
 
-The field and order signals can each provide a single value or a whole array.
+The field and order signals can each provide a single value or an array.
 For example, setting `sortField` to `["amount", "date"]` and `sortOrder` to
 `["descending", "ascending"]` yields the multi-field comparator above. Updating
 either signal changes the sort.
