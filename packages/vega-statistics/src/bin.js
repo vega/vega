@@ -16,9 +16,10 @@ export default function(_) {
     step = _.step;
   } else if (_.steps) {
     // if provided, limit choice to acceptable step sizes
+    // use the smallest step that gives at most maxbins bins
     v = span / maxb;
     for (i=0, n=_.steps.length; i < n && _.steps[i] < v; ++i);
-    step = _.steps[Math.max(0, i-1)];
+    step = _.steps[Math.min(i, n-1)];
   } else {
     // else use span to determine step size
     level = Math.ceil(Math.log(maxb) / logb);
