@@ -19,9 +19,9 @@ const attrs = (el, names) => names.map(name => el.getAttribute(name));
 const patterns = svg => [...svg.querySelectorAll('defs > g > pattern')];
 const geometry = el => attrs(el, ['x', 'y', 'width', 'height']).map(Number);
 
-// the pattern definition referenced by the fill or stroke of an element
-function patternOf(svg, selector, paint = 'fill') {
-  const ref = svg.querySelector(selector).getAttribute(paint);
+// the pattern definition referenced by the fill of an element
+function patternOf(svg, selector) {
+  const ref = svg.querySelector(selector).getAttribute('fill');
   const id = /^url\(#(.+)\)$/.exec(ref);
   return id && svg.querySelector(`[id="${id[1]}"]`);
 }
@@ -58,8 +58,9 @@ tape('svg renderers agree on pattern output', t => {
       {x: 10, y: 10, width: 50, height: 50, fill: circles()},
       {x: 70, y: 10, width: 50, height: 50, fill: circles({origin: 'mark', scale: 1.5})},
       {x: 130, y: 10, width: 50, height: 50, fill: {pattern: {name: 'waves', repeat: false}}},
-      {x: 10, y: 70, width: 50, height: 50, fill: 'none',
-        stroke: {pattern: {name: 'crosshatch', background: '#eee', strokeWidth: 2}}}
+      {x: 10, y: 70, width: 50, height: 50,
+        fill: {pattern: {name: 'crosshatch', background: '#eee', strokeWidth: 2}}},
+      {x: 70, y: 70, width: 50, height: 50, fill: 'none', stroke: circles()}
     ]},
     {marktype: 'symbol', items: [
       {x: 100, y: 100, size: 900, angle: 30, fill: circles({shapeRendering: 'crispEdges'})}
@@ -76,6 +77,7 @@ tape('svg renderers agree on pattern output', t => {
   t.equal(defs(string).length, 5);
   t.deepEqual(defs(live), defs(string), 'definitions');
   t.deepEqual(refs(live), refs(string), 'references');
+  t.deepEqual(refs(string)[4], ['none', 'none'], 'a pattern does not paint a stroke');
   t.end();
 });
 
@@ -149,42 +151,35 @@ tape('svg pattern is positioned in the coordinate space of the group', t => {
   const svg = render([
     {marktype: 'rect', items: [
       {x: 13, y: 27, width: 30, height: 30, fill},
-      {x: 13, y: 27, width: 30, height: 30, stroke: origin}
+      {x: 13, y: 27, width: 30, height: 30, fill: origin}
     ]},
     {marktype: 'symbol', items: [
       {x: 37, y: 82, size: 400, fill},
-      {x: 37, y: 82, size: 400, stroke: origin}
+      {x: 37, y: 82, size: 400, fill: origin}
     ]},
     {marktype: 'arc', items: [
       {x: 104, y: 51, outerRadius: 20, startAngle: 0, endAngle: 2, fill}
     ]},
     {marktype: 'shape', shape: square(20), items: [{x: 18, y: 9, fill}]},
-    {marktype: 'rule', items: [{x: 16, y: 124, x2: 90, y2: 124, strokeWidth: 8, stroke: fill}]},
     {marktype: 'group', name: 'inner', items: [{x: 122, y: 133, width: 40, height: 40, fill}]},
     {marktype: 'area', items: [
       {x: 23, y: 150, height: 30, fill: origin},
       {x: 60, y: 160, height: 20}
-    ]},
-    {marktype: 'line', items: [
-      {x: 23, y: 190, stroke: origin, strokeWidth: 6},
-      {x: 60, y: 195}
     ]}
   ]);
 
-  const position = (selector, paint) => geometry(patternOf(svg, selector, paint)).slice(0, 2);
+  const position = selector => geometry(patternOf(svg, selector)).slice(0, 2);
 
   // elements drawn in group coordinates need no adjustment
   t.deepEqual(position('.mark-rect path:nth-child(1)'), [0, 0], 'rect');
-  t.deepEqual(position('.mark-rect path:nth-child(2)', 'stroke'), [3, 7], 'rect, mark origin');
+  t.deepEqual(position('.mark-rect path:nth-child(2)'), [3, 7], 'rect, mark origin');
   t.deepEqual(position('.mark-area path'), [3, 0], 'area, mark origin');
-  t.deepEqual(position('.mark-line path', 'stroke'), [3, 0], 'line, mark origin');
 
   // elements translated to the item offset the pattern to compensate
   t.deepEqual(position('.mark-symbol path:nth-child(1)'), [3, 8], 'symbol');
-  t.deepEqual(position('.mark-symbol path:nth-child(2)', 'stroke'), [0, 0], 'symbol, mark origin');
+  t.deepEqual(position('.mark-symbol path:nth-child(2)'), [0, 0], 'symbol, mark origin');
   t.deepEqual(position('.mark-arc path'), [6, 9], 'arc');
   t.deepEqual(position('.mark-shape path'), [2, 1], 'shape');
-  t.deepEqual(position('.mark-rule line', 'stroke'), [4, 6], 'rule');
   t.deepEqual(position('.inner path.background'), [8, 7], 'group');
   t.end();
 });
@@ -220,10 +215,9 @@ tape('svg pattern undoes the rotation and scale of the element', t => {
 
 tape('svg pattern accounts for every mark that transforms its element', t => {
   // a mark that emits a transform draws in a coordinate space of its own,
-  // and its pattern must be placed to compensate; text is the exception,
-  // as both renderers lay a text pattern out in the space of the text
+  // and a pattern that fills it must be placed to compensate
   const item = {
-    x: 13, y: 27, x2: 40, y2: 60, width: 20, height: 20, size: 100, outerRadius: 10,
+    x: 13, y: 27, width: 20, height: 20, size: 100, outerRadius: 10,
     endAngle: 2, text: 'a', path: 'M0,0h20v20h-20Z',
     image: {complete: true, width: 20, height: 20, src: ''}
   };
@@ -235,19 +229,20 @@ tape('svg pattern accounts for every mark that transforms its element', t => {
     return names.includes('transform');
   });
   t.deepEqual(transformed.sort(),
-    ['arc', 'group', 'image', 'path', 'rule', 'shape', 'symbol', 'text'],
-    'image items take no fill or stroke');
+    ['arc', 'group', 'image', 'path', 'rule', 'shape', 'symbol', 'text']);
 
+  // image and rule marks take no fill
   const fill = circles();
   const svg = render(
-    ['arc', 'group', 'path', 'rule', 'shape', 'symbol'].map(marktype => ({
+    ['arc', 'group', 'path', 'shape', 'symbol'].map(marktype => ({
       marktype,
       shape: square(20),
-      items: [{...item, fill, stroke: fill}]
+      items: [{...item, fill}]
     }))
   );
   t.deepEqual(patterns(svg).map(geometry), [[7, 3, 10, 10]], 'offset by the item position');
 
+  // both renderers lay a text pattern out in the space of the text
   const text = render([{marktype: 'text', items: [{...item, fill}]}]);
   t.deepEqual(patterns(text).map(geometry), [[0, 0, 10, 10]], 'text');
   t.end();

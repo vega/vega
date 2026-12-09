@@ -357,7 +357,9 @@ export default class SVGRenderer extends Renderer {
         if (isGradient(value)) {
           value = gradientRef(value, this._defs.gradient, href());
         } else if (isPattern(value)) {
-          value = patternRef(value, this._defs.pattern, href(), item);
+          value = prop === 'fill'
+            ? patternRef(value, this._defs.pattern, href(), item)
+            : 'none';
         }
         el.setAttribute(name, value + '');
       }

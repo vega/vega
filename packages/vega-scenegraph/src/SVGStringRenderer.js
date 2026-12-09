@@ -361,7 +361,9 @@ function style(s, item, scene, tag, defs) {
       if (isGradient(value)) {
         value = gradientRef(value, defs.gradient, '');
       } else if (isPattern(value)) {
-        value = patternRef(value, defs.pattern, '', item);
+        value = prop === 'fill'
+          ? patternRef(value, defs.pattern, '', item)
+          : 'none';
       }
       s[name] = value;
     }

@@ -41,12 +41,8 @@ tape('patternLayout tiles from the item for a mark origin', t => {
     return [x, y];
   };
   t.deepEqual(at({x: 37, y: 52, bounds: bounds(30, 50, 90, 110)}), [37, 52], 'item position');
-  t.deepEqual(at({x: 40, x2: 20, y: 5, y2: 60, bounds: bounds(20, 5, 40, 60)}), [20, 5],
-    'lesser of two coordinates');
   t.deepEqual(at({x: 37.4, bounds: bounds(36.9, -0.5, 90.5, 30.5)}), [37.4, 0],
     'a coordinate that is not set is zero');
-  t.deepEqual(at({x: -30, x2: 20, y2: 60, bounds: bounds(-30, 0, 20, 60)}), [-30, 0],
-    'lesser of an end coordinate and zero');
   t.deepEqual(at({bounds: bounds(12, 34, 50, 60)}), [12, 34], 'bounds when unpositioned');
   t.deepEqual(at({}), [0, 0], 'origin when unbounded');
   t.end();

@@ -55,21 +55,9 @@ const marks = {
     marktype: 'group',
     items: [{x: 23, y: 31, width: 120, height: 120, items: [marks['rotated symbol'](fill)]}]
   }),
-  'rule': stroke => ({
-    marktype: 'rule',
-    items: [{x: 23, y: 64, x2: 123, y2: 64, strokeWidth: 30, stroke}]
-  }),
-  'reversed rule': stroke => ({
-    marktype: 'rule',
-    items: [{x: 64, y: 123, x2: 64, y2: 23, strokeWidth: 30, stroke}]
-  }),
   'area': fill => ({
     marktype: 'area',
     items: [{x: 23, y: 31, height: 60, fill}, {x: 123, y: 41, height: 50}]
-  }),
-  'line': stroke => ({
-    marktype: 'line',
-    items: [{x: 23, y: 64, strokeWidth: 30, stroke}, {x: 123, y: 64}]
   }),
   'trail': fill => ({
     marktype: 'trail',
@@ -110,9 +98,8 @@ function alpha(mark) {
 function tileSpace(mark) {
   const svg = parseSVG(renderSVG(scene([mark])));
 
-  const element = svg.querySelector('[fill^="url("], [stroke^="url("]');
-  const ref = element.getAttribute('fill') || element.getAttribute('stroke');
-  const def = svg.querySelector(`[id="${ref.slice(5, -1)}"]`);
+  const element = svg.querySelector('[fill^="url("]');
+  const def = svg.querySelector(`[id="${element.getAttribute('fill').slice(5, -1)}"]`);
 
   const transforms = [
     def.getAttribute('patternTransform'),

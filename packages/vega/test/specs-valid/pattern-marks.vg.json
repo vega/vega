@@ -1,6 +1,6 @@
 {
   "$schema": "https://vega.github.io/schema/vega/v6.json",
-  "description": "Pattern fills and strokes for each mark type, and the effect of each pattern property.",
+  "description": "Pattern fills for each mark type, and the effect of each pattern property.",
   "width": 640,
   "height": 345,
   "padding": 5,
@@ -48,10 +48,8 @@
         {"x": 411, "y": 96, "text": "path, scale"},
         {"x": 550, "y": 96, "text": "text"},
         {"x": 45, "y": 216, "text": "group"},
-        {"x": 155, "y": 216, "text": "rule"},
-        {"x": 280, "y": 216, "text": "line"},
-        {"x": 410, "y": 216, "text": "area"},
-        {"x": 540, "y": 216, "text": "trail"},
+        {"x": 160, "y": 216, "text": "area"},
+        {"x": 290, "y": 216, "text": "trail"},
         {"x": 40, "y": 326, "text": "colors"},
         {"x": 110, "y": 326, "text": "scale"},
         {"x": 180, "y": 326, "text": "strokeWidth"},
@@ -59,8 +57,7 @@
         {"x": 320, "y": 326, "text": "repeat: x"},
         {"x": 390, "y": 326, "text": "repeat: y"},
         {"x": 460, "y": 326, "text": "origin: view"},
-        {"x": 530, "y": 326, "text": "origin: mark"},
-        {"x": 600, "y": 326, "text": "stroke"}
+        {"x": 530, "y": 326, "text": "origin: mark"}
       ]
     }
   ],
@@ -206,36 +203,11 @@
           ]
         },
         {
-          "type": "rule",
-          "encode": {
-            "enter": {
-              "x": {"value": 100},
-              "y": {"value": 35},
-              "x2": {"value": 190},
-              "y2": {"value": 35},
-              "strokeWidth": {"value": 40}
-            },
-            "update": {"stroke": {"signal": "patternFill"}}
-          }
-        },
-        {
-          "type": "line",
-          "from": {"data": "series"},
-          "encode": {
-            "enter": {
-              "x": {"signal": "220 + 25 * datum.t"},
-              "y": {"signal": "70 - datum.v"},
-              "strokeWidth": {"value": 14}
-            },
-            "update": {"stroke": {"signal": "patternFill"}}
-          }
-        },
-        {
           "type": "area",
           "from": {"data": "series"},
           "encode": {
             "enter": {
-              "x": {"signal": "350 + 25 * datum.t"},
+              "x": {"signal": "100 + 25 * datum.t"},
               "y": {"signal": "70 - datum.v"},
               "y2": {"value": 70},
               "stroke": {"value": "#333"}
@@ -248,7 +220,7 @@
           "from": {"data": "series"},
           "encode": {
             "enter": {
-              "x": {"signal": "480 + 25 * datum.t"},
+              "x": {"signal": "230 + 25 * datum.t"},
               "y": {"signal": "70 - datum.v"},
               "size": {"signal": "8 + datum.v / 3"}
             },
@@ -362,19 +334,6 @@
               "height": {"value": 54},
               "stroke": {"value": "#333"},
               "fill": {"signal": "{pattern: {name: 'houndstooth', origin: 'mark'}}"}
-            }
-          }
-        },
-        {
-          "type": "rect",
-          "encode": {
-            "enter": {
-              "x": {"value": 565},
-              "y": {"value": 5},
-              "width": {"value": 50},
-              "height": {"value": 50},
-              "strokeWidth": {"value": 10},
-              "stroke": {"signal": "{pattern: {name: 'diagonal-stripe', foreground: 'navy'}}"}
             }
           }
         }

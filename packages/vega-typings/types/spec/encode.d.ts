@@ -245,14 +245,14 @@ export interface NamedPattern extends BasePattern {
 
 export interface Pattern {
   /**
-   * The definition of the pattern to fill or stroke with.
+   * The definition of the pattern to fill with.
    */
   pattern: NamedPattern;
 }
 
 export type ColorValueRef =
   | ScaledValueRef<Color>
-  | { value: LinearGradient | RadialGradient | Pattern }
+  | { value: LinearGradient | RadialGradient }
   | {
       gradient: Field;
       start?: number[];
@@ -297,7 +297,7 @@ export interface EncodeEntry {
   yc?: ProductionRule<NumericValueRef>;
   height?: ProductionRule<NumericValueRef>;
   opacity?: ProductionRule<NumericValueRef>;
-  fill?: ProductionRule<ColorValueRef>;
+  fill?: ProductionRule<ColorValueRef | { value: Pattern }>;
   fillOpacity?: ProductionRule<NumericValueRef>;
   stroke?: ProductionRule<ColorValueRef>;
   strokeWidth?: ProductionRule<NumericValueRef>;

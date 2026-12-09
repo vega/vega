@@ -68,15 +68,9 @@ export function mod(value, period) {
  */
 function markOrigin(item) {
   const b = item.bounds;
-  const positioned = [item.x, item.x2, item.y, item.y2].some(v => v != null);
-  return positioned ? [lesser(item.x, item.x2), lesser(item.y, item.y2)]
+  return item.x != null || item.y != null ? [item.x || 0, item.y || 0]
     : b ? [b.x1, b.y1]
     : [0, 0];
-}
-
-function lesser(start, end) {
-  start = start || 0;
-  return end != null ? Math.min(start, end) : start;
 }
 
 /**

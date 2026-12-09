@@ -77,25 +77,7 @@
               "fontSize": 10
             },
             {
-              "x": 155,
-              "y": 216,
-              "align": "center",
-              "fill": "#444",
-              "text": "rule",
-              "font": "sans-serif",
-              "fontSize": 10
-            },
-            {
-              "x": 280,
-              "y": 216,
-              "align": "center",
-              "fill": "#444",
-              "text": "line",
-              "font": "sans-serif",
-              "fontSize": 10
-            },
-            {
-              "x": 410,
+              "x": 160,
               "y": 216,
               "align": "center",
               "fill": "#444",
@@ -104,7 +86,7 @@
               "fontSize": 10
             },
             {
-              "x": 540,
+              "x": 290,
               "y": 216,
               "align": "center",
               "fill": "#444",
@@ -181,15 +163,6 @@
               "align": "center",
               "fill": "#444",
               "text": "origin: mark",
-              "font": "sans-serif",
-              "fontSize": 10
-            },
-            {
-              "x": 600,
-              "y": 326,
-              "align": "center",
-              "fill": "#444",
-              "text": "stroke",
               "font": "sans-serif",
               "fontSize": 10
             }
@@ -364,69 +337,13 @@
                   "zindex": 0
                 },
                 {
-                  "marktype": "rule",
-                  "role": "mark",
-                  "interactive": true,
-                  "clip": false,
-                  "items": [
-                    {
-                      "x": 100,
-                      "y": 35,
-                      "stroke": {},
-                      "strokeWidth": 40,
-                      "x2": 190,
-                      "y2": 35
-                    }
-                  ],
-                  "zindex": 0
-                },
-                {
-                  "marktype": "line",
-                  "role": "mark",
-                  "interactive": true,
-                  "clip": false,
-                  "items": [
-                    {
-                      "x": 220,
-                      "y": 50,
-                      "stroke": {},
-                      "strokeWidth": 14
-                    },
-                    {
-                      "x": 245,
-                      "y": 20,
-                      "stroke": {},
-                      "strokeWidth": 14
-                    },
-                    {
-                      "x": 270,
-                      "y": 40,
-                      "stroke": {},
-                      "strokeWidth": 14
-                    },
-                    {
-                      "x": 295,
-                      "y": 10,
-                      "stroke": {},
-                      "strokeWidth": 14
-                    },
-                    {
-                      "x": 320,
-                      "y": 30,
-                      "stroke": {},
-                      "strokeWidth": 14
-                    }
-                  ],
-                  "zindex": 0
-                },
-                {
                   "marktype": "area",
                   "role": "mark",
                   "interactive": true,
                   "clip": false,
                   "items": [
                     {
-                      "x": 350,
+                      "x": 100,
                       "y": 50,
                       "height": 20,
                       "fill": {},
@@ -434,7 +351,7 @@
                       "y2": 70
                     },
                     {
-                      "x": 375,
+                      "x": 125,
                       "y": 20,
                       "height": 50,
                       "fill": {},
@@ -442,7 +359,7 @@
                       "y2": 70
                     },
                     {
-                      "x": 400,
+                      "x": 150,
                       "y": 40,
                       "height": 30,
                       "fill": {},
@@ -450,7 +367,7 @@
                       "y2": 70
                     },
                     {
-                      "x": 425,
+                      "x": 175,
                       "y": 10,
                       "height": 60,
                       "fill": {},
@@ -458,7 +375,7 @@
                       "y2": 70
                     },
                     {
-                      "x": 450,
+                      "x": 200,
                       "y": 30,
                       "height": 40,
                       "fill": {},
@@ -475,31 +392,31 @@
                   "clip": false,
                   "items": [
                     {
-                      "x": 480,
+                      "x": 230,
                       "y": 50,
                       "fill": {},
                       "size": 14.666666666666668
                     },
                     {
-                      "x": 505,
+                      "x": 255,
                       "y": 20,
                       "fill": {},
                       "size": 24.666666666666668
                     },
                     {
-                      "x": 530,
+                      "x": 280,
                       "y": 40,
                       "fill": {},
                       "size": 18
                     },
                     {
-                      "x": 555,
+                      "x": 305,
                       "y": 10,
                       "fill": {},
                       "size": 28
                     },
                     {
-                      "x": 580,
+                      "x": 330,
                       "y": 30,
                       "fill": {},
                       "size": 21.333333333333336
@@ -648,23 +565,6 @@
                       "height": 54,
                       "fill": {},
                       "stroke": "#333"
-                    }
-                  ],
-                  "zindex": 0
-                },
-                {
-                  "marktype": "rect",
-                  "role": "mark",
-                  "interactive": true,
-                  "clip": false,
-                  "items": [
-                    {
-                      "x": 565,
-                      "y": 5,
-                      "width": 50,
-                      "height": 50,
-                      "stroke": {},
-                      "strokeWidth": 10
                     }
                   ],
                   "zindex": 0

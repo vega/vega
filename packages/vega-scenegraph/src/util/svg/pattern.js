@@ -5,7 +5,7 @@ import metadata from './metadata.js';
 const svgns = metadata.xmlns;
 
 const rotated = {arc: 1, path: 1, shape: 1, symbol: 1};
-const translated = {...rotated, group: 1, rule: 1};
+const translated = {...rotated, group: 1};
 
 let pattern_id = 0;
 

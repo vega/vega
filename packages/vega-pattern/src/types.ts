@@ -15,7 +15,7 @@ export interface PatternEntry {
   strokeWidth?: number;
 }
 
-/** A pattern fill value, as found on a scenegraph item's fill or stroke. */
+/** A pattern fill value, as found on the fill of a scenegraph item. */
 export interface Pattern {
   pattern: object;
 }

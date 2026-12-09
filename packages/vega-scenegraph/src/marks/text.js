@@ -114,7 +114,7 @@ function draw(context, scene, bounds) {
     // element, so draw patterned text in that same space
     const dx = item.dx || 0,
           dy = (item.dy || 0) + offset(item),
-          local = isPattern(item.fill) || isPattern(item.stroke);
+          local = isPattern(item.fill);
 
     if (item.angle || local) {
       context.save();

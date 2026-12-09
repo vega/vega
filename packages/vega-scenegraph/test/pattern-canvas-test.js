@@ -1,6 +1,7 @@
 import tape from 'tape';
 import {canvas} from 'vega-canvas';
 import pattern from '../src/util/canvas/pattern.js';
+import stroke from '../src/util/canvas/stroke.js';
 import {bounds} from './pattern-util.js';
 
 const SIZE = 100;
@@ -54,6 +55,13 @@ tape('canvas pattern returns a CanvasPattern for a built-in pattern', t => {
   t.ok(fill && typeof fill === 'object');
   t.equal(pattern(context(), view, {pattern: {name: 'no-such-pattern'}}), null, 'unknown name');
   t.equal(pattern({}, view, {pattern: {name: 'crosshatch'}}), null, 'context without patterns');
+  t.end();
+});
+
+tape('canvas does not stroke a mark with a pattern', t => {
+  const ctx = context();
+  t.equal(stroke(ctx, {stroke: {pattern: {name: 'crosshatch'}}}, 1), false);
+  t.equal(stroke(ctx, {stroke: 'red'}, 1), true, 'a color still strokes');
   t.end();
 });
 
