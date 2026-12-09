@@ -12,7 +12,7 @@ function lines(angle: number | number[], spacing?: number, tileSize = size): Pat
   return stroked(buildLinesPath({angle, spacing}, tileSize), tileSize);
 }
 
-/** The built-in patterns, keyed by lower-case name. */
+/** The built-in patterns by name. A name is looked up in lower case. */
 export const registry = new Map<string, PatternEntry>([
   ['diagonal-stripe', lines(-45)],
   ['horizontal-stripe', lines(0, size, size * 2)],
@@ -27,7 +27,7 @@ export const registry = new Map<string, PatternEntry>([
   ['waves', stroked(waves(size))],
   ['woven', stroked(woven(size))],
   ['houndstooth', {...stroked(houndstooth(size)), fill: color}]
-]);
+] satisfies [Lowercase<string>, PatternEntry][]);
 
 function caps(s: number): string {
   return `M ${s / 4},${s * 3 / 4}l${s / 4},${-s / 2}l${s / 4},${s / 2}`;
