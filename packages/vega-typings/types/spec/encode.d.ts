@@ -195,6 +195,9 @@ export interface RadialGradient extends BaseGradient {
   r2?: number;
 }
 
+/**
+ * @experimental - subject to breaking changes while under active development
+ */
 export interface BasePattern {
   /**
    * The color of the shapes and lines that make up the pattern.
@@ -236,6 +239,9 @@ export interface BasePattern {
   shapeRendering?: string;
 }
 
+/**
+ * @experimental - subject to breaking changes while under active development
+ */
 export interface NamedPattern extends BasePattern {
   /**
    * The name of a built-in pattern, such as `"diagonal-stripe"`.
@@ -243,6 +249,9 @@ export interface NamedPattern extends BasePattern {
   name: string;
 }
 
+/**
+ * @experimental - subject to breaking changes while under active development
+ */
 export interface Pattern {
   /**
    * The definition of the pattern to fill with.
