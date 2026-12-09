@@ -394,6 +394,8 @@ export default class SVGRenderer extends Renderer {
       index = updateClipping(el, defs.clipping[id], index);
     }
 
+    // pattern definitions are written together in one container element,
+    // so they are updated in one call and not once for each definition
     if (Object.keys(defs.pattern).length) {
       if (!el) defs.el = (el = domChild(svg, RootIndex + 1, 'defs', svgns));
       index = updatePatterns(el, defs.pattern, index);
