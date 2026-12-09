@@ -108,8 +108,7 @@ function describe(def) {
       transform: spec.scale !== 1 ? `scale(${spec.scale})` : null,
       fill: spec.fill || 'none',
       stroke: spec.stroke,
-      'stroke-width': spec.stroke ? spec.strokeWidth : null,
-      'shape-rendering': spec.shapeRendering
+      'stroke-width': spec.stroke ? spec.strokeWidth : null
     }
   }];
 

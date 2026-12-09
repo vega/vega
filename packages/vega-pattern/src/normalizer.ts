@@ -37,8 +37,7 @@ export function normalizePatternSpec(value: unknown): NormalizedPattern | null {
     origin: def.origin === 'view' || def.origin === 'mark' ? def.origin
       : repeat === true ? 'view' : 'mark',
     repeat,
-    scale: isNumber(def.scale) && def.scale > 0 ? def.scale : 1,
-    shapeRendering: typeof def.shapeRendering === 'string' ? def.shapeRendering : undefined
+    scale: isNumber(def.scale) && def.scale > 0 ? def.scale : 1
   };
 }
 
@@ -50,7 +49,7 @@ export function patternKey(pattern: NormalizedPattern): string {
   return JSON.stringify([
     pattern.shape, pattern.tileSize, pattern.fill, pattern.stroke,
     pattern.strokeWidth, pattern.background, pattern.origin, pattern.repeat,
-    pattern.scale, pattern.shapeRendering
+    pattern.scale
   ]);
 }
 

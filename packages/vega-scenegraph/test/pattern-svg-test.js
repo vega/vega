@@ -63,7 +63,7 @@ tape('svg renderers agree on pattern output', t => {
       {x: 70, y: 70, width: 50, height: 50, fill: 'none', stroke: circles()}
     ]},
     {marktype: 'symbol', items: [
-      {x: 100, y: 100, size: 900, angle: 30, fill: circles({shapeRendering: 'crispEdges'})}
+      {x: 100, y: 100, size: 900, angle: 30, fill: circles()}
     ]}
   ];
 
@@ -128,7 +128,7 @@ tape('svg pattern definition describes the tile', t => {
       x: 0, y: 0, width: 50, height: 50,
       fill: {pattern: {
         name: 'crosshatch', foreground: 'red', background: '#eee',
-        strokeWidth: 2, scale: 1.5, shapeRendering: 'crispEdges'
+        strokeWidth: 2, scale: 1.5
       }}
     }]
   }]);
@@ -139,8 +139,8 @@ tape('svg pattern definition describes the tile', t => {
   const [rect, path] = def.children;
   t.deepEqual(attrs(rect, ['width', 'height', 'fill']), ['15', '15', '#eee']);
   t.deepEqual(
-    attrs(path, ['transform', 'fill', 'stroke', 'stroke-width', 'shape-rendering']),
-    ['scale(1.5)', 'none', 'red', '2', 'crispEdges']
+    attrs(path, ['transform', 'fill', 'stroke', 'stroke-width']),
+    ['scale(1.5)', 'none', 'red', '2']
   );
   t.end();
 });

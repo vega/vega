@@ -27,7 +27,6 @@ The returned object has the following properties:
 - *repeat*: One of `true`, `false`, `"x"` or `"y"`.
 - *origin*: One of `"view"` or `"mark"`.
 - *scale*: The scale factor to apply to the tile, a positive number.
-- *shapeRendering*: The shape-rendering hint for the geometry, if any.
 
 ```js
 normalizePatternSpec({pattern: {name: 'circles', foreground: 'red'}});

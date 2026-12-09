@@ -24,8 +24,7 @@ tape('normalizePatternSpec resolves a built-in pattern with defaults', t => {
     background: undefined,
     origin: 'view',
     repeat: true,
-    scale: 1,
-    shapeRendering: undefined
+    scale: 1
   });
   t.end();
 });
@@ -116,8 +115,6 @@ tape('normalizePatternSpec validates style properties', t => {
   t.equal(spec({strokeWidth: 3}).strokeWidth, 3);
   t.equal(spec({strokeWidth: 0}).strokeWidth, 0);
   t.equal(spec({strokeWidth: -1}).strokeWidth, 1, 'negative stroke width');
-  t.equal(spec({shapeRendering: 'crispEdges'}).shapeRendering, 'crispEdges');
-  t.equal(spec({shapeRendering: 1}).shapeRendering, undefined, 'non-string shape rendering');
   t.end();
 });
 
@@ -132,8 +129,7 @@ tape('patternKey distinguishes patterns that render differently', t => {
     {name: 'crosshatch', strokeWidth: 2},
     {name: 'crosshatch', repeat: 'x'},
     {name: 'crosshatch', origin: 'mark'},
-    {name: 'crosshatch', scale: 2},
-    {name: 'crosshatch', shapeRendering: 'crispEdges'}
+    {name: 'crosshatch', scale: 2}
   ].map(key);
   t.equal(new Set(keys).size, keys.length);
   t.end();

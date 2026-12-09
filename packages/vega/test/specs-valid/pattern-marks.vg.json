@@ -269,9 +269,7 @@
               "width": {"value": 60},
               "height": {"value": 60},
               "stroke": {"value": "#333"},
-              "fill": {
-                "signal": "{pattern: {name: 'grid', strokeWidth: 3, shapeRendering: 'crispEdges'}}"
-              }
+              "fill": {"signal": "{pattern: {name: 'grid', strokeWidth: 3}}"}
             }
           }
         },

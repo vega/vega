@@ -31,5 +31,4 @@ export interface NormalizedPattern {
   origin: 'view' | 'mark';
   repeat: boolean | 'x' | 'y';
   scale: number;
-  shapeRendering?: string;
 }

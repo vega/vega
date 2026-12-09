@@ -233,10 +233,6 @@ export interface BasePattern {
    * __Default value:__ `1`
    */
   scale?: number;
-  /**
-   * The [shape-rendering](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/shape-rendering) hint for the pattern, such as `"crispEdges"`. Applies to SVG output only.
-   */
-  shapeRendering?: string;
 }
 
 /**
