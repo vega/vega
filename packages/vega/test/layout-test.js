@@ -24,3 +24,26 @@ tape('Grid layout preserves fractional group spacing', async t => {
   }
   t.end();
 });
+
+tape('Symbol legend layout rounds up fractional entry heights', async t => {
+  const spec = {
+    scales: [{
+      name: 'color',
+      type: 'ordinal',
+      domain: ['North', 'South', 'East', 'West'],
+      range: ['blue', 'orange', 'green', 'purple']
+    }],
+    legends: [{fill: 'color', columns: 1, rowPadding: 0, clipHeight: 16.25}]
+  };
+  const view = new vega.View(vega.parse(spec), {renderer: 'none'});
+  try {
+    await view.runAsync();
+    const root = view.scenegraph().root.items[0];
+    const legend = root.items.find(mark => mark.role === 'legend').items[0];
+    const entry = legend.items.find(mark => mark.role === 'legend-entry').items[0];
+    t.deepEqual(entry.items[0].items.map(item => item.y), [0, 17, 34, 51]);
+  } finally {
+    view.finalize();
+  }
+  t.end();
+});
