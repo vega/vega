@@ -11,12 +11,9 @@ const {default: Text} = await import('../src/marks/text.js?glyphs');
 // default scale
 const TILE = 10;
 
-// The largest difference in alpha, on the scale of 0 to 255, at which two
-// pixels still count as alike. Both sides of a comparison are drawn by the
-// same canvas with tiles on whole pixels, so they are expected to agree
-// exactly; this allows for a canvas build that samples a pattern slightly
-// differently. A misplaced tile differs by far more, at many pixels.
-const TOLERANCE = 8;
+// both sides of a comparison are drawn by the same canvas, so alpha values
+// (0 to 255) must agree exactly; loosen only if a canvas build proves to differ
+const ALPHA_TOLERANCE = 0;
 
 const circles = origin => ({pattern: {name: 'circles', origin}});
 
@@ -163,7 +160,7 @@ function compare(mark, [a, b, c, d, e, f]) {
       const py = y + 0.5 - f;
       const u = (d * px - c * py) / det;
       const v = (a * py - b * px) / det;
-      if (Math.abs(painted(x, y) - tiles(wrap(u), wrap(v))) > TOLERANCE) ++differing;
+      if (Math.abs(painted(x, y) - tiles(wrap(u), wrap(v))) > ALPHA_TOLERANCE) ++differing;
     }
   }
   return {covered, differing};
@@ -210,7 +207,7 @@ tape('canvas text is drawn in the same place with and without a pattern', t => {
     for (let y = 0; y < SIZE; ++y) {
       for (let x = 0; x < SIZE; ++x) {
         if (plain(x, y)) ++inked;
-        if (Math.abs(plain(x, y) - patterned(x, y)) > TOLERANCE) ++differing;
+        if (Math.abs(plain(x, y) - patterned(x, y)) > ALPHA_TOLERANCE) ++differing;
       }
     }
     t.ok(inked > 500, `${name} is painted`);
