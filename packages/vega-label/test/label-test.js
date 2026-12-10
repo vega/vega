@@ -122,26 +122,30 @@ tape('Label performs label layout over input points', t => {
 
 tape('Label places rotated text to the right of a point', t => {
   const df = new Dataflow(),
-        c0 = df.add(Collect);
+        c0 = df.add(Collect),
+        x = 20,
+        y = 50,
+        offset = 4,
+        fontSize = 10;
 
   df.add(Label, {
     size: [40, 100],
     anchor: ['right'],
-    offset: [4],
+    offset: [offset],
     avoidBaseMark: false,
     pulse: c0
   });
 
   df.pulse(c0, changeset().insert({
-    text: 'Rotated label', x: 20, y: 50, fontSize: 10, angle: 90
+    text: 'Rotated label', x, y, fontSize, angle: 90
   })).run();
 
   const [label] = c0.value;
   t.equal(label.opacity, 1);
   t.equal(label.align, 'center');
   t.equal(label.baseline, 'middle');
-  closeTo(t, label.x, 29);
-  closeTo(t, label.y, 50);
+  closeTo(t, label.x, x + offset + fontSize / 2);
+  closeTo(t, label.y, y);
   t.end();
 });
 

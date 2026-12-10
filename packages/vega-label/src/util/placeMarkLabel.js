@@ -1,4 +1,5 @@
 import {textMetrics} from 'vega-scenegraph';
+import {rotatedSize} from './rotatedSize.js';
 
 const Aligns = ['right', 'center', 'left'],
       Baselines = ['bottom', 'middle', 'top'];
@@ -19,20 +20,16 @@ export default function($, bitmaps, anchors, offsets) {
       return false;
     }
 
-    let textHeight = d.datum.fontSize,
-        textWidth = d.textWidth ?? 0,
+    const rawHeight = d.datum.fontSize;
+    let boxHeight = rawHeight,
+        boxWidth = d.textWidth ?? 0,
         dx, dy, isInside, sizeFactor, insideFactor,
         x1, x2, y1, y2, xc, yc,
         _x1, _x2, _y1, _y2;
 
     if (angle) {
-      const radians = angle * Math.PI / 180,
-            sin = Math.abs(Math.sin(radians)),
-            cos = Math.abs(Math.cos(radians)),
-            width = d.textWidth ?? textMetrics.width(d.datum, d.datum.text);
-
-      textWidth = width * cos + textHeight * sin;
-      textHeight = width * sin + textHeight * cos;
+      const rawWidth = d.textWidth ?? textMetrics.width(d.datum, d.datum.text);
+      [boxWidth, boxHeight] = rotatedSize(rawWidth, rawHeight, angle);
     }
 
     // for each anchor and offset
@@ -45,28 +42,28 @@ export default function($, bitmaps, anchors, offsets) {
       insideFactor = offsets[i] < 0 ? -1 : 1;
 
       x1 = boundary[1 + dx] + offsets[i] * dx * sizeFactor;
-      yc = boundary[4 + dy] + (insideFactor * textHeight * dy) / 2 + offsets[i] * dy * sizeFactor;
-      y1 = yc - textHeight / 2;
-      y2 = yc + textHeight / 2;
+      yc = boundary[4 + dy] + (insideFactor * boxHeight * dy) / 2 + offsets[i] * dy * sizeFactor;
+      y1 = yc - boxHeight / 2;
+      y2 = yc + boxHeight / 2;
 
       _x1 = $(x1);
       _y1 = $(y1);
       _y2 = $(y2);
 
-      if (!textWidth) {
+      if (!angle && !boxWidth) {
         // to avoid finding width of text label,
         if (!test(_x1, _x1, _y1, _y2, bm0, bm1, x1, x1, y1, y2, boundary, isInside)) {
           // skip this anchor/offset option if we fail to place a label with 1px width
           continue;
         } else {
           // Otherwise, find the label width
-          textWidth = textMetrics.width(d.datum, d.datum.text);
+          boxWidth = textMetrics.width(d.datum, d.datum.text);
         }
       }
 
-      xc = x1 + (insideFactor * textWidth * dx) / 2;
-      x1 = xc - textWidth / 2;
-      x2 = xc + textWidth / 2;
+      xc = x1 + (insideFactor * boxWidth * dx) / 2;
+      x1 = xc - boxWidth / 2;
+      x2 = xc + boxWidth / 2;
 
       _x1 = $(x1);
       _x2 = $(x2);
