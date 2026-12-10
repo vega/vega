@@ -38,6 +38,6 @@
   },
   "devDependencies": {
     "vega-encode": "5.2.2",
-    "vega-transforms": "5.2.2"
+    "vega-transforms": "5.2.3"
   }
 }
