@@ -1,6 +1,6 @@
 {
   "name": "vega-schema",
-  "version": "6.4.0",
+  "version": "6.4.1",
   "description": "Generate the Vega JSON schema.",
   "keywords": [
     "vega",

@@ -76,6 +76,6 @@
     "vega-wordcloud": "~5.1.3"
   },
   "devDependencies": {
-    "vega-schema": "6.4.0"
+    "vega-schema": "6.4.1"
   }
 }
