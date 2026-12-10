@@ -64,18 +64,19 @@ export default class CanvasHandler extends Handler {
   }
 
   pointerdown(evt) {
-    this._down = this._active;
-    this.fire(PointerDownEvent, evt);
+    this._down = this.pickEvent(evt);
+    this.fire(PointerDownEvent, evt, this._down);
   }
 
   mousedown(evt) {
-    this._down = this._active;
-    this.fire(MouseDownEvent, evt);
+    this._down = this.pickEvent(evt);
+    this.fire(MouseDownEvent, evt, this._down);
   }
 
   click(evt) {
-    if (this._down === this._active) {
-      this.fire(ClickEvent, evt);
+    const item = this.pickEvent(evt);
+    if (this._down === item) {
+      this.fire(ClickEvent, evt, item);
       this._down = null;
     }
   }
@@ -88,37 +89,36 @@ export default class CanvasHandler extends Handler {
       this._first = false;
     }
 
-    this.fire(TouchStartEvent, evt, true);
+    this.fire(TouchStartEvent, evt, this._touch);
   }
 
   touchmove(evt) {
-    this.fire(TouchMoveEvent, evt, true);
+    this.fire(TouchMoveEvent, evt, this._touch);
   }
 
   touchend(evt) {
-    this.fire(TouchEndEvent, evt, true);
+    this.fire(TouchEndEvent, evt, this._touch);
     this._touch = null;
   }
 
   // fire an event
-  fire(type, evt, touch) {
-    const a = touch ? this._touch : this._active,
-          h = this._handlers[type];
+  fire(type, evt, item = this._active) {
+    const h = this._handlers[type];
 
     // set event type relative to scenegraph items
     evt.vegaType = type;
 
     // handle hyperlinks and tooltips first
-    if (type === HrefEvent && a && a.href) {
-      this.handleHref(evt, a, a.href);
+    if (type === HrefEvent && item && item.href) {
+      this.handleHref(evt, item, item.href);
     } else if (type === TooltipShowEvent || type === TooltipHideEvent) {
-      this.handleTooltip(evt, a, type !== TooltipHideEvent);
+      this.handleTooltip(evt, item, type !== TooltipHideEvent);
     }
 
     // invoke all registered handlers
     if (h) {
       for (let i=0, len=h.length; i<len; ++i) {
-        h[i].handler.call(this._obj, evt, a);
+        h[i].handler.call(this._obj, evt, item);
       }
     }
   }

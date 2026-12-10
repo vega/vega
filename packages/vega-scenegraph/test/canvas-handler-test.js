@@ -147,6 +147,33 @@ tape('CanvasHandler should handle input events', t => {
   t.end();
 });
 
+tape('CanvasHandler should follow a link tapped without hovering', t => {
+  const scene = loadScene('scenegraph-rect.json');
+  const [first, second] = scene.items[0].items[0].items;
+  first.href = '#first';
+  second.href = '#second';
+
+  const handler = new Handler().initialize(render(scene, 400, 200)).scene(scene);
+  const links = [];
+  handler.handleHref = (evt, item, href) => links.push(href);
+  const dispatch = (type, x) => handler.canvas().dispatchEvent(event(type, x, 165));
+
+  for (const x of [40, 130]) {
+    for (const type of ['pointerdown', 'pointerup', 'pointerout', 'mousedown', 'mouseup', 'click']) {
+      dispatch(type, x);
+    }
+  }
+  t.deepEqual(links, ['#first', '#second']);
+
+  links.length = 0;
+  dispatch('mousedown', 40);
+  dispatch('pointermove', 130);
+  dispatch('mouseup', 130);
+  dispatch('click', 130);
+  t.equal(links.length, 0, 'releasing over another mark does not follow a link');
+  t.end();
+});
+
 tape('CanvasHandler should pick elements in scenegraph', t => {
   const scene = loadScene('scenegraph-rect.json');
   const handler = new Handler().initialize(render(scene, 400, 200));
