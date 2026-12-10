@@ -4,9 +4,11 @@ import {intersectRect} from '../util/intersect.js';
 import {drawAll} from '../util/canvas/draw.js';
 import {pickPath} from '../util/canvas/pick.js';
 
-function attr(emit, item) {
+function attr(emit, item, renderer) {
   emit('d', rectangle(null, item));
-  emit('shape-rendering', pixelAlign(item) ? 'crispEdges' : undefined);
+  const scale = renderer._scale;
+  emit('shape-rendering',
+    pixelAlign(item) && spansPixel(item, scale, scale) ? 'crispEdges' : undefined);
 }
 
 function bound(bounds, item) {
@@ -28,11 +30,16 @@ function pixelAlign(item) {
   return item.pixelAlign === true && !item.stroke && !hasCornerRadius(item);
 }
 
+function spansPixel(item, sx, sy) {
+  // Keep coverage antialiasing when either dimension could snap to zero.
+  return Math.abs(item.width * sx) >= 1 && Math.abs(item.height * sy) >= 1;
+}
+
 function drawAligned(context, item) {
   if (pixelAlign(item) && context.getTransform) {
     const type = context.canvas?.type;
     const {a, b, c, d, e, f} = context.getTransform();
-    if (type !== 'pdf' && type !== 'svg' && !b && !c && a && d) {
+    if (type !== 'pdf' && type !== 'svg' && !b && !c && spansPixel(item, a, d)) {
       const x = item.x || 0,
             y = item.y || 0,
             x1 = roundPixel(a * x + e),

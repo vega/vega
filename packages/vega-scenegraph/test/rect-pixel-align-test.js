@@ -60,6 +60,23 @@ tape('CanvasRenderer uses the same tie-break for coincident rect edges', t => {
   t.end();
 });
 
+tape('CanvasRenderer preserves coverage of opted-in subpixel rects', t => {
+  const scene = sceneFromJSON(rects([
+    {x: 0.1, y: 0, width: 0.3},
+    {x: 3, y: 0.1, height: 0.3}
+  ]));
+  const renderer = new CanvasRenderer().initialize(null, 10, 6);
+  const context = renderer.render(scene).context();
+  const alpha = (x, y) => context.getImageData(x, y, 1, 1).data[3];
+
+  t.ok(alpha(0, 1) > 0 && alpha(0, 1) < 255, 'preserves fractional width');
+  t.ok(alpha(4, 0) > 0 && alpha(4, 0) < 255, 'preserves fractional height');
+  renderer.resize(10, 6, null, 4).render(scene);
+  t.equal(alpha(1, 4), 255, 'snaps when the backing scale makes the width large enough');
+  t.equal(alpha(16, 1), 255, 'snaps when the backing scale makes the height large enough');
+  t.end();
+});
+
 tape('SVG renderers request crisp edges only for eligible rects', t => {
   const scene = sceneFromJSON(sceneToJSON(rects([
     {},
@@ -82,5 +99,19 @@ tape('SVG renderers request crisp edges only for eligible rects', t => {
   renderer.dirty(item);
   renderer.render(scene);
   t.notOk(paths[0].hasAttribute('shape-rendering'), 'dirty update clears the attribute');
+  t.end();
+});
+
+tape('SVG renderers preserve antialiasing for rects smaller than an output pixel', t => {
+  const scene = sceneFromJSON(rects([{width: 0.75}]));
+  const doc = (new jsdom.JSDOM()).window.document;
+  const renderer = new SVGRenderer().initialize(doc.body, 12, 12).render(scene);
+  const path = doc.querySelector('path');
+  t.notOk(path.hasAttribute('shape-rendering'), 'no hint for a narrow rect');
+  renderer.resize(12, 12, null, 2).render(scene);
+  t.equal(path.getAttribute('shape-rendering'), 'crispEdges', 'hint when rendered larger');
+
+  const svg = new SVGStringRenderer().initialize(null, 12, 12).render(scene).svg();
+  t.notOk(svg.includes('shape-rendering'), 'SVG export also preserves coverage at its intrinsic size');
   t.end();
 });
