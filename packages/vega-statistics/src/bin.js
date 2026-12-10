@@ -18,7 +18,7 @@ export default function(_) {
     // if provided, limit choice to acceptable step sizes
     v = span / maxb;
     for (i=0, n=_.steps.length; i < n && _.steps[i] < v; ++i);
-    step = _.steps[Math.max(0, i-1)];
+    step = _.steps[Math.min(n - 1, i)];
   } else {
     // else use span to determine step size
     level = Math.ceil(Math.log(maxb) / logb);
