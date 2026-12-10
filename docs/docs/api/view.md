@@ -291,7 +291,7 @@ When the signal value changes, the *handler* function is invoked with two argume
 
 Signal listeners are invoked immediately upon signal update, in the midst of dataflow evaluation. As a result, other signal updates and data transforms may have yet to update. If you wish to access the values of other signals, or update signal values and re-run the dataflow, use the [runAsync](#view_runAsync) method with a *prerun* callback that performs the desired actions _after_ the current dataflow evaluation completes, but before the requested re-run begins. Attempting to call the synchronous [run](#view_run) method from within a signal listener will result in an error, as recursive invocation is not allowed.
 
-To remove a listener, use the [removeSignalListener](#view_removeSignalListener) method.
+Use [removeSignalListener](#view_removeSignalListener) to remove one handler, or [removeAllSignalListeners](#view_removeAllSignalListeners) to remove all handlers for a signal.
 
 ```js
 view.addSignalListener('width', function(name, value) {
@@ -305,6 +305,12 @@ view.<b>removeSignalListener</b>(<i>name</i>, <i>handler</i>)
 [<>](https://github.com/vega/vega/blob/master/packages/vega-view/src/View.js "Source")
 
 Removes a signal listener registered with the [addSignalListener](#view_addSignalListener) method and returns this view instance. If the signal does not exist, an error will be raised. If the signal exists but the provided *handler* is not registered, this method has no effect.
+
+<a name="view_removeAllSignalListeners" href="#view_removeAllSignalListeners">#</a>
+view.<b>removeAllSignalListeners</b>(<i>name</i>)
+[<>](https://github.com/vega/vega/blob/master/packages/vega-view/src/View.js "Source")
+
+Removes all listeners registered with [addSignalListener](#view_addSignalListener) for the named signal and returns this view instance. Other signals and their listeners continue to update. If the named signal does not exist, an error will be raised.
 
 [Back to reference](#reference)
 
