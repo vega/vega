@@ -80,6 +80,24 @@ tape('bin respects maxbins when selecting from provided steps', t => {
   t.end();
 });
 
+tape('bin checks nice boundaries when selecting an allowed step', t => {
+  const options = {extent:[1, 101], maxbins:10, steps:[10, 20]};
+  t.deepEqual(bin(options), {start:0, stop:120, step:20});
+  t.deepEqual(bin({...options, nice:false}), {start:1, stop:101, step:10});
+  t.deepEqual(bin({...options, span:50}), {start:0, stop:110, step:10});
+  t.deepEqual(bin({extent:[-0.95, 0.05], maxbins:10, steps:[0.1, 0.2]}),
+    {start:-1, stop:0.2, step:0.2});
+  t.end();
+});
+
+tape('bin falls back to the largest allowed step or infers a step for an empty list', t => {
+  t.deepEqual(bin({extent:[0, 100], maxbins:10, steps:[2, 5]}),
+    {start:0, stop:100, step:5});
+  t.deepEqual(bin({extent:[0, 100], maxbins:10, steps:[]}),
+    bin({extent:[0, 100], maxbins:10}));
+  t.end();
+});
+
 tape('bin generates boundaries with minimum step size', t => {
   const b = bin({extent:[0, 10], minstep:1, maxbins:100});
   t.equal(b.start, 0);
