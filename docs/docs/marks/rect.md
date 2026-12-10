@@ -19,5 +19,6 @@ permalink: /docs/marks/rect/index.html
 | cornerRadiusTopRight    | {% include type t="Number" %}  | The radius in pixels of a rounded rectangle corner for the top right corner. If specified, this property takes precedence over the _cornerRadius_ property. {% include tag ver="5.8" %} |
 | cornerRadiusBottomLeft  | {% include type t="Number" %}  | The radius in pixels of a rounded rectangle corner for the bottom left corner. If specified, this property takes precedence over the _cornerRadius_ property. {% include tag ver="5.8" %} |
 | cornerRadiusBottomRight | {% include type t="Number" %}  | The radius in pixels of a rounded rectangle corner for the bottom right corner. If specified, this property takes precedence over the _cornerRadius_ property. {% include tag ver="5.8" %} |
+| pixelAlign              | {% include type t="Boolean" %} | If `true`, render unrounded, unstroked rects with crisp edges to avoid antialiasing seams between adjacent tiles (default `false`). Canvas aligns the edges to device pixels; SVG requests `crispEdges`. This does not change the layout or hit testing, but may hide gaps or marks smaller than a device pixel. |
 
 {% include properties.md %}

@@ -219,6 +219,7 @@ const encodeEntry = object({
   cornerRadiusTopRight: numberValueRef,
   cornerRadiusBottomRight: numberValueRef,
   cornerRadiusBottomLeft: numberValueRef,
+  pixelAlign: booleanValueRef,
 
   // Symbol-, Path- and text-mark properties
   angle: numberValueRef,

@@ -66,6 +66,7 @@ export type SceneRect = SceneItem & {
   height: number;
   width: number;
   cornerRadius?: number;
+  pixelAlign?: boolean;
 };
 
 export type SceneLine = SceneItem & {
