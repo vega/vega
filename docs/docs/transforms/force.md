@@ -11,7 +11,9 @@ To fix a node at a given position, you may set two special fields on a node obje
 - `fx` - the node's fixed x-position
 - `fy` - the node's fixed y-position
 
-The force transform modifies the input node data _only_. It does not modify any properties of  link data. Instead, use a [lookup transform](../lookup) to join the node data with the link data. Then, use a transform such as [linkpath](../linkpath) to layout the links.
+The force transform writes positions and velocities to the input nodes. If the simulation includes a [link force](#link), it also replaces each link's `source` and `target` indices or IDs with references to the corresponding nodes. A [linkpath transform](../linkpath/) can use their coordinates to draw the links.
+
+For example, if the link force uses `"id": "id"`, read `datum.source.id` and `datum.target.id` to compare the endpoint IDs after layout.
 
 ## Example
 
