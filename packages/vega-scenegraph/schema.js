@@ -353,7 +353,7 @@ const MARKS = {
       'cornerRadiusTopRight': { 'type': 'number' },
       'cornerRadiusBottomRight': { 'type': 'number' },
       'cornerRadiusBottomLeft': { 'type': 'number' },
-      'pixelAlign': { 'type': 'boolean' }
+      'pixelAlign': { 'enum': [true, false, 'x', 'y'] }
     }
   },
   'rule': {

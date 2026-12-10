@@ -5,10 +5,27 @@ import {drawAll} from '../util/canvas/draw.js';
 import {pickPath} from '../util/canvas/pick.js';
 
 function attr(emit, item, renderer) {
-  emit('d', rectangle(null, item));
-  const scale = renderer._scale;
-  emit('shape-rendering',
-    pixelAlign(item) && spansPixel(item, scale, scale) ? 'crispEdges' : undefined);
+  const align = pixelAlign(item),
+        scale = renderer._scale,
+        snap = align && spansPixel(item, align, scale, scale);
+
+  if (snap && align !== true) {
+    // crispEdges would also disable antialiasing on the value axis.
+    const offset = svgOffset(item, align, renderer._origin) * scale;
+    emit('d', alignedRect(null, item, align, scale, scale,
+      align === 'x' ? offset : 0, align === 'y' ? offset : 0));
+  } else {
+    emit('d', rectangle(null, item));
+  }
+  emit('shape-rendering', snap && align === true ? 'crispEdges' : undefined);
+}
+
+function svgOffset(item, axis, origin) {
+  let offset = origin[axis === 'x' ? 0 : 1];
+  for (let group = item.mark.group; group; group = group.mark.group) {
+    offset += group[axis] || 0;
+  }
+  return offset;
 }
 
 function bound(bounds, item) {
@@ -27,34 +44,54 @@ function draw(context, item) {
 }
 
 function pixelAlign(item) {
-  return item.pixelAlign === true && !item.stroke && !hasCornerRadius(item);
+  const align = item.pixelAlign;
+  return (align === true || align === 'x' || align === 'y')
+    && !item.stroke && !hasCornerRadius(item) ? align : false;
 }
 
-function spansPixel(item, sx, sy) {
-  // Keep coverage antialiasing when either dimension could snap to zero.
-  return Math.abs(item.width * sx) >= 1 && Math.abs(item.height * sy) >= 1;
+function spansPixel(item, align, sx, sy) {
+  // Keep coverage antialiasing when a snapped dimension could round to zero.
+  return (align === 'y' || Math.abs(item.width * sx) >= 1)
+    && (align === 'x' || Math.abs(item.height * sy) >= 1);
 }
 
 function drawAligned(context, item) {
-  if (pixelAlign(item) && context.getTransform) {
+  const align = pixelAlign(item);
+  if (align && context.getTransform) {
     const type = context.canvas?.type;
     const {a, b, c, d, e, f} = context.getTransform();
-    if (type !== 'pdf' && type !== 'svg' && !b && !c && spansPixel(item, a, d)) {
-      const x = item.x || 0,
-            y = item.y || 0,
-            x1 = roundPixel(a * x + e),
-            y1 = roundPixel(d * y + f),
-            x2 = roundPixel(a * (x + (item.width || 0)) + e),
-            y2 = roundPixel(d * (y + (item.height || 0)) + f);
-
-      // Round both edges in device space, so adjacent marks share a pixel
-      // boundary even under a scaled or translated Canvas transform.
-      context.beginPath();
-      context.rect((x1 - e) / a, (y1 - f) / d, (x2 - x1) / a, (y2 - y1) / d);
+    if (type !== 'pdf' && type !== 'svg' && !b && !c && a && d && spansPixel(item, align, a, d)) {
+      alignedRect(context, item, align, a, d, e, f);
       return;
     }
   }
   draw(context, item);
+}
+
+function alignedRect(context, item, align, sx, sy, tx, ty) {
+  let x = item.x || 0, y = item.y || 0,
+      width = item.width || 0, height = item.height || 0;
+
+  // Round both endpoints of each selected axis, not the position and size.
+  if (align !== 'y') {
+    const left = roundPixel(sx * x + tx),
+          right = roundPixel(sx * (x + width) + tx);
+    x = (left - tx) / sx;
+    width = (right - left) / sx;
+  }
+  if (align !== 'x') {
+    const top = roundPixel(sy * y + ty),
+          bottom = roundPixel(sy * (y + height) + ty);
+    y = (top - ty) / sy;
+    height = (bottom - top) / sy;
+  }
+
+  if (context) {
+    context.beginPath();
+    context.rect(x, y, width, height);
+  } else {
+    return rectangle(null, {x, y, width, height});
+  }
 }
 
 function roundPixel(value) {

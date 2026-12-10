@@ -77,6 +77,22 @@ tape('CanvasRenderer preserves coverage of opted-in subpixel rects', t => {
   t.end();
 });
 
+tape('CanvasRenderer aligns only the selected rect axis', t => {
+  for (const axis of ['x', 'y']) {
+    const items = axis === 'x'
+      ? [{y: 0.1, height: 0.3}, {x: 5.5, y: 0.1, height: 0.3}]
+      : [{x: 0.1, width: 0.3, height: 5.5}, {x: 0.1, width: 0.3, y: 5.5, height: 5.5}];
+    const scene = sceneFromJSON(rects(items.map(item => ({...item, pixelAlign: axis}))));
+    const context = new CanvasRenderer().initialize(null, 11, 11).render(scene).context();
+    const alpha = p => context.getImageData(axis === 'x' ? p : 0, axis === 'y' ? p : 0, 1, 1).data[3];
+
+    t.ok(alpha(0) > 0 && alpha(0) < 255, `${axis}: preserves the subpixel dimension`);
+    t.equal(alpha(5), alpha(0), `${axis}: no seam before the boundary`);
+    t.equal(alpha(6), alpha(0), `${axis}: no seam after the boundary`);
+  }
+  t.end();
+});
+
 tape('SVG renderers request crisp edges only for eligible rects', t => {
   const scene = sceneFromJSON(sceneToJSON(rects([
     {},
@@ -113,5 +129,33 @@ tape('SVG renderers preserve antialiasing for rects smaller than an output pixel
 
   const svg = new SVGStringRenderer().initialize(null, 12, 12).render(scene).svg();
   t.notOk(svg.includes('shape-rendering'), 'SVG export also preserves coverage at its intrinsic size');
+  t.end();
+});
+
+tape('SVG renderers align only the selected axis, including group offsets', t => {
+  const scene = sceneFromJSON({
+    marktype: 'group',
+    items: [{x: 0.25, y: 0.75, items: [rects([
+      {x: 0, y: 0.2, height: 0.3, pixelAlign: 'x'},
+      {x: 0.1, y: 0.2, width: 0.3, pixelAlign: 'y'},
+      {x: 0.1, y: 0.2, width: 0.3, pixelAlign: 'x'}
+    ])]}]
+  });
+  const origin = [0.25, 0.25];
+  const doc = (new jsdom.JSDOM()).window.document;
+  const renderer = new SVGRenderer().initialize(doc.body, 12, 12, origin).render(scene);
+  const paths = doc.querySelectorAll('.mark-rect path');
+  t.equal(paths[0].getAttribute('d'), 'M0.5,0.2h5v0.3h-5Z', 'keeps the original vertical extent');
+  t.equal(paths[1].getAttribute('d'), 'M0.1,0h0.3v5h-0.3Z', 'keeps the original horizontal extent');
+  t.equal(paths[2].getAttribute('d'), 'M0.1,0.2h0.3v4.5h-0.3Z', 'does not snap a subpixel bin');
+  t.notOk(paths[0].hasAttribute('shape-rendering'), 'keeps SVG antialiasing on');
+  const svg = new SVGStringRenderer().initialize(null, 12, 12, origin).render(scene).svg();
+  t.ok(svg.includes('d="M0.5,0.2h5v0.3h-5Z"'), 'SVG export uses the same path');
+
+  const group = scene.items[0];
+  group.x = 0.5;
+  renderer.dirty(group);
+  renderer.render(scene);
+  t.equal(paths[0].getAttribute('d'), 'M0.25,0.2h5v0.3h-5Z', 'a moving group realigns its rects');
   t.end();
 });
