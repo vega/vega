@@ -23,6 +23,8 @@ The **kde** transform {% include tag ver="5.4" %} performs one-dimensional [kern
 | steps               | {% include type t="Number" %}   | The exact number of samples to take along the _extent_ domain for plotting the density. If specified, overrides both _minsteps_ and _maxsteps_ to set an exact number of uniform samples. Potentially useful in conjunction with a fixed extent to ensure consistent sample points for stacked densities.|
 | as                  | {% include type t="String[]" %} | The output fields for the sample value and associated probability. The default is `["value", "density"]`.|
 
+In Vega, `resolve` controls where curves are sampled, not whether they are clipped. In particular, `"resolve": "shared"` leaves each curve defined over the full shared sampling domain unless `"clip": true` is set.
+
 ## Usage
 
 Performs kernel density estimation (with automatically-selected bandwidth) over the numbers in the field `value` in the input data stream, with separate density estimates across groups defined by the `key` field:

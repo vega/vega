@@ -62,6 +62,7 @@ tape('KDE computes estimates with shared configurations', t => {
   for (let i=0; i<11; ++i) {
     t.equal(d[i].value, d[i+11].value);
   }
+  t.equal(d[21].value, 3, 'shared KDE samples past group b’s maximum unless clipping is requested');
 
   t.end();
 });
