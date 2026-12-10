@@ -1,6 +1,6 @@
 {
   "name": "vega-regression",
-  "version": "2.1.3",
+  "version": "2.1.4",
   "description": "Regression transform for Vega dataflows.",
   "keywords": [
     "vega",
@@ -38,6 +38,6 @@
     "vega-util": "^2.1.3"
   },
   "devDependencies": {
-    "vega-transforms": "5.2.2"
+    "vega-transforms": "5.2.3"
   }
 }
