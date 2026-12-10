@@ -1,5 +1,5 @@
 import {isTuple} from 'vega-dataflow';
-import {isArray, isFunction, isObject, truthy} from 'vega-util';
+import {error, isArray, isFunction, isObject, truthy} from 'vega-util';
 
 function equal(a, b) {
   return a === b || a !== a && b !== b ? true
@@ -28,6 +28,15 @@ function removePredicate(props) {
   return _ => equalObject(props, _);
 }
 
+// remove() calls a function argument with each tuple, and a function inserted
+// as data can be passed to a later remove(). Functions nested inside data
+// are not called, so checking the argument values is enough.
+function checkData(value, arg) {
+  if (isFunction(value) || (isArray(value) && value.some(isFunction))) {
+    error('modify ' + arg + ' argument must be data, not a function');
+  }
+}
+
 /**
  * Modify data in a dataset.
  * @param {string} name - Dataset name
@@ -42,6 +51,10 @@ export default function(name, insert, remove, toggle, modify, values) {
         data = this.context.data[name],
         input = data.input,
         stamp = df.stamp();
+
+  checkData(insert, 'insert');
+  checkData(remove, 'remove');
+  checkData(toggle, 'toggle');
 
   let changes = data.changes,
       predicate, key;
