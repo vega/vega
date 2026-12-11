@@ -23,6 +23,7 @@ export default class SVGRenderer extends Renderer {
     this._svg = null;
     this._root = null;
     this._defs = null;
+    this._axisAlignedRects = false;
   }
 
   /**
@@ -320,6 +321,10 @@ export default class SVGRenderer extends Renderer {
     // provides access to emit method
     element = el;
     values = el.__values__;
+    const transform = this._axisAlignedRects && mdef.type === 'group' && values.transform;
+    if (mdef.type === 'rect' && (item.pixelAlign === 'x' || item.pixelAlign === 'y')) {
+      this._axisAlignedRects = true;
+    }
 
     // apply aria-specific properties
     ariaItemAttributes(emit, item);
@@ -334,6 +339,12 @@ export default class SVGRenderer extends Renderer {
     // apply svg style attributes
     // note: element state may have been modified by 'extra' method
     if (element) this.style(element, item);
+
+    // Axis-aligned paths depend on ancestor translations even if the rects
+    // themselves did not receive an update.
+    if (transform && transform !== el.__values__.transform) {
+      updateAlignedRects(this, item);
+    }
   }
 
   /**
@@ -505,6 +516,21 @@ function recurse(renderer, el, group, markTypes) {
 
   // remove any extraneous DOM elements
   domClear(el, 1 + idx);
+}
+
+function updateAlignedRects(renderer, group) {
+  visit(group, scene => {
+    if (scene.marktype === 'group') {
+      visit(scene, item => updateAlignedRects(renderer, item));
+    } else if (scene.marktype === 'rect') {
+      visit(scene, item => {
+        if ((item.pixelAlign === 'x' || item.pixelAlign === 'y')
+            && item._svg?.ownerSVGElement === renderer.canvas()) {
+          renderer._update(marks.rect, item._svg, item);
+        }
+      });
+    }
+  });
 }
 
 // Bind a scenegraph item to an SVG DOM element.
