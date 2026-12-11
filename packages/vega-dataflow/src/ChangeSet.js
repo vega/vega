@@ -77,7 +77,8 @@ export default function changeset() {
 
       // process all add tuples
       for (i = 0, n = add.length; i < n; ++i) {
-        t = add[i];
+        // wrap primitive values (including null) before lookup
+        t = ingest(add[i]);
         id = tupleid(t);
         if (cur[id]) {
           // tuple already resides in dataset
@@ -85,7 +86,7 @@ export default function changeset() {
           cur[id] = 1;
         } else {
           // tuple does not reside in dataset, add
-          pulse.add.push(ingest(add[i]));
+          pulse.add.push(t);
         }
       }
 
