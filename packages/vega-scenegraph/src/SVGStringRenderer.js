@@ -4,10 +4,12 @@ import Marks from './marks/index.js';
 import {ariaItemAttributes, ariaMarkAttributes} from './util/aria.js';
 import {cssClass} from './util/dom.js';
 import {markup} from './util/markup.js';
+import {isPattern} from './util/pattern.js';
 import {fontFamily, fontSize, lineHeight, textLines, textValue} from './util/text.js';
 import {visit} from './util/visit.js';
 import clip from './util/svg/clip.js';
 import metadata from './util/svg/metadata.js';
+import {markupPatterns, patternRef} from './util/svg/pattern.js';
 import {rootAttributes, stylesAttr, stylesCss} from './util/svg/styles.js';
 import {extend, isArray} from 'vega-util';
 
@@ -17,7 +19,8 @@ export default class SVGStringRenderer extends Renderer {
     this._text = null;
     this._defs = {
       gradient: {},
-      clipping: {}
+      clipping: {},
+      pattern: {}
     };
   }
 
@@ -227,7 +230,9 @@ export default class SVGStringRenderer extends Renderer {
   defs(m) {
     const gradient = this._defs.gradient,
           clipping = this._defs.clipping,
-          count = Object.keys(gradient).length + Object.keys(clipping).length;
+          pattern = this._defs.pattern,
+          count = Object.keys(gradient).length + Object.keys(clipping).length
+            + Object.keys(pattern).length;
 
     if (count === 0) return; // nothing to do
 
@@ -307,6 +312,8 @@ export default class SVGStringRenderer extends Renderer {
       m.close();
     }
 
+    markupPatterns(m, pattern);
+
     m.close();
   }
 }
@@ -353,6 +360,10 @@ function style(s, item, scene, tag, defs) {
     } else if (value != null) {
       if (isGradient(value)) {
         value = gradientRef(value, defs.gradient, '');
+      } else if (isPattern(value)) {
+        value = prop === 'fill'
+          ? patternRef(value, defs.pattern, '', item)
+          : 'none';
       }
       s[name] = value;
     }
