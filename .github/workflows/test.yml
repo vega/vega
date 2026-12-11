@@ -39,6 +39,11 @@ jobs:
       - name: Run tests
         run: npm run test:no-lint
 
+      # Tests build each package, so this checks that build/ output would be
+      # included when the package is published (see scripts/publish.js).
+      - name: Check package contents
+        run: node scripts/publish.js --check-pack
+
       - name: Run typecheck
         run: npm run typecheck
 
