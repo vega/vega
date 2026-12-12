@@ -31,6 +31,10 @@ export function parseScale(spec, scope) {
 
   params.domain = parseScaleDomain(spec.domain, spec, scope);
 
+  if (spec.domainRaw != null) {
+    params.domainRaw = parseScaleDomainRaw(spec.domainRaw, scope);
+  }
+
   if (spec.range != null) {
     params.range = parseScaleRange(spec, scope, params);
   }
@@ -87,6 +91,12 @@ function parseScaleDomain(domain, spec, scope) {
 
 function explicitDomain(domain, spec, scope) {
   return domain.map(v => parseLiteral(v, scope));
+}
+
+function parseScaleDomainRaw(raw, scope) {
+  return isArray(raw)
+    ? parseArray(raw, scope)
+    : parseLiteral(raw, scope);
 }
 
 function singularDomain(domain, spec, scope) {
