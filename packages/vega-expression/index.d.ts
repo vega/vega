@@ -1,7 +1,12 @@
-import { Expression, SequenceExpression } from 'estree';
+import { Expression, Property } from 'estree';
+
+type Visitable<T> = T & {
+  /** Visit nodes depth-first, stopping if the visitor returns a truthy value. */
+  visit(visitor: (node: Visitable<Expression | Property>) => unknown): 1 | undefined;
+};
 
 /** Parse a JavaScript *expression* string and return the resulting abstract syntax tree in the ESTree format */
-export function parseExpression(expression: string): Expression | SequenceExpression;
+export function parseExpression(expression: string): Visitable<Expression>;
 
 export interface CodegenOptions {
   /** A hash of allowed top-level constant values */

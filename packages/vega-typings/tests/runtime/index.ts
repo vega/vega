@@ -120,3 +120,12 @@ function viewWithLocale() {
     }
   });
 }
+
+function visitExpression(): 1 | undefined {
+  return vega
+    .parseExpression('{value: datum.x}')
+    .visit(
+      node =>
+        node.type === 'Property' && node.key.type === 'Identifier' && node.key.name === 'value'
+    );
+}
