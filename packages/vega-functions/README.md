@@ -101,6 +101,7 @@ Each family below is also provided in `In`, `Out` and `InOut` variants (for exam
 - [domain](https://vega.github.io/vega/docs/expressions/#domain)
 - [gradient](https://vega.github.io/vega/docs/expressions/#gradient)
 - [invert](https://vega.github.io/vega/docs/expressions/#invert)
+- [pattern](https://vega.github.io/vega/docs/expressions/#pattern)
 - [range](https://vega.github.io/vega/docs/expressions/#range)
 - [scale](https://vega.github.io/vega/docs/expressions/#scale)
 - [panLinear](https://vega.github.io/vega/docs/expressions/#panLinear)
