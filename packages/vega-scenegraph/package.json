@@ -1,6 +1,6 @@
 {
   "name": "vega-scenegraph",
-  "version": "5.3.0",
+  "version": "5.3.1",
   "description": "Vega scenegraph and renderers.",
   "license": "BSD-3-Clause",
   "type": "module",
