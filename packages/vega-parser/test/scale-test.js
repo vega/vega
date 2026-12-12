@@ -215,3 +215,51 @@ tape('Parser parses multi-domain scales with literal values', t => {
 
   t.end();
 });
+
+tape('Parser accepts a literal array for domainRaw', t => {
+  const spec = {
+    'scales': [
+      {
+        'name': 'xscale',
+        'type': 'linear',
+        'domain': [0, 100],
+        'domainRaw': [10, 70],
+        'range': [0, 400]
+      }
+    ]
+  };
+
+  let dfs;
+  t.doesNotThrow(() => { dfs = parse(spec); }, 'a literal array domainRaw parses');
+
+  if (dfs) {
+    const scale = dfs.operators.find(o => o.type === 'scale');
+    t.deepEqual(scale.params.domainRaw, [10, 70]);
+  }
+
+  t.end();
+});
+
+tape('Parser preserves an explicit null domainRaw', t => {
+  const spec = {
+    'scales': [
+      {
+        'name': 'xscale',
+        'type': 'linear',
+        'domain': [0, 100],
+        'domainRaw': null,
+        'range': [0, 400]
+      }
+    ]
+  };
+
+  let dfs;
+  t.doesNotThrow(() => { dfs = parse(spec); }, 'null domainRaw parses');
+
+  if (dfs) {
+    const scale = dfs.operators.find(o => o.type === 'scale');
+    t.strictEqual(scale.params.domainRaw, null);
+  }
+
+  t.end();
+});
