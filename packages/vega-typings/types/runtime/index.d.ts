@@ -188,6 +188,7 @@ export class View {
 
   addSignalListener(name: string, handler: SignalListenerHandler): this;
   removeSignalListener(name: string, handler: SignalListenerHandler): this;
+  removeAllSignalListeners(name: string): this;
 
   // Event Handling
 

@@ -336,6 +336,15 @@ inherits(View, Dataflow, {
     return removeOperatorListener(this, lookupSignal(this, name), handler);
   },
 
+  removeAllSignalListeners(name) {
+    const targets = lookupSignal(this, name)._targets;
+    if (targets) {
+      targets.filter(op => op._update && op._update.handler)
+        .forEach(op => targets.remove(op));
+    }
+    return this;
+  },
+
   addDataListener(name, handler) {
     return addOperatorListener(this, name, dataref(this, name).values, handler);
   },
