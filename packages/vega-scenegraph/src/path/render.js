@@ -2,6 +2,9 @@ import {bezier, segments} from './arc.js';
 
 const temp = ['l', 0, 0, 0, 0, 0, 0, 0];
 
+const SMOOTH_CUBIC_KINDS = /[CcSs]/;
+const SMOOTH_QUADRATIC_KINDS = /[QqTt]/;
+
 function scale(current, sX, sY) {
   const c = (temp[0] = current[0]);
   if (c === 'a' || c === 'A') {
@@ -41,9 +44,12 @@ export default function(context, path, l, t, sX, sY) {
   if (sX == null) sX = 1;
   if (sY == null) sY = sX;
 
-  // The first control point of a smooth curve (S, s, T, t) is the reflection
-  // of the last control point, if the previous command was a curve of the
-  // same kind (matched by `kind`), and the current point otherwise.
+  /**
+   * The first control point of a smooth curve (S, s, T, t) is the reflection
+   * of the last control point, if the previous command was a curve of the
+   * same kind (matched by `kind`), and the current point otherwise.
+   * @param {RegExp} kind - regex matching the previous commands of the same curve type
+   */
   function reflectControl(kind) {
     if (previous && kind.test(previous[0])) {
       controlX = 2 * x - controlX;
@@ -149,7 +155,7 @@ export default function(context, path, l, t, sX, sY) {
         tempX = x + current[3];
         tempY = y + current[4];
         // calculate reflection of previous control points
-        reflectControl(/[CcSs]/);
+        reflectControl(SMOOTH_CUBIC_KINDS);
         context.bezierCurveTo(
           controlX + l,
           controlY + t,
@@ -174,7 +180,7 @@ export default function(context, path, l, t, sX, sY) {
         tempX = current[3];
         tempY = current[4];
         // calculate reflection of previous control points
-        reflectControl(/[CcSs]/);
+        reflectControl(SMOOTH_CUBIC_KINDS);
         context.bezierCurveTo(
           controlX + l,
           controlY + t,
@@ -235,7 +241,7 @@ export default function(context, path, l, t, sX, sY) {
         tempY = y + current[2];
 
         // calculate reflection of previous control points
-        reflectControl(/[QqTt]/);
+        reflectControl(SMOOTH_QUADRATIC_KINDS);
         context.quadraticCurveTo(
           controlX + l,
           controlY + t,
@@ -251,7 +257,7 @@ export default function(context, path, l, t, sX, sY) {
         tempY = current[2];
 
         // calculate reflection of previous control points
-        reflectControl(/[QqTt]/);
+        reflectControl(SMOOTH_QUADRATIC_KINDS);
         context.quadraticCurveTo(
           controlX + l,
           controlY + t,
