@@ -77,7 +77,7 @@ export default function changeset() {
 
       // process all add tuples
       for (i = 0, n = add.length; i < n; ++i) {
-        // wrap primitive values (including null) before lookup
+        // ingest first, so null and undefined are wrapped before the id lookup
         t = ingest(add[i]);
         id = tupleid(t);
         if (cur[id]) {
