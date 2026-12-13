@@ -79,7 +79,15 @@ inherits(CountPattern, Transform, {
       init = true;
     }
 
-    if (init) this._counts = {};
+    if (init) {
+      // Keep previously counted words at zero so _finish can remove any
+      // that no longer occur after the recount.
+      const prev = this._counts;
+      this._counts = {};
+      for (const word in prev) {
+        if (prev[word]) this._counts[word] = 0;
+      }
+    }
     return init;
   },
 
