@@ -14,9 +14,10 @@ const pixelRoundingBias = 1e-8;
 function attr(emit, item, renderer) {
   const align = rectPixelAlignment(item),
         scale = renderer._scale,
-        snap = align && spansPixel(item, align, scale, scale);
+        snap = align && spansPixel(item, align, scale, scale),
+        snapSingleAxis = snap && align !== true;
 
-  if (snap && align !== true) {
+  if (snapSingleAxis) {
     // crispEdges would also disable antialiasing on the value axis.
     const offset = svgOffset(item, align, renderer._origin) * scale;
     emit('d', alignedRect(null, item, align, scale, scale,
@@ -25,6 +26,7 @@ function attr(emit, item, renderer) {
     emit('d', rectangle(null, item));
   }
   emit('shape-rendering', snap && align === true ? 'crispEdges' : undefined);
+  return snapSingleAxis;
 }
 
 function svgOffset(item, axis, origin) {

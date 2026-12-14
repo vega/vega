@@ -23,7 +23,7 @@ export default class SVGRenderer extends Renderer {
     this._svg = null;
     this._root = null;
     this._defs = null;
-    this._axisAlignedRects = false;
+    this._transformDependentMarks = null;
   }
 
   /**
@@ -321,16 +321,19 @@ export default class SVGRenderer extends Renderer {
     // provides access to emit method
     element = el;
     values = el.__values__;
-    const transform = this._axisAlignedRects && mdef.type === 'group' && values.transform;
-    if (mdef.type === 'rect' && (item.pixelAlign === 'x' || item.pixelAlign === 'y')) {
-      this._axisAlignedRects = true;
-    }
+    const transform = this._transformDependentMarks && mdef.tag === 'g' && values.transform;
 
     // apply aria-specific properties
     ariaItemAttributes(emit, item);
 
-    // apply svg attributes
-    mdef.attr(emit, item, this);
+    // A leaf mark can return true if its SVG attributes depend on ancestor
+    // transforms. Track both the item and its mark to skip unrelated items.
+    if (mdef.attr(emit, item, this) === true) {
+      el.__transformDependent__ = true;
+      (this._transformDependentMarks ||= new WeakSet()).add(item.mark);
+    } else if (el.__transformDependent__) {
+      el.__transformDependent__ = false;
+    }
 
     // some marks need special treatment
     const extra = mark_extras[mdef.type];
@@ -340,10 +343,9 @@ export default class SVGRenderer extends Renderer {
     // note: element state may have been modified by 'extra' method
     if (element) this.style(element, item);
 
-    // Axis-aligned paths depend on ancestor translations even if the rects
-    // themselves did not receive an update.
+    // Refresh dependent attributes even if the descendants are not dirty.
     if (transform && transform !== el.__values__.transform) {
-      updateAlignedRects(this, item);
+      updateTransformDependentAttrs(this, item);
     }
   }
 
@@ -518,19 +520,22 @@ function recurse(renderer, el, group, markTypes) {
   domClear(el, 1 + idx);
 }
 
-function updateAlignedRects(renderer, group) {
-  visit(group, scene => {
-    if (scene.marktype === 'group') {
-      visit(scene, item => updateAlignedRects(renderer, item));
-    } else if (scene.marktype === 'rect') {
-      visit(scene, item => {
-        if ((item.pixelAlign === 'x' || item.pixelAlign === 'y')
-            && item._svg?.ownerSVGElement === renderer.canvas()) {
-          renderer._update(marks.rect, item._svg, item);
+function updateTransformDependentAttrs(renderer, group) {
+  for (const scene of group.items || []) {
+    const mdef = marks[scene.marktype];
+    if (mdef.tag === 'g') {
+      for (const item of scene.items || []) {
+        updateTransformDependentAttrs(renderer, item);
+      }
+    } else if (renderer._transformDependentMarks.has(scene)) {
+      for (const item of scene.items || []) {
+        const el = item._svg;
+        if (el?.__transformDependent__ && el.ownerSVGElement === renderer._svg) {
+          renderer._update(mdef, el, item);
         }
-      });
+      }
     }
-  });
+  }
 }
 
 // Bind a scenegraph item to an SVG DOM element.

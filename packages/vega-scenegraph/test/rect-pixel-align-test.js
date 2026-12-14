@@ -175,3 +175,48 @@ tape('SVG renderers align only the selected axis, including group offsets', t =>
   t.equal(paths[0].getAttribute('d'), 'M0.25,0.2h5v0.3h-5Z', 'a moving group realigns its rects');
   t.end();
 });
+
+tape('SVGRenderer refreshes only transform-dependent items when an ancestor moves', t => {
+  const scene = sceneFromJSON({
+    marktype: 'group',
+    items: [{x: 0.25, items: [{
+      marktype: 'group',
+      items: [{items: [rects([
+        {y: 0.2, height: 0.3, pixelAlign: 'x'},
+        {width: 0.3, pixelAlign: 'x'},
+        {pixelAlign: false}
+      ])]}]
+    }]}]
+  });
+  const updates = [];
+  class TrackingRenderer extends SVGRenderer {
+    _update(mdef, el, item) {
+      updates.push(item);
+      super._update(mdef, el, item);
+    }
+  }
+  const doc = (new jsdom.JSDOM()).window.document;
+  const renderer = new TrackingRenderer().initialize(doc.body, 12, 12, [0.25, 0.25]).render(scene);
+  const group = scene.items[0];
+  const [aligned] = group.items[0].items[0].items[0].items;
+  const path = doc.querySelector('.mark-rect path');
+
+  t.equal(path.getAttribute('d'), 'M0.5,0.2h5v0.3h-5Z', 'initial path uses the ancestor translation');
+  updates.length = 0;
+  group.x = 0.5;
+  renderer.dirty(group);
+  renderer.render(scene);
+  t.equal(path.getAttribute('d'), 'M0.25,0.2h5v0.3h-5Z', 'moving the ancestor resnaps the path');
+  t.equal(updates.length, 2, 'updates only the moved group and the snapped rect');
+  t.equal(updates[1], aligned, 'refreshes the transform-dependent descendant');
+
+  aligned.pixelAlign = false;
+  renderer.dirty(aligned);
+  renderer.render(scene);
+  updates.length = 0;
+  group.x = 0.75;
+  renderer.dirty(group);
+  renderer.render(scene);
+  t.equal(updates.length, 1, 'turning off alignment clears the transform dependency');
+  t.end();
+});
