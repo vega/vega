@@ -81,7 +81,10 @@ function alignedRect(context, item, align, sx, sy, tx, ty) {
   let x = item.x || 0, y = item.y || 0,
       width = item.width || 0, height = item.height || 0;
 
-  // Round both endpoints of each selected axis, not the position and size.
+  // Snap both endpoints in output pixels, then derive the size. Rounding a
+  // start of 0.4 and a width of 1.4 separately puts the end at 0 + 1 = 1,
+  // while the next rect's start of 1.8 rounds to 2, leaving a gap. Rounding
+  // the shared endpoint of 1.8 directly puts both edges at 2.
   if (align !== 'y') {
     const left = roundPixel(sx * x + tx),
           right = roundPixel(sx * (x + width) + tx);
