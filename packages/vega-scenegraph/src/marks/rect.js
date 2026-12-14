@@ -49,10 +49,19 @@ function rectPixelAlignment(item) {
     && !item.stroke && !hasCornerRadius(item) ? align : false;
 }
 
-function spansPixel(item, align, sx, sy) {
-  // Keep coverage antialiasing when a snapped dimension could round to zero.
-  return (align === 'y' || Math.abs(item.width * sx) >= 1)
-    && (align === 'x' || Math.abs(item.height * sy) >= 1);
+/**
+ * Check whether each axis selected for alignment spans at least one output
+ * pixel. Leave smaller spans antialiased because snapping could round them to
+ * zero. The output grid is the Canvas backing store or the SVG's declared size.
+ * @param {object} item - The rect mark item.
+ * @param {boolean|string} align - Both axes (true) or a single axis ('x' or 'y').
+ * @param {number} scaleX - Horizontal scale in output pixels per scene unit.
+ * @param {number} scaleY - Vertical scale in output pixels per scene unit.
+ * @return {boolean} True if every selected axis spans at least one output pixel.
+ */
+function spansPixel(item, align, scaleX, scaleY) {
+  return (align === 'y' || Math.abs(item.width * scaleX) >= 1)
+    && (align === 'x' || Math.abs(item.height * scaleY) >= 1);
 }
 
 function drawAligned(context, item) {
