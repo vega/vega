@@ -11,7 +11,8 @@ export default function(proj, scope) {
 
   // apply projection defaults from config
   for (const name in config) {
-    if (params[name] == null) {
+    const value = params[name];
+    if (name === 'clipAngle' ? value === undefined : value == null) {
       params[name] = parseParameter(config[name], name, scope);
     }
   }
