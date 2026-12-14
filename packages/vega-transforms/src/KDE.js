@@ -144,12 +144,18 @@ function clippedExtent(group, domain) {
   return domain && domain[0] > domain[1] ? [hi, lo] : [lo, hi];
 }
 
+/**
+ * Add clipped endpoints to the common grid so overlapping groups share
+ * sample coordinates, even at another group's boundary.
+ * @param {number[]} domain - Sampling domain in the requested order.
+ * @param {number} steps - Number of intervals in the uniform base grid.
+ * @param {Array<number[]|null>} extents - Clipped bounds, or null for an empty intersection.
+ * @return {{points: number[], bisect: object}} Grid and bisector in domain order.
+ */
 function sharedSamples(domain, steps, extents) {
   const order = domain[0] > domain[1] ? descending : ascending,
         points = new Set(sampleCurve(() => 0, domain.map(Number), steps, steps).map(v => v[0]));
 
-  // Add boundaries to the common grid, not just to the clipped curve:
-  // every overlapping group needs the same x-value for stacking.
   for (const local of extents) {
     if (local) {
       points.add(local[0]);
