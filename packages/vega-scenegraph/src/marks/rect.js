@@ -4,6 +4,13 @@ import {intersectRect} from '../util/intersect.js';
 import {drawAll} from '../util/canvas/draw.js';
 import {pickPath} from '../util/canvas/pick.js';
 
+// A small bias in output pixels so shared edges that land just below a
+// half-pixel boundary due to floating-point noise round up like exact ties.
+// This is a heuristic, not an error bound: it absorbs typical coordinate
+// roundoff while shifting the rounding boundary by only a tiny fraction of
+// a pixel.
+const pixelRoundingBias = 1e-8;
+
 function attr(emit, item, renderer) {
   const align = rectPixelAlignment(item),
         scale = renderer._scale,
@@ -107,8 +114,7 @@ function alignedRect(context, item, align, sx, sy, tx, ty) {
 }
 
 function roundPixel(value) {
-  // Use the same tie-break for edges that differ only by floating-point noise.
-  return Math.round(value + 1e-8);
+  return Math.round(value + pixelRoundingBias);
 }
 
 export default {
