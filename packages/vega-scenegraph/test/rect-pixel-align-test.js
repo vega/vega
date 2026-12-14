@@ -60,6 +60,22 @@ tape('CanvasRenderer uses the same tie-break for coincident rect edges', t => {
   t.end();
 });
 
+tape('CanvasRenderer skips rect alignment without a callable getTransform', t => {
+  const scene = sceneFromJSON(rects([{x: 0.25, pixelAlign: false}]));
+  const renderer = new CanvasRenderer().initialize(null, 8, 6);
+  const context = renderer.render(scene).context();
+  const pixels = () => context.getImageData(0, 0, 8, 6).data;
+  const unsnapped = pixels();
+
+  scene.items[0].pixelAlign = true;
+  for (const getTransform of [undefined, true]) {
+    context.getTransform = getTransform;
+    renderer.render(scene);
+    t.deepEqual(pixels(), unsnapped, `keeps unsnapped geometry when getTransform is ${getTransform}`);
+  }
+  t.end();
+});
+
 tape('CanvasRenderer preserves coverage of opted-in subpixel rects', t => {
   const scene = sceneFromJSON(rects([
     {x: 0.1, y: 0, width: 0.3},

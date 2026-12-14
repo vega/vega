@@ -66,7 +66,7 @@ function spansPixel(item, align, scaleX, scaleY) {
 
 function drawAligned(context, item) {
   const align = rectPixelAlignment(item);
-  if (align && context.getTransform) {
+  if (align && typeof context.getTransform === 'function') {
     const type = context.canvas?.type;
     const {a, b, c, d, e, f} = context.getTransform();
     if (type !== 'pdf' && type !== 'svg' && !b && !c && a && d && spansPixel(item, align, a, d)) {
