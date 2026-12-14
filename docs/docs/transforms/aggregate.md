@@ -94,7 +94,7 @@ The aggregate transform
 ```json
 {
   "type": "aggregate",
-  "groupby": ["foo"],
+  "groupby": ["foo"]
 }
 ```
 
@@ -124,7 +124,7 @@ The aggregate transform
 ```json
 {
   "type": "aggregate",
-  "groupby": ["foo.baz"],
+  "groupby": ["foo.baz"]
 }
 ```
 

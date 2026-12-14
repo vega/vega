@@ -45,6 +45,6 @@ will produce the output
 ```json
 [
   {"text": "12", "count": 3},
-  {"text": "43", "count": 2},
+  {"text": "43", "count": 2}
 ]
 ```
