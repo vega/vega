@@ -6,6 +6,8 @@ permalink: /docs/transforms/kde/index.html
 
 The **kde** transform {% include tag ver="5.4" %} performs one-dimensional [kernel density estimation](https://en.wikipedia.org/wiki/Kernel_density_estimation) over an input data stream and generates samples of the estimated densities. Unlike the related [density](../density) transform, this transform supports groupby functionality and also scaling of densities to convey either probabilities or smoothed counts.
 
+With `"resolve": "shared"`, the sampling grid starts uniformly spaced, but clipping can insert group endpoints between grid points. With `"resolve": "independent"`, sampling can adapt to each curve if `steps` is omitted.
+
 ## Transform Parameters
 
 | Property            | Type                            | Description   |
