@@ -127,13 +127,14 @@ tape('KDE clips independent estimates to the intersection with the requested ext
 
   df.pulse(col, changeset().insert([
     {k:'a', v:-1}, {k:'a', v:3}, {k:'b', v:5}, {k:'b', v:9},
-    {k:'c', v:7}, {k:'c', v:8}
+    {k:'c', v:7}, {k:'c', v:8}, {k:'touching', v:6}, {k:'touching', v:7}
   ])).run();
 
   const xs = key => kde.value.filter(d => d.k === key).map(d => d.value);
   t.deepEqual(xs('a'), [1, 2, 3]);
   t.deepEqual(xs('b'), [5, 5.5, 6]);
   t.deepEqual(xs('c'), []);
+  t.deepEqual(xs('touching'), [6], 'includes a boundary shared by both extents');
   t.ok(kde.value[2].density < 1, 'clipping does not renormalize the cumulative estimate');
   t.end();
 });
