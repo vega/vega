@@ -5,7 +5,7 @@ import {drawAll} from '../util/canvas/draw.js';
 import {pickPath} from '../util/canvas/pick.js';
 
 function attr(emit, item, renderer) {
-  const align = pixelAlign(item),
+  const align = rectPixelAlignment(item),
         scale = renderer._scale,
         snap = align && spansPixel(item, align, scale, scale);
 
@@ -43,7 +43,7 @@ function draw(context, item) {
   rectangle(context, item);
 }
 
-function pixelAlign(item) {
+function rectPixelAlignment(item) {
   const align = item.pixelAlign;
   return (align === true || align === 'x' || align === 'y')
     && !item.stroke && !hasCornerRadius(item) ? align : false;
@@ -56,7 +56,7 @@ function spansPixel(item, align, sx, sy) {
 }
 
 function drawAligned(context, item) {
-  const align = pixelAlign(item);
+  const align = rectPixelAlignment(item);
   if (align && context.getTransform) {
     const type = context.canvas?.type;
     const {a, b, c, d, e, f} = context.getTransform();
