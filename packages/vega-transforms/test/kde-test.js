@@ -139,6 +139,33 @@ tape('KDE clips independent estimates to the intersection with the requested ext
   t.end();
 });
 
+tape('KDE uses numeric bounds when clipping numeric strings', t => {
+  for (const resolve of ['independent', 'shared']) {
+    const df = new Dataflow(),
+          col = df.add(Collect),
+          kde = df.add(KDE, {
+            groupby: [field('k')],
+            field: field('v'),
+            resolve,
+            clip: true,
+            bandwidth: 1,
+            steps: 2,
+            pulse: col
+          });
+
+    df.pulse(col, changeset().insert([
+      {k:'a', v:'2'}, {k:'a', v:'10'}, {k:'b', v:'3'}, {k:'b', v:'8'}
+    ])).run();
+
+    const xs = key => kde.value.filter(d => d.k === key).map(d => d.value);
+    t.deepEqual(xs('a'), resolve === 'shared' ? [2, 3, 6, 8, 10] : [2, 6, 10],
+      `${resolve}: picks numeric endpoints and emits numbers`);
+    t.deepEqual(xs('b'), resolve === 'shared' ? [3, 6, 8] : [3, 5.5, 8],
+      `${resolve}: samples the narrower group within its bounds`);
+  }
+  t.end();
+});
+
 tape('KDE computes unnormalized kernel density estimates', t => {
   const data = [
     {k:'a', v:1}, {k:'a', v:2}, {k:'a', v:2}, {k:'a', v:3},

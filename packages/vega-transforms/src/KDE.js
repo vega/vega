@@ -1,7 +1,7 @@
 import {partition} from './util/util.js';
 import {Transform, ingest} from 'vega-dataflow';
 import {randomKDE, sampleCurve} from 'vega-statistics';
-import {accessorName, error, extent, inherits} from 'vega-util';
+import {accessorName, error, extent, inherits, toNumber} from 'vega-util';
 import {ascending, bisector, descending} from 'd3-array';
 
 /**
@@ -66,7 +66,8 @@ inherits(KDE, Transform, {
 
     if (!this.value || pulse.changed() || _.modified()) {
       const source = pulse.materialize(pulse.SOURCE).source,
-            groups = partition(source, _.groupby, _.field),
+            field = _.field,
+            groups = partition(source, _.groupby, field),
             names = (_.groupby || []).map(accessorName),
             bandwidth = _.bandwidth,
             method = _.cumulative ? 'cdf' : 'pdf',
@@ -83,7 +84,7 @@ inherits(KDE, Transform, {
       }
 
       if (shared) {
-        if (!domain) domain = extent(source, _.field);
+        if (!domain) domain = extent(source, _.clip ? t => toNumber(field(t)) : field);
         minsteps = maxsteps = _.steps || maxsteps;
       }
 
@@ -134,9 +135,10 @@ inherits(KDE, Transform, {
 });
 
 function clippedExtent(group, domain) {
-  const [min, max] = extent(group),
-        lo = domain ? Math.max(min, Math.min(...domain)) : +min,
-        hi = domain ? Math.min(max, Math.max(...domain)) : +max;
+  // Compare numeric bounds rather than ordering numeric strings as text.
+  const [min, max] = extent(group, toNumber),
+        lo = domain ? Math.max(min, Math.min(...domain)) : min,
+        hi = domain ? Math.min(max, Math.max(...domain)) : max;
 
   if (!(lo <= hi)) return null;
   return domain && domain[0] > domain[1] ? [hi, lo] : [lo, hi];
