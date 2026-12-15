@@ -29,9 +29,12 @@ inherits(Formula, Transform, {
     const func = _.expr,
           as = _.as,
           mod = _.modified(),
+          // an expression that computes the field it reads, such as
+          // datum[signal], depends on every field (#4478)
+          used = func.allFields ? pulse.modified() : pulse.modified(func.fields),
           flag = _.initonly ? pulse.ADD
             : mod ? pulse.SOURCE
-            : pulse.modified(func.fields) || pulse.modified(as) ? pulse.ADD_MOD
+            : used || pulse.modified(as) ? pulse.ADD_MOD
             : pulse.ADD;
 
     if (mod) {

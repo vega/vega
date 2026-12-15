@@ -25,6 +25,7 @@ export default function(opt) {
 
   let globals = {},
       fields = {},
+      allFields = false,
       memberDepth = 0;
 
   function visit(ast) {
@@ -59,8 +60,13 @@ export default function(opt) {
         if (d) memberDepth += 1;
         const p = visit(n.property);
         if (o === fieldvar) {
-          // strip quotes to sanitize field name (#1653)
-          fields[stripQuotes(p)] = 1;
+          if (n.computed && n.property.type !== 'Literal') {
+            // the field name is only known when the expression runs (#4478)
+            allFields = true;
+          } else {
+            // strip quotes to sanitize field name (#1653)
+            fields[stripQuotes(p)] = 1;
+          }
         }
         if (d) memberDepth -= 1;
         return o + (d ? '.'+p : '['+p+']');
@@ -124,10 +130,12 @@ export default function(opt) {
     const result = {
       code:    visit(ast),
       globals: Object.keys(globals),
-      fields:  Object.keys(fields)
+      fields:  Object.keys(fields),
+      allFields
     };
     globals = {};
     fields = {};
+    allFields = false;
     return result;
   }
 

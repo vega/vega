@@ -38,6 +38,8 @@ export default function(expr, scope) {
   return {
     $expr:   extend({code: gen.code}, scope.options.ast ? {ast} : null),
     $fields: gen.fields,
+    // a field read with a computed name, such as datum[signal]
+    ...(gen.allFields ? {$allFields: true} : null),
     $params: params
   };
 }

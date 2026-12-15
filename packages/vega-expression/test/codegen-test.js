@@ -359,3 +359,27 @@ tape('Codegen rejects then as an object key', t => {
 
   t.end();
 });
+
+tape('Codegen lists the datum fields an expression reads', t => {
+  const codegen = vega.codegenExpression({
+    allowed: ['datum'],
+    globalvar: 'global',
+    fieldvar: 'datum'
+  });
+  const gen = str => codegen(vega.parseExpression(str));
+
+  t.deepEqual(gen('datum.a + datum["b"]').fields, ['a', 'b']);
+  t.equal(gen('datum.a + datum["b"]').allFields, false);
+
+  // a computed field name is known only when the expression runs (#4478)
+  const computed = gen('datum[k] * 2');
+  t.deepEqual(computed.fields, []);
+  t.equal(computed.allFields, true);
+  t.equal(gen('datum.a + datum["b" + k]').allFields, true);
+  t.deepEqual(gen('datum.a + datum["b" + k]').fields, ['a']);
+
+  // the flag does not carry over to the next expression
+  t.equal(gen('datum.a').allFields, false);
+
+  t.end();
+});

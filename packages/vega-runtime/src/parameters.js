@@ -65,10 +65,15 @@ function getExpression(_, ctx, params) {
     ctx.parseParameters(_.$params, params);
   }
   const k = 'e:' + _.$expr.code;
-  return ctx.fn[k] || (ctx.fn[k] = accessor(
-    ctx.parameterExpression(_.$expr),
-    _.$fields
-  ));
+  if (!ctx.fn[k]) {
+    const fn = ctx.fn[k] = accessor(
+      ctx.parameterExpression(_.$expr),
+      _.$fields
+    );
+    // the expression may read any field, whose name it computes (#4478)
+    if (_.$allFields) fn.allFields = true;
+  }
+  return ctx.fn[k];
 }
 
 /**

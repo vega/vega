@@ -36,3 +36,24 @@ tape('Formula extends tuples', t => {
 
   t.end();
 });
+
+tape('Formula re-evaluates modified tuples for an expression that reads any field', t => {
+  const data = [{'id': 1, 'a': 1}];
+
+  var df = new Dataflow(),
+      key = 'a',
+      // like datum[signal]: the field read is only known at run time (#4478)
+      expr = accessor(t => t[key] * 2, []),
+      c0 = df.add(Collect),
+      fa = df.add(Formula, {expr: expr, as: 'b', pulse: c0});
+  expr.allFields = true;
+
+  df.pulse(c0, changeset().insert(data)).run();
+  t.equal(data[0].b, 2);
+
+  df.pulse(c0, changeset().modify(data[0], 'a', 5)).run();
+  t.equal(fa.pulse.mod.length, 1);
+  t.equal(data[0].b, 10);
+
+  t.end();
+});
