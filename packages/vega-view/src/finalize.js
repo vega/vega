@@ -3,6 +3,7 @@
  * Cancel any running timers.
  * Remove all external event listeners.
  * Remove the scenegraph handler's own event listeners.
+ * Release the scenegraph items bound to the rendered output.
  * Remove any currently displayed tooltip.
  */
 export default function() {
@@ -47,6 +48,11 @@ export default function() {
   // remove the listeners the handler added for itself
   if (this._handler.finalize) {
     this._handler.finalize();
+  }
+
+  // release the scenegraph items bound to the rendered output
+  if (this._renderer && this._renderer.finalize) {
+    this._renderer.finalize();
   }
 
   return this;
