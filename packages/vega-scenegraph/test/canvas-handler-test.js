@@ -147,6 +147,47 @@ tape('CanvasHandler should handle input events', t => {
   t.end();
 });
 
+tape('CanvasHandler should pick the current item for single-touch moves', t => {
+  const scene = loadScene('scenegraph-rect.json');
+  const handler = new Handler()
+    .initialize(render(scene, 400, 200))
+    .scene(scene);
+  const canvas = handler.canvas();
+  const hits = [];
+  const record = (evt, item) => hits.push(item && item.x);
+
+  function touch(type, x, y = 150, others = []) {
+    const evt = event(type, x, y);
+    evt.touches = type === 'touchend'
+      ? others : evt.changedTouches.concat(others);
+    canvas.dispatchEvent(evt);
+  }
+
+  handler.on('touchmove', record).on('touchend', record).on('mousedown', record);
+  touch('touchstart', 50);
+  canvas.dispatchEvent(event('pointermove', 250, 150));
+  touch('touchmove', 150);
+  touch('touchmove', 0, 0);
+  touch('touchend', 0, 0);
+  canvas.dispatchEvent(event('mousedown', 250, 150));
+  t.deepEqual(hits.splice(0), [100, null, 0, 200], 'move, blank, start item and mouse item');
+
+  touch('touchstart', 0, 0);
+  touch('touchmove', 150);
+  touch('touchend', 150);
+  t.deepEqual(hits.splice(0), [100, null], 'move from blank space onto an item');
+
+  handler.off('touchend', record);
+  touch('touchstart', 50);
+  touch('touchstart', 150, 150, [{clientX: 50, clientY: 150}]);
+  touch('touchmove', 250, 150, [{clientX: 150, clientY: 150}]);
+  touch('touchend', 150, 150, [{clientX: 250, clientY: 150}]);
+  touch('touchmove', 350);
+  touch('touchend', 350);
+  t.deepEqual(hits, [100, 300], 'keep the multi-touch item, then pick the remaining finger');
+  t.end();
+});
+
 tape('CanvasHandler should pick elements in scenegraph', t => {
   const scene = loadScene('scenegraph-rect.json');
   const handler = new Handler().initialize(render(scene, 400, 200));

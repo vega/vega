@@ -116,9 +116,14 @@ export default class CanvasHandler extends Handler {
     }
 
     // invoke all registered handlers
-    if (h) {
+    if (h && h.length) {
+      // Pick a single moving touch without changing the item saved for touchend.
+      const item = type === TouchMoveEvent && evt.touches?.length === 1
+        ? this.pickEvent(evt.touches[0])
+        : a;
+
       for (let i=0, len=h.length; i<len; ++i) {
-        h[i].handler.call(this._obj, evt, a);
+        h[i].handler.call(this._obj, evt, item);
       }
     }
   }
