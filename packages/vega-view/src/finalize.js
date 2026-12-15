@@ -2,6 +2,7 @@
  * Finalize a View instance that is being removed.
  * Cancel any running timers.
  * Remove all external event listeners.
+ * Remove the scenegraph handler's own event listeners.
  * Remove any currently displayed tooltip.
  */
 export default function() {
@@ -41,6 +42,11 @@ export default function() {
     t = handlers[n].type;
     h = handlers[n].handler;
     this._handler.off(t, h);
+  }
+
+  // remove the listeners the handler added for itself
+  if (this._handler.finalize) {
+    this._handler.finalize();
   }
 
   return this;

@@ -47,6 +47,19 @@ export default class CanvasHandler extends Handler {
     return super.initialize(el, origin, obj);
   }
 
+  // remove the listeners added to the canvas
+  finalize() {
+    const canvas = this._canvas,
+          events = this._events;
+    if (canvas) {
+      for (const type in events) {
+        canvas.removeEventListener(type, events[type]);
+      }
+    }
+    this._events = {};
+    return super.finalize();
+  }
+
   // return the backing canvas instance
   canvas() {
     return this._canvas;
@@ -186,11 +199,11 @@ function eventListenerCheck(handler, type) {
 function addEventListener(handler, type) {
   const canvas = handler.canvas();
   if (canvas && !handler._events[type]) {
-    handler._events[type] = 1;
-    canvas.addEventListener(type, handler[type]
+    const listener = handler[type]
       ? evt => handler[type](evt)
-      : evt => handler.fire(type, evt)
-    );
+      : evt => handler.fire(type, evt);
+    handler._events[type] = listener;
+    canvas.addEventListener(type, listener);
   }
 }
 

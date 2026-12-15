@@ -35,6 +35,16 @@ export default class Handler {
   }
 
   /**
+   * Remove the event listeners the handler itself added to the DOM.
+   * Called when the owning view is finalized.
+   * Subclasses that add listeners should override this method.
+   * @return {Handler} - This handler instance.
+   */
+  finalize() {
+    return this;
+  }
+
+  /**
    * Returns the parent container element for a visualization.
    * @return {DOMElement} - The containing DOM element.
    */
