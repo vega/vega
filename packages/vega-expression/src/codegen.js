@@ -59,8 +59,14 @@ export default function(opt) {
         if (d) memberDepth += 1;
         const p = visit(n.property);
         if (o === fieldvar) {
-          // strip quotes to sanitize field name (#1653)
-          fields[stripQuotes(p)] = 1;
+          if (n.computed && n.property.type !== 'Literal') {
+            // the field is only known at runtime (e.g. datum[key]),
+            // so the expression may depend on any field
+            fields['*'] = 1;
+          } else {
+            // strip quotes to sanitize field name (#1653)
+            fields[stripQuotes(p)] = 1;
+          }
         }
         if (d) memberDepth -= 1;
         return o + (d ? '.'+p : '['+p+']');

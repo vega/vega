@@ -328,8 +328,8 @@ Pulse.prototype = {
     const fields = this.fields;
     return !((nomod || this.mod.length) && fields) ? false
       : !arguments.length ? !!fields
-      : isArray(_) ? _.some(f => fields[f])
-      : fields[_];
+      : isArray(_) ? _.some(f => f === '*' || fields[f])
+      : _ === '*' || fields[_];
   },
 
   /**
