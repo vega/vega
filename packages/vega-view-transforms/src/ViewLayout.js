@@ -45,6 +45,10 @@ function shouldReflow(group) {
   return group && group.mark.role !== 'legend-entry';
 }
 
+function isFit(type) {
+  return type === Fit || type === FitX || type === FitY;
+}
+
 function layoutGroup(view, group, _) {
   var items = group.items,
       width = Math.max(0, group.width || 0),
@@ -113,9 +117,7 @@ function layoutGroup(view, group, _) {
         view.dirty(item);
       }
 
-      if (_.autosize && (_.autosize.type === Fit  ||
-                         _.autosize.type === FitX ||
-                         _.autosize.type === FitY )) {
+      if (_.autosize && isFit(_.autosize.type)) {
         // For autosize fit, incorporate the orthogonal dimension only.
         // Legends that overrun the chart area will then be clipped;
         // otherwise the chart area gets reduced to nothing!
@@ -156,6 +158,12 @@ function viewSizeLayout(view, group, viewBounds, _) {
         type = auto.type;
 
   if (view._autosize < 1 || !type) return;
+
+  if (view._autosize === 2) {
+    // Keep the fitted margins unless the resized contents need more room.
+    const [x, y] = view._origin;
+    viewBounds.add(-x, -y).add(view._viewWidth - x, view._viewHeight - y);
+  }
 
   let viewWidth = view._width,
       viewHeight = view._height,
@@ -204,6 +212,7 @@ function viewSizeLayout(view, group, viewBounds, _) {
     viewWidth, viewHeight,
     width, height,
     [left, top],
-    auto.resize
+    auto.resize,
+    view._autosize === 1 && isFit(type)
   );
 }
