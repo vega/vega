@@ -93,7 +93,7 @@ function truncate(item, text) {
   var limit = +item.limit,
       width = widthGetter(item);
 
-  if (width(text) < limit) return text;
+  if (width(text) <= limit) return text;
 
   var ellipsis = item.ellipsis || '\u2026',
       rtl = item.dir === 'rtl',
@@ -112,7 +112,7 @@ function truncate(item, text) {
   } else {
     while (lo < hi) {
       mid = 1 + (lo + hi >>> 1);
-      if (width(text.slice(0, mid)) < limit) lo = mid;
+      if (width(text.slice(0, mid)) <= limit) lo = mid;
       else hi = mid - 1;
     }
     return text.slice(0, lo) + ellipsis;
