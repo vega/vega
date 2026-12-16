@@ -3,8 +3,8 @@
 
 // Publish every public package whose version is not yet on npm.
 //
-//   npm run release                      build, check, and publish
-//   npm run release -- --dry-run         build and check only
+//   npm run release                      test, build, check, and publish
+//   npm run release -- --dry-run         test, build, and check only
 //   npm run release -- --tag v5-maintenance
 //   node scripts/publish.js --check-pack (CI) check that packages with a
 //                                        build step pack their build/ output
@@ -23,21 +23,33 @@ import {existsSync, readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {parseArgs} from 'node:util';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-const argv = process.argv.slice(2);
-const flag = name => argv.includes(name);
-const option = (name, fallback) => {
-  const i = argv.indexOf(name);
-  return i >= 0 && argv[i + 1] ? argv[i + 1] : fallback;
-};
+let args;
+try {
+  args = parseArgs({
+    strict: true,
+    options: {
+      'dry-run': {type: 'boolean', default: false},
+      'check-pack': {type: 'boolean', default: false},
+      'skip-build': {type: 'boolean', default: false},
+      'skip-tests': {type: 'boolean', default: false},
+      tag: {type: 'string', default: 'latest'},
+      'allow-missing': {type: 'string', default: ''}
+    }
+  }).values;
+} catch (err) {
+  fail(err.message);
+}
 
-const dryRun = flag('--dry-run');
-const checkPackOnly = flag('--check-pack');
-const skipBuild = flag('--skip-build');
-const distTag = option('--tag', 'latest');
-const allowMissing = new Set(option('--allow-missing', '').split(',').filter(Boolean));
+const dryRun = args['dry-run'];
+const checkPackOnly = args['check-pack'];
+const skipBuild = args['skip-build'];
+const skipTests = args['skip-tests'];
+const distTag = args.tag;
+const allowMissing = new Set(args['allow-missing'].split(',').filter(Boolean));
 
 function run(cmd, args, opts = {}) {
   return execFileSync(cmd, args, {cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...opts});
@@ -67,10 +79,11 @@ function packedFiles(spec, cwd = tmpdir()) {
 const hasBuildStep = pkg => !!pkg.manifest.scripts?.build;
 const hasBuildOutput = files => files.some(f => f.startsWith('build/'));
 
-// Compare plain x.y.z versions; prereleases are never used as a baseline.
+// Compare core x.y.z version parts; prereleases are never used as a baseline,
+// and a prerelease target (e.g. 6.5.0-alpha.0) still compares against releases below 6.5.0.
 function compare(a, b) {
-  const pa = a.split('.').map(Number);
-  const pb = b.split('.').map(Number);
+  const pa = a.split('-')[0].split('.').map(Number);
+  const pb = b.split('-')[0].split('.').map(Number);
   for (let i = 0; i < 3; ++i) if (pa[i] !== pb[i]) return pa[i] - pb[i];
   return 0;
 }
@@ -108,13 +121,15 @@ function checkPack(pkg, files, baseline, baselineFiles) {
   return problems;
 }
 
-// CI mode: no network, no git. Only checks packages that have local build output.
+// CI mode: no network, no git. Expects packages with a build script to have
+// already been built (e.g. by `npm run test:no-lint` or `npm run build`).
 function checkPackCI() {
   let problems = 0;
   for (const pkg of publicPackages()) {
     if (!hasBuildStep(pkg)) continue;
     if (!existsSync(path.join(pkg.location, 'build'))) {
-      console.log(`- ${pkg.name}: no local build/ yet, skipped`);
+      console.error(`✖ ${pkg.name}: has a build script but no local build/ directory`);
+      problems += 1;
       continue;
     }
     const issues = checkPack(pkg, packedFiles(null, pkg.location));
@@ -130,8 +145,10 @@ async function release() {
   if (run('git', ['status', '--porcelain']).trim()) fail('Working tree is not clean.');
   const head = run('git', ['rev-parse', 'HEAD']).trim();
 
+  let npmUser;
   try {
-    console.log(`npm user: ${run('npm', ['whoami']).trim()}`);
+    npmUser = run('npm', ['whoami']).trim();
+    console.log(`npm user: ${npmUser}`);
   } catch {
     fail('Not logged in to npm. Run `npm login` first.');
   }
@@ -142,12 +159,23 @@ async function release() {
   for (const pkg of pkgs) {
     const doc = await packument(pkg.name, registry);
     if (doc?.versions?.[pkg.version]) continue;
-    pending.push({...pkg, baseline: baselineVersion(doc, pkg.version)});
+    pending.push({...pkg, baseline: baselineVersion(doc, pkg.version), maintainers: doc?.maintainers?.map(m => m.name) ?? null});
   }
 
   if (!pending.length) {
     console.log('Every public package version is already on npm. Nothing to publish.');
     return;
+  }
+
+  // An npm 403 partway through would leave the release half-published, so
+  // check maintainer rights for every pending package before building
+  // anything. Packages not yet on npm (maintainers === null) are created by
+  // this publish and need no check.
+  const forbidden = pending.filter(p => p.maintainers !== null && !p.maintainers.includes(npmUser));
+  if (forbidden.length) {
+    const list = forbidden.map(p => `${p.name} (owners: ${p.maintainers.join(', ')})`).join('\n  ');
+    fail(`You are not a maintainer of every pending package:\n  ${list}\n` +
+      `Ask an owner to run: npm owner add ${npmUser} <package>`);
   }
 
   console.log('\nTo publish (dependency order):');
@@ -166,7 +194,11 @@ async function release() {
     }
   }
 
-  // 2. Build
+  // 2. Test and build (tests run before build because pretest builds use --config-test).
+  if (!skipTests) {
+    console.log('\nRunning tests (npm test)...');
+    spawnOrFail('npm', ['test']);
+  }
   if (!skipBuild) {
     console.log('\nBuilding (npm run build)...');
     spawnOrFail('npm', ['run', 'build']);
