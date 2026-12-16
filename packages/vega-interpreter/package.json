@@ -38,6 +38,6 @@
     "vega-util": "^2.1.4"
   },
   "devDependencies": {
-    "vega": "6.4.3"
+    "vega": "6.4.2"
   }
 }
