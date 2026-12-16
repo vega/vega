@@ -1,8 +1,8 @@
 import {partition} from './util/util.js';
-import {randomKDE} from 'vega-statistics';
 import {Transform, ingest} from 'vega-dataflow';
-import {sampleCurve} from 'vega-statistics';
+import {randomKDE, sampleCurve} from 'vega-statistics';
 import {accessorName, error, extent, inherits} from 'vega-util';
+import {ascending, bisector, descending} from 'd3-array';
 
 /**
  * Compute kernel density estimates (KDE) for one or more data groups.
@@ -21,6 +21,8 @@ import {accessorName, error, extent, inherits} from 'vega-util';
  *   density (false) or cumulative distribution (true) should be generated.
  * @param {Array<number>} [params.extent] - The domain extent over which to
  *   plot the density. If unspecified, the [min, max] data extent is used.
+ * @param {boolean} [params.clip=false] - If true, restrict output to the
+ *   intersection of each group's observed extent and the sampling domain.
  * @param {string} [params.resolve='independent'] - Indicates how parameters for
  *   multiple densities should be resolved. If "independent" (the default), each
  *   density may have its own domain extent and dynamic number of curve sample
@@ -49,6 +51,7 @@ KDE.Definition = {
     { 'name': 'counts', 'type': 'boolean', 'default': false },
     { 'name': 'bandwidth', 'type': 'number', 'default': 0 },
     { 'name': 'extent', 'type': 'number', 'array': true, 'length': 2 },
+    { 'name': 'clip', 'type': 'boolean', 'default': false },
     { 'name': 'resolve', 'type': 'enum', 'values': ['shared', 'independent'], 'default': 'independent' },
     { 'name': 'steps', 'type': 'number' },
     { 'name': 'minsteps', 'type': 'number', 'default': 25 },
@@ -67,6 +70,7 @@ inherits(KDE, Transform, {
             names = (_.groupby || []).map(accessorName),
             bandwidth = _.bandwidth,
             method = _.cumulative ? 'cdf' : 'pdf',
+            shared = _.resolve === 'shared',
             as = _.as || ['value', 'density'],
             values = [];
 
@@ -78,26 +82,46 @@ inherits(KDE, Transform, {
         error('Invalid density method: ' + method);
       }
 
-      if (_.resolve === 'shared') {
+      if (shared) {
         if (!domain) domain = extent(source, _.field);
         minsteps = maxsteps = _.steps || maxsteps;
       }
 
-      groups.forEach(g => {
-        const density = randomKDE(g, bandwidth)[method],
-              scale = _.counts ? g.length : 1,
-              local = domain || extent(g);
+      const clipped = _.clip && groups.map(g => clippedExtent(g, domain)),
+            grid = shared && clipped && clipped.some(Boolean)
+              ? sharedSamples(domain, minsteps, clipped)
+              : null;
 
-        sampleCurve(density, local, minsteps, maxsteps)
-          .forEach(v => {
-            const t = {};
-            for (let i=0; i<names.length; ++i) {
-              t[names[i]] = g.dims[i];
-            }
-            t[as[0]] = v[0];
-            t[as[1]] = v[1] * scale;
-            values.push(ingest(t));
-          });
+      groups.forEach((g, index) => {
+        const local = clipped ? clipped[index] : domain || extent(g);
+        if (!local) return;
+
+        const density = randomKDE(g, bandwidth)[method],
+              scale = _.counts ? g.length : 1;
+
+        const add = (value, estimate) => {
+          const t = {};
+          for (let i=0; i<names.length; ++i) {
+            t[names[i]] = g.dims[i];
+          }
+          t[as[0]] = value;
+          t[as[1]] = estimate * scale;
+          values.push(ingest(t));
+        };
+
+        if (grid) {
+          const [lo, hi] = local,
+                {points, bisect} = grid,
+                end = bisect.right(points, hi);
+          for (let i = bisect.left(points, lo); i < end; ++i) {
+            const x = points[i];
+            add(x, density(x));
+          }
+        } else if (clipped && local[0] === local[1]) {
+          add(local[0], density(local[0]));
+        } else {
+          sampleCurve(density, local, minsteps, maxsteps).forEach(([x, y]) => add(x, y));
+        }
       });
 
       if (this.value) out.rem = this.value;
@@ -108,3 +132,27 @@ inherits(KDE, Transform, {
     return out;
   }
 });
+
+function clippedExtent(group, domain) {
+  const [min, max] = extent(group),
+        lo = domain ? Math.max(min, Math.min(...domain)) : +min,
+        hi = domain ? Math.min(max, Math.max(...domain)) : +max;
+
+  if (!(lo <= hi)) return null;
+  return domain && domain[0] > domain[1] ? [hi, lo] : [lo, hi];
+}
+
+function sharedSamples(domain, steps, extents) {
+  const order = domain[0] > domain[1] ? descending : ascending,
+        points = new Set(sampleCurve(() => 0, domain.map(Number), steps, steps).map(v => v[0]));
+
+  // Add boundaries to the common grid, not just to the clipped curve:
+  // every overlapping group needs the same x-value for stacking.
+  for (const local of extents) {
+    if (local) {
+      points.add(local[0]);
+      points.add(local[1]);
+    }
+  }
+  return {points: Array.from(points).sort(order), bisect: bisector(order)};
+}

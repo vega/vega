@@ -66,6 +66,77 @@ tape('KDE computes estimates with shared configurations', t => {
   t.end();
 });
 
+tape('KDE clips shared estimates without losing alignment or off-grid endpoints', t => {
+  const data = [
+    {k:'a', v:0.1}, {k:'a', v:5.1},
+    {k:'b', v:2.2}, {k:'b', v:8.2},
+    {k:'c', v:3.3},
+    {k:'outside', v:12}
+  ];
+  const df = new Dataflow(),
+        col = df.add(Collect),
+        clip = df.add(false),
+        kde = df.add(KDE, {
+          groupby: [field('k')],
+          field: field('v'),
+          extent: [0, 10],
+          steps: 5,
+          resolve: 'shared',
+          bandwidth: 1,
+          counts: true,
+          clip,
+          as: ['x', 'y'],
+          pulse: col
+        });
+
+  df.pulse(col, changeset().insert(data)).run();
+  const unclipped = kde.value;
+  t.equal(unclipped.length, 24, 'clipping is not applied when disabled');
+
+  df.update(clip, true).run();
+  const xs = key => kde.value.filter(d => d.k === key).map(d => d.x);
+  t.deepEqual(xs('a'), [0.1, 2, 2.2, 3.3, 4, 5.1], 'adds exact endpoints to the base grid');
+  t.deepEqual(xs('b'), [2.2, 3.3, 4, 5.1, 6, 8, 8.2], 'overlap uses the same sample values');
+  t.deepEqual(xs('c'), [3.3], 'retains a group narrower than the sampling interval');
+  t.deepEqual(xs('outside'), [], 'does not emit samples from outside the explicit extent');
+
+  const atFour = values => values.filter(d => d.x === 4 && d.k !== 'outside' && d.k !== 'c').map(d => d.y);
+  t.deepEqual(atFour(kde.value), atFour(unclipped), 'clipping does not rescale density estimates');
+
+  df.pulse(col, changeset().remove(data[1])).run();
+  t.deepEqual(xs('a'), [0.1], 'updates group bounds when data changes');
+  t.notOk(xs('b').includes(5.1), 'removes an endpoint that no longer contributes to the grid');
+  t.end();
+});
+
+tape('KDE clips independent estimates to the intersection with the requested extent', t => {
+  const df = new Dataflow(),
+        col = df.add(Collect),
+        kde = df.add(KDE, {
+          groupby: [field('k')],
+          field: field('v'),
+          extent: [1, 6],
+          resolve: 'independent',
+          clip: true,
+          bandwidth: 1,
+          steps: 2,
+          cumulative: true,
+          pulse: col
+        });
+
+  df.pulse(col, changeset().insert([
+    {k:'a', v:-1}, {k:'a', v:3}, {k:'b', v:5}, {k:'b', v:9},
+    {k:'c', v:7}, {k:'c', v:8}
+  ])).run();
+
+  const xs = key => kde.value.filter(d => d.k === key).map(d => d.value);
+  t.deepEqual(xs('a'), [1, 2, 3]);
+  t.deepEqual(xs('b'), [5, 5.5, 6]);
+  t.deepEqual(xs('c'), []);
+  t.ok(kde.value[2].density < 1, 'clipping does not renormalize the cumulative estimate');
+  t.end();
+});
+
 tape('KDE computes unnormalized kernel density estimates', t => {
   const data = [
     {k:'a', v:1}, {k:'a', v:2}, {k:'a', v:2}, {k:'a', v:3},
