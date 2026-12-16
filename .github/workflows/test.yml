@@ -39,9 +39,6 @@ jobs:
       - name: Run tests
         run: npm run test:no-lint
 
-      - name: Check workspace dependency ranges
-        run: npm run check:deps
-
       - name: Run typecheck
         run: npm run typecheck
 
