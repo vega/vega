@@ -195,6 +195,66 @@ export interface RadialGradient extends BaseGradient {
   r2?: number;
 }
 
+/**
+ * @experimental - subject to breaking changes while under active development
+ */
+export interface BasePattern {
+  /**
+   * The color of the shapes and lines that make up the pattern.
+   *
+   * __Default value:__ `"#000"`
+   */
+  foreground?: string;
+  /**
+   * The color painted behind the pattern. If not specified, the pattern has no background.
+   */
+  background?: string;
+  /**
+   * The width of the lines of the pattern, in pixels before `scale` is applied. Has no effect on patterns made up of filled shapes.
+   *
+   * __Default value:__ `1`
+   */
+  strokeWidth?: number;
+  /**
+   * How the pattern tile repeats. If `true`, the tile repeats in both directions. Use `"x"` or `"y"` for a single row or column of tiles, or `false` for a single tile.
+   *
+   * __Default value:__ `true`
+   */
+  repeat?: boolean | 'x' | 'y';
+  /**
+   * The point from which pattern tiles are laid out. Use `"view"` for the origin of the coordinate space of the enclosing group, such that neighboring marks share one continuous pattern. Use `"mark"` for the position of each mark item. Has no effect on text marks, whose pattern is always laid out from the text position.
+   *
+   * __Default value:__ `"view"` if `repeat` is `true`, `"mark"` otherwise.
+   */
+  origin?: 'view' | 'mark';
+  /**
+   * A scale factor for the size of the pattern tile.
+   *
+   * __Default value:__ `1`
+   */
+  scale?: number;
+}
+
+/**
+ * @experimental - subject to breaking changes while under active development
+ */
+export interface NamedPattern extends BasePattern {
+  /**
+   * The name of a built-in pattern, such as `"diagonal-stripe"`.
+   */
+  name: string;
+}
+
+/**
+ * @experimental - subject to breaking changes while under active development
+ */
+export interface Pattern {
+  /**
+   * The definition of the pattern to fill with.
+   */
+  pattern: NamedPattern;
+}
+
 export type ColorValueRef =
   | ScaledValueRef<Color>
   | { value: LinearGradient | RadialGradient }
@@ -242,7 +302,7 @@ export interface EncodeEntry {
   yc?: ProductionRule<NumericValueRef>;
   height?: ProductionRule<NumericValueRef>;
   opacity?: ProductionRule<NumericValueRef>;
-  fill?: ProductionRule<ColorValueRef>;
+  fill?: ProductionRule<ColorValueRef | { value: Pattern }>;
   fillOpacity?: ProductionRule<NumericValueRef>;
   stroke?: ProductionRule<ColorValueRef>;
   strokeWidth?: ProductionRule<NumericValueRef>;

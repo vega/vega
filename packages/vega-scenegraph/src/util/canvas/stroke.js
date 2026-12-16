@@ -1,11 +1,13 @@
 import color from './color.js';
+import {isPattern} from '../pattern.js';
 
 var Empty = [];
 
 export default function(context, item, opacity) {
   var lw = (lw = item.strokeWidth) != null ? lw : 1;
 
-  if (lw <= 0) return false;
+  // a pattern can fill a mark, but not stroke it
+  if (lw <= 0 || isPattern(item.stroke)) return false;
 
   opacity *= (item.strokeOpacity==null ? 1 : item.strokeOpacity);
   if (opacity > 0) {
