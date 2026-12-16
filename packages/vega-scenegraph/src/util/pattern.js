@@ -20,38 +20,21 @@ export function resolvePattern(value) {
 }
 
 /**
- * Compute where a pattern's tiles fall for a mark item, in the coordinate
- * space of the item's group: one tile at (x, y), repeated every `width` and
- * `height` pixels. Along an axis that does not repeat, the period is just
- * large enough that only that one tile overlaps the item.
+ * The point that a pattern's tiles are laid out from for a mark item, in the
+ * coordinate space of the item's group.
  *
  * Text is the exception. Both renderers draw it in a coordinate space of its
- * own, so its tiles are placed relative to the text anchor and the pattern
- * origin does not apply.
+ * own, so its tiles are laid out from the text anchor and the pattern origin
+ * does not apply.
  *
  * @param {object} spec - A resolved pattern.
  * @param {Item} item - The mark item being painted.
- * @param {number} cell - The tile size in pixels.
- * @return {object|null} The layout, or null if no tile overlaps the item.
+ * @return {{x: number, y: number}} The position of one tile.
  */
-export function patternLayout(spec, item, cell) {
+export function patternOrigin(spec, item) {
   const text = !!item.mark && item.mark.marktype === 'text';
   const [x, y] = spec.origin === 'mark' && !text ? markOrigin(item) : [0, 0];
-
-  const repeatX = spec.repeat === true || spec.repeat === 'x';
-  const repeatY = spec.repeat === true || spec.repeat === 'y';
-  if (repeatX && repeatY) return {x, y, width: cell, height: cell};
-
-  const b = item.bounds;
-  if (!b) return null;
-
-  const reach = text ? Math.hypot(b.x2 - b.x1, b.y2 - b.y1) : 0;
-  const width = repeatX ? cell
-    : period(x, cell, text ? -reach : b.x1, text ? reach : b.x2);
-  const height = repeatY ? cell
-    : period(y, cell, text ? -reach : b.y1, text ? reach : b.y2);
-
-  return width && height ? {x, y, width, height} : null;
+  return {x, y};
 }
 
 /**
@@ -71,13 +54,4 @@ function markOrigin(item) {
   return item.x != null || item.y != null ? [item.x || 0, item.y || 0]
     : b ? [b.x1, b.y1]
     : [0, 0];
-}
-
-/**
- * The smallest period that keeps every repeat of the tile at `start` outside
- * the interval [lo, hi], or zero if the tile itself lies outside it.
- */
-function period(start, cell, lo, hi) {
-  return start >= hi || start + cell <= lo ? 0
-    : Math.ceil(Math.max(cell, hi - start, start + cell - lo));
 }

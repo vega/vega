@@ -22,15 +22,13 @@ tape('normalizePatternSpec resolves a built-in pattern with defaults', t => {
     stroke: '#000',
     strokeWidth: 1,
     background: undefined,
-    origin: 'view',
-    repeat: true,
-    scale: 1
+    origin: 'view'
   });
   t.end();
 });
 
 tape('normalizePatternSpec does not modify its input', t => {
-  const input = {pattern: {name: 'crosshatch', foreground: 'red', scale: 2}};
+  const input = {pattern: {name: 'crosshatch', foreground: 'red', strokeWidth: 2}};
   const before = JSON.stringify(input);
   normalizePatternSpec(input);
   t.equal(JSON.stringify(input), before);
@@ -65,6 +63,14 @@ tape('normalizePatternSpec keeps built-in geometry and paints fixed', t => {
   t.end();
 });
 
+tape('normalizePatternSpec ignores properties it does not support', t => {
+  t.deepEqual(
+    normalize({name: 'circles', repeat: false, scale: 2}),
+    normalize({name: 'circles'})
+  );
+  t.end();
+});
+
 tape('normalizePatternSpec applies foreground to declared paints only', t => {
   const stripe = normalize({name: 'diagonal-stripe', foreground: 'red'});
   t.equal(stripe.stroke, 'red', 'stroked pattern: stroke');
@@ -91,30 +97,22 @@ tape('normalizePatternSpec treats transparent paints as absent', t => {
   t.end();
 });
 
-tape('normalizePatternSpec defaults origin from repeat', t => {
+tape('normalizePatternSpec defaults to a view origin', t => {
   const origin = def => normalize({name: 'crosshatch', ...def}).origin;
   t.equal(origin({}), 'view');
-  t.equal(origin({repeat: true}), 'view');
-  t.equal(origin({repeat: 'x'}), 'mark');
-  t.equal(origin({repeat: 'y'}), 'mark');
-  t.equal(origin({repeat: false}), 'mark');
-  t.equal(origin({repeat: 'x', origin: 'view'}), 'view', 'explicit view');
-  t.equal(origin({repeat: true, origin: 'mark'}), 'mark', 'explicit mark');
+  t.equal(origin({origin: 'view'}), 'view');
+  t.equal(origin({origin: 'mark'}), 'mark');
   t.equal(origin({origin: 'group'}), 'view', 'invalid origin');
   t.end();
 });
 
-tape('normalizePatternSpec validates style properties', t => {
-  const spec = def => normalize({name: 'crosshatch', ...def});
-  t.equal(spec({repeat: 'both'}).repeat, true, 'invalid repeat');
-  t.equal(spec({scale: 2}).scale, 2);
-  t.equal(spec({scale: 0}).scale, 1, 'zero scale');
-  t.equal(spec({scale: -1}).scale, 1, 'negative scale');
-  t.equal(spec({scale: Infinity}).scale, 1, 'infinite scale');
-  t.equal(spec({scale: '2'}).scale, 1, 'non-numeric scale');
-  t.equal(spec({strokeWidth: 3}).strokeWidth, 3);
-  t.equal(spec({strokeWidth: 0}).strokeWidth, 0);
-  t.equal(spec({strokeWidth: -1}).strokeWidth, 1, 'negative stroke width');
+tape('normalizePatternSpec validates the stroke width', t => {
+  const width = strokeWidth => normalize({name: 'crosshatch', strokeWidth}).strokeWidth;
+  t.equal(width(3), 3);
+  t.equal(width(0), 0);
+  t.equal(width(-1), 1, 'negative');
+  t.equal(width(Infinity), 1, 'infinite');
+  t.equal(width('3'), 1, 'non-numeric');
   t.end();
 });
 
@@ -127,9 +125,7 @@ tape('patternKey distinguishes patterns that render differently', t => {
     {name: 'crosshatch', foreground: 'red'},
     {name: 'crosshatch', background: 'red'},
     {name: 'crosshatch', strokeWidth: 2},
-    {name: 'crosshatch', repeat: 'x'},
-    {name: 'crosshatch', origin: 'mark'},
-    {name: 'crosshatch', scale: 2}
+    {name: 'crosshatch', origin: 'mark'}
   ].map(key);
   t.equal(new Set(keys).size, keys.length);
   t.end();

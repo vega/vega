@@ -210,29 +210,17 @@ export interface BasePattern {
    */
   background?: string;
   /**
-   * The width of the lines of the pattern, in pixels before `scale` is applied. Has no effect on patterns made up of filled shapes.
+   * The width of the lines of the pattern, in pixels. Has no effect on patterns made up of filled shapes.
    *
    * __Default value:__ `1`
    */
   strokeWidth?: number;
   /**
-   * How the pattern tile repeats. If `true`, the tile repeats in both directions. Use `"x"` or `"y"` for a single row or column of tiles, or `false` for a single tile.
-   *
-   * __Default value:__ `true`
-   */
-  repeat?: boolean | 'x' | 'y';
-  /**
    * The point from which pattern tiles are laid out. Use `"view"` for the origin of the coordinate space of the enclosing group, such that neighboring marks share one continuous pattern. Use `"mark"` for the position of each mark item. Has no effect on text marks, whose pattern is always laid out from the text position.
    *
-   * __Default value:__ `"view"` if `repeat` is `true`, `"mark"` otherwise.
+   * __Default value:__ `"view"`
    */
   origin?: 'view' | 'mark';
-  /**
-   * A scale factor for the size of the pattern tile.
-   *
-   * __Default value:__ `1`
-   */
-  scale?: number;
 }
 
 /**

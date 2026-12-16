@@ -1,4 +1,4 @@
-import {mod, patternLayout, resolvePattern} from '../pattern.js';
+import {mod, patternOrigin, resolvePattern} from '../pattern.js';
 import {domChild, domClear} from '../dom.js';
 import metadata from './metadata.js';
 
@@ -27,19 +27,15 @@ export function patternRef(value, defs, base, item) {
   if (!pattern) return 'none';
 
   const {spec} = pattern;
-  const cell = spec.tileSize * spec.scale;
-  const layout = patternLayout(spec, item, cell);
-  if (!layout) return 'none';
-
-  const {width, height} = layout;
+  const origin = patternOrigin(spec, item);
   const element = elementSpace(item);
-  const x = round(mod(layout.x - element.x, width));
-  const y = round(mod(layout.y - element.y, height));
-  const key = `${pattern.key}${x},${y},${width},${height},${element.transform}`;
+  const x = round(mod(origin.x - element.x, spec.tileSize));
+  const y = round(mod(origin.y - element.y, spec.tileSize));
+  const key = `${pattern.key}${x},${y},${element.transform}`;
 
   const def = defs[key] || (defs[key] = {
     id: 'pattern_' + (pattern_id++),
-    spec, cell, x, y, width, height,
+    spec, x, y,
     transform: element.transform
   });
 
@@ -100,12 +96,12 @@ function elementSpace(item) {
 }
 
 function describe(def) {
-  const {spec, cell} = def;
+  const {spec} = def;
+  const size = spec.tileSize;
   const tile = [{
     tag: 'path',
     attrs: {
       d: spec.shape,
-      transform: spec.scale !== 1 ? `scale(${spec.scale})` : null,
       fill: spec.fill || 'none',
       stroke: spec.stroke,
       'stroke-width': spec.stroke ? spec.strokeWidth : null
@@ -115,13 +111,9 @@ function describe(def) {
   if (spec.background) {
     tile.unshift({
       tag: 'rect',
-      attrs: {width: cell, height: cell, fill: spec.background}
+      attrs: {width: size, height: size, fill: spec.background}
     });
   }
-
-  // a period longer than the tile would otherwise show geometry that
-  // overhangs the tile edges, which a nested svg element clips
-  const overhang = def.width > cell || def.height > cell;
 
   return {
     tag: 'pattern',
@@ -131,12 +123,10 @@ function describe(def) {
       patternTransform: def.transform,
       x: def.x,
       y: def.y,
-      width: def.width,
-      height: def.height
+      width: size,
+      height: size
     },
-    children: overhang
-      ? [{tag: 'svg', attrs: {width: cell, height: cell}, children: tile}]
-      : tile
+    children: tile
   };
 }
 

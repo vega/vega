@@ -22,7 +22,6 @@ export function normalizePatternSpec(value: unknown): NormalizedPattern | null {
 
   const recolor = (declared?: string) =>
     declared && def.foreground != null ? paint(def.foreground) : declared;
-  const repeat = isRepeat(def.repeat) ? def.repeat : true;
 
   return {
     shape: entry.shape,
@@ -31,10 +30,7 @@ export function normalizePatternSpec(value: unknown): NormalizedPattern | null {
     stroke: recolor(entry.stroke),
     strokeWidth: isFiniteNumber(def.strokeWidth) && def.strokeWidth >= 0 ? def.strokeWidth : entry.strokeWidth,
     background: paint(def.background),
-    origin: def.origin === 'view' || def.origin === 'mark' ? def.origin
-      : repeat === true ? 'view' : 'mark',
-    repeat,
-    scale: isFiniteNumber(def.scale) && def.scale > 0 ? def.scale : 1
+    origin: def.origin === 'mark' ? 'mark' : 'view'
   };
 }
 
@@ -45,8 +41,7 @@ export function normalizePatternSpec(value: unknown): NormalizedPattern | null {
 export function patternKey(pattern: NormalizedPattern): string {
   return JSON.stringify([
     pattern.shape, pattern.tileSize, pattern.fill, pattern.stroke,
-    pattern.strokeWidth, pattern.background, pattern.origin, pattern.repeat,
-    pattern.scale
+    pattern.strokeWidth, pattern.background, pattern.origin
   ]);
 }
 
@@ -57,10 +52,6 @@ function paint(value: unknown): string | undefined {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
-}
-
-function isRepeat(value: unknown): value is NormalizedPattern['repeat'] {
-  return typeof value === 'boolean' || value === 'x' || value === 'y';
 }
 
 function isFiniteNumber(value: unknown): value is number {

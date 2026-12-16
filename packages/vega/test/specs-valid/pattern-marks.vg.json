@@ -51,13 +51,9 @@
         {"x": 160, "y": 216, "text": "area"},
         {"x": 290, "y": 216, "text": "trail"},
         {"x": 40, "y": 326, "text": "colors"},
-        {"x": 110, "y": 326, "text": "scale"},
-        {"x": 180, "y": 326, "text": "strokeWidth"},
-        {"x": 250, "y": 326, "text": "repeat: false"},
-        {"x": 320, "y": 326, "text": "repeat: x"},
-        {"x": 390, "y": 326, "text": "repeat: y"},
-        {"x": 460, "y": 326, "text": "origin: view"},
-        {"x": 530, "y": 326, "text": "origin: mark"}
+        {"x": 110, "y": 326, "text": "strokeWidth"},
+        {"x": 180, "y": 326, "text": "origin: view"},
+        {"x": 250, "y": 326, "text": "origin: mark"}
       ]
     }
   ],
@@ -257,18 +253,6 @@
               "width": {"value": 60},
               "height": {"value": 60},
               "stroke": {"value": "#333"},
-              "fill": {"signal": "{pattern: {name: 'crosshatch', scale: 2}}"}
-            }
-          }
-        },
-        {
-          "type": "rect",
-          "encode": {
-            "enter": {
-              "x": {"value": 140},
-              "width": {"value": 60},
-              "height": {"value": 60},
-              "stroke": {"value": "#333"},
               "fill": {"signal": "{pattern: {name: 'grid', strokeWidth: 3}}"}
             }
           }
@@ -277,43 +261,7 @@
           "type": "rect",
           "encode": {
             "enter": {
-              "x": {"value": 210},
-              "width": {"value": 60},
-              "height": {"value": 60},
-              "stroke": {"value": "#333"},
-              "fill": {"signal": "{pattern: {name: 'waves', repeat: false, scale: 3}}"}
-            }
-          }
-        },
-        {
-          "type": "rect",
-          "encode": {
-            "enter": {
-              "x": {"value": 280},
-              "width": {"value": 60},
-              "height": {"value": 60},
-              "stroke": {"value": "#333"},
-              "fill": {"signal": "{pattern: {name: 'squares', repeat: 'x'}}"}
-            }
-          }
-        },
-        {
-          "type": "rect",
-          "encode": {
-            "enter": {
-              "x": {"value": 350},
-              "width": {"value": 60},
-              "height": {"value": 60},
-              "stroke": {"value": "#333"},
-              "fill": {"signal": "{pattern: {name: 'squares', repeat: 'y'}}"}
-            }
-          }
-        },
-        {
-          "type": "rect",
-          "encode": {
-            "enter": {
-              "x": {"value": 423},
+              "x": {"value": 143},
               "y": {"value": 3},
               "width": {"value": 54},
               "height": {"value": 54},
@@ -326,7 +274,7 @@
           "type": "rect",
           "encode": {
             "enter": {
-              "x": {"value": 493},
+              "x": {"value": 213},
               "y": {"value": 3},
               "width": {"value": 54},
               "height": {"value": 54},

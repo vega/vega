@@ -1,7 +1,10 @@
 import tape from 'tape';
 import {canvas} from 'vega-canvas';
+import pathParse from '../src/path/parse.js';
+import pathRender from '../src/path/render.js';
 import pattern from '../src/util/canvas/pattern.js';
 import stroke from '../src/util/canvas/stroke.js';
+import {resolvePattern} from '../src/util/pattern.js';
 import {bounds} from './pattern-util.js';
 
 const SIZE = 100;
@@ -38,6 +41,25 @@ function ink(image, x1, y1, x2, y2) {
     }
   }
   return count;
+}
+
+// the geometry of a built-in pattern drawn directly, as one tile at a pixel ratio
+function drawn(name, ratio) {
+  const {spec} = resolvePattern({pattern: {name}});
+  const size = spec.tileSize * ratio;
+  const ctx = canvas(size, size).getContext('2d');
+  ctx.scale(ratio, ratio);
+  pathRender(ctx, pathParse(spec.shape));
+  if (spec.fill) {
+    ctx.fillStyle = spec.fill;
+    ctx.fill();
+  }
+  if (spec.stroke) {
+    ctx.strokeStyle = spec.stroke;
+    ctx.lineWidth = spec.strokeWidth;
+    ctx.stroke();
+  }
+  return [...ctx.getImageData(0, 0, size, size).data];
 }
 
 // test that image b is image a moved by (dx, dy)
@@ -86,32 +108,19 @@ tape('canvas pattern repeats every tile', t => {
   t.end();
 });
 
-tape('canvas pattern scales the tile', t => {
-  const image = paint({name: 'circles', scale: 2}, view);
-  t.ok(shifted(image, image, 20, 0));
-  t.notOk(shifted(image, image, 10, 0));
-
-  const fractional = paint({name: 'circles', scale: 1.27}, view);
-  t.ok(shifted(fractional, fractional, 13, 0), 'tile size rounds to whole pixels');
-  t.end();
-});
-
 tape('canvas pattern is drawn at the resolution of the canvas', t => {
-  // at twice the resolution, tiles are drawn as if at twice the scale
+  // at twice the resolution, a tile matches its geometry drawn at twice the size
   for (const name of ['circles', 'crosshatch', 'waves']) {
-    const expected = paint({name, scale: 2}, view);
-    t.deepEqual(paint({name}, view, 0, scaled(2)).data, expected.data, name);
+    const ctx = scaled(2);
+    ctx.fillStyle = pattern(ctx, view, {pattern: {name}});
+    ctx.fillRect(0, 0, SIZE, SIZE);
+    t.deepEqual([...ctx.getImageData(0, 0, 20, 20).data], drawn(name, 2), name);
   }
 
   const def = {name: 'crosshatch', origin: 'mark'};
   const base = paint(def, {x: 0, y: 0, bounds: bounds(0, 0, 50, 50)}, 0, scaled(2));
   const moved = paint(def, {x: 3, y: 7, bounds: bounds(3, 7, 53, 57)}, 0, scaled(2));
   t.ok(shifted(base, moved, 6, 14), 'tiles are placed in the units of the context');
-
-  const single = {name: 'circles', background: 'pink', repeat: false};
-  const image = paint(single, {x: 10, y: 5, bounds: bounds(10, 5, 40, 35)}, 0, scaled(2));
-  t.equal(ink(image, 20, 10, 40, 30), 400, 'single tile');
-  t.equal(ink(image, 20, 10, 80, 70), 400, 'no other tile within the item');
 
   const fractional = paint({name: 'circles'}, view, 0, scaled(1.5));
   t.ok(shifted(fractional, fractional, 15, 0), 'fractional pixel ratio');
@@ -189,56 +198,17 @@ tape('canvas pattern clips geometry that overhangs the tile', t => {
   t.end();
 });
 
-tape('canvas pattern draws a single tile at the item when it does not repeat', t => {
-  const def = {name: 'circles', background: 'pink', repeat: false};
-  const image = paint(def, {x: 40, y: 30, bounds: bounds(40, 30, 90, 80)});
-
-  t.equal(ink(image, 40, 30, 50, 40), 100, 'tile at the item position');
-  t.equal(ink(image, 40, 30, 90, 80), 100, 'no other tile within the item');
-  t.equal(ink(image, 0, 0, 40, SIZE), 0, 'nothing left of the item');
-  t.equal(ink(image, 0, 0, SIZE, 30), 0, 'nothing above the item');
-  t.end();
-});
-
-tape('canvas pattern draws a single tile for an item at negative coordinates', t => {
-  const def = {name: 'circles', background: 'pink', repeat: false};
-  const item = {x: -20, y: -20, bounds: bounds(-20, -20, 30, 30)};
-  const image = paint(def, item, 25);
-
-  t.equal(ink(image, 5, 5, 15, 15), 100, 'tile at the item position');
-  t.equal(ink(image, 5, 5, 55, 55), 100, 'no other tile within the item');
-  t.end();
-});
-
-tape('canvas pattern draws one row or column of tiles for a partial repeat', t => {
-  const item = {x: 40, y: 30, bounds: bounds(40, 30, 90, 80)};
-
-  const row = paint({name: 'circles', background: 'pink', repeat: 'x'}, item);
-  t.equal(ink(row, 40, 30, 90, 40), 500, 'row along the top of the item');
-  t.equal(ink(row, 40, 40, 90, 80), 0, 'nothing below the row');
-
-  const column = paint({name: 'circles', background: 'pink', repeat: 'y'}, item);
-  t.equal(ink(column, 40, 30, 50, 80), 500, 'column along the left of the item');
-  t.equal(ink(column, 50, 30, 90, 80), 0, 'nothing right of the column');
-  t.end();
-});
-
-tape('canvas pattern paints nothing when a single tile does not reach the item', t => {
-  const item = {x: 40, y: 30, bounds: bounds(40, 30, 90, 80)};
-  t.equal(pattern(context(), item, {pattern: {name: 'circles', repeat: false, origin: 'view'}}), null);
-  t.end();
-});
-
 tape('canvas pattern stays correct beyond the cache size', t => {
   const ctx = context();
-  const fill = {pattern: {name: 'circles', background: 'pink', repeat: false}};
-  const at = x => ({x, y: 0, bounds: bounds(x, 0, x + 30, 30)});
+  const fill = {pattern: {name: 'circles', origin: 'mark'}};
+  const at = (x, y) => ({x, y, bounds: bounds(x, y, x + 30, y + 30)});
 
-  for (let x = 0; x < 200; ++x) pattern(ctx, at(x), fill);
-  ctx.fillStyle = pattern(ctx, at(3), fill);
+  // more distinct tile offsets than a cache holds
+  for (let i = 0; i < 100; ++i) pattern(ctx, at(i % 10, Math.floor(i / 10)), fill);
+  ctx.fillStyle = pattern(ctx, at(3, 0), fill);
   ctx.fillRect(0, 0, 40, 40);
 
   const alpha = x => ctx.getImageData(x, 5, 1, 1).data[3];
-  t.deepEqual([2, 3, 12, 13].map(alpha), [0, 255, 255, 0]);
+  t.deepEqual([3, 8, 13, 18].map(alpha), [0, 255, 0, 255], 'a dot in the middle of each tile');
   t.end();
 });

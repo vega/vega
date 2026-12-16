@@ -56,8 +56,8 @@ tape('svg renderers agree on pattern output', t => {
   const marks = () => [
     {marktype: 'rect', items: [
       {x: 10, y: 10, width: 50, height: 50, fill: circles()},
-      {x: 70, y: 10, width: 50, height: 50, fill: circles({origin: 'mark', scale: 1.5})},
-      {x: 130, y: 10, width: 50, height: 50, fill: {pattern: {name: 'waves', repeat: false}}},
+      {x: 73, y: 14, width: 50, height: 50, fill: circles({origin: 'mark'})},
+      {x: 130, y: 10, width: 50, height: 50, fill: {pattern: {name: 'waves'}}},
       {x: 10, y: 70, width: 50, height: 50,
         fill: {pattern: {name: 'crosshatch', background: '#eee', strokeWidth: 2}}},
       {x: 70, y: 70, width: 50, height: 50, fill: 'none', stroke: circles()}
@@ -110,13 +110,12 @@ tape('svg renderers paint nothing for an unresolvable pattern', t => {
     items: [
       {x: 0, y: 0, width: 30, height: 30, fill: {pattern: {name: 'no-such-pattern'}}},
       {x: 40, y: 0, width: 30, height: 30, fill: {pattern: {shape: 'M0,0h4v4h-4z', tileSize: 8}}},
-      {x: 80, y: 0, width: 30, height: 30, fill: circles({repeat: false, origin: 'view'})},
-      {x: 120, y: 0, width: 30, height: 30, fill: 'steelblue'}
+      {x: 80, y: 0, width: 30, height: 30, fill: 'steelblue'}
     ]
   }]);
 
   const fills = [...svg.querySelectorAll('.mark-rect path')].map(el => el.getAttribute('fill'));
-  t.deepEqual(fills, ['none', 'none', 'none', 'steelblue']);
+  t.deepEqual(fills, ['none', 'none', 'steelblue']);
   t.equal(svg.querySelector('defs'), null);
   t.end();
 });
@@ -127,21 +126,17 @@ tape('svg pattern definition describes the tile', t => {
     items: [{
       x: 0, y: 0, width: 50, height: 50,
       fill: {pattern: {
-        name: 'crosshatch', foreground: 'red', background: '#eee',
-        strokeWidth: 2, scale: 1.5
+        name: 'crosshatch', foreground: 'red', background: '#eee', strokeWidth: 2
       }}
     }]
   }]);
 
   const [def] = patterns(svg);
-  t.deepEqual(geometry(def), [0, 0, 15, 15]);
+  t.deepEqual(geometry(def), [0, 0, 10, 10]);
 
   const [rect, path] = def.children;
-  t.deepEqual(attrs(rect, ['width', 'height', 'fill']), ['15', '15', '#eee']);
-  t.deepEqual(
-    attrs(path, ['transform', 'fill', 'stroke', 'stroke-width']),
-    ['scale(1.5)', 'none', 'red', '2']
-  );
+  t.deepEqual(attrs(rect, ['width', 'height', 'fill']), ['10', '10', '#eee']);
+  t.deepEqual(attrs(path, ['fill', 'stroke', 'stroke-width']), ['none', 'red', '2']);
   t.end();
 });
 
@@ -260,32 +255,6 @@ tape('svg pattern rides the text element', t => {
   const defs = patterns(svg);
   t.deepEqual(defs.map(geometry), [[0, 0, 10, 10], [0, 0, 10, 10]], 'origin does not apply');
   t.deepEqual(defs.map(def => def.hasAttribute('patternTransform')), [false, false]);
-  t.end();
-});
-
-tape('svg pattern spaces a single tile so that it does not repeat within the item', t => {
-  const svg = render([{
-    marktype: 'rect',
-    items: [
-      {x: 40, y: 30, width: 50, height: 60, fill: circles({repeat: false, background: 'pink'})},
-      {x: 40, y: 30, width: 50, height: 60, fill: circles({repeat: 'x'})},
-      {x: 40, y: 30, width: 50, height: 60, fill: circles({repeat: 'y'})},
-      {x: 40, y: 30, width: 5, height: 5, fill: circles({repeat: false})}
-    ]
-  }]);
-
-  const def = n => patternOf(svg, `.mark-rect path:nth-child(${n})`);
-  t.deepEqual(geometry(def(1)), [40, 30, 50, 60], 'single tile');
-  t.deepEqual(geometry(def(2)), [0, 30, 10, 60], 'row');
-  t.deepEqual(geometry(def(3)), [40, 0, 50, 10], 'column');
-  t.deepEqual(geometry(def(4)), [0, 0, 10, 10], 'item smaller than the tile');
-
-  // geometry that overhangs the tile must not show in the gap between tiles
-  const [clip] = def(1).children;
-  t.equal(clip.tagName, 'svg');
-  t.deepEqual(attrs(clip, ['width', 'height']), ['10', '10']);
-  t.deepEqual([...clip.children].map(el => el.tagName), ['rect', 'path']);
-  t.deepEqual([...def(4).children].map(el => el.tagName), ['path'], 'no gap, no clip');
   t.end();
 });
 

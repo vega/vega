@@ -108,7 +108,7 @@
               "y": 326,
               "align": "center",
               "fill": "#444",
-              "text": "scale",
+              "text": "strokeWidth",
               "font": "sans-serif",
               "fontSize": 10
             },
@@ -117,48 +117,12 @@
               "y": 326,
               "align": "center",
               "fill": "#444",
-              "text": "strokeWidth",
-              "font": "sans-serif",
-              "fontSize": 10
-            },
-            {
-              "x": 250,
-              "y": 326,
-              "align": "center",
-              "fill": "#444",
-              "text": "repeat: false",
-              "font": "sans-serif",
-              "fontSize": 10
-            },
-            {
-              "x": 320,
-              "y": 326,
-              "align": "center",
-              "fill": "#444",
-              "text": "repeat: x",
-              "font": "sans-serif",
-              "fontSize": 10
-            },
-            {
-              "x": 390,
-              "y": 326,
-              "align": "center",
-              "fill": "#444",
-              "text": "repeat: y",
-              "font": "sans-serif",
-              "fontSize": 10
-            },
-            {
-              "x": 460,
-              "y": 326,
-              "align": "center",
-              "fill": "#444",
               "text": "origin: view",
               "font": "sans-serif",
               "fontSize": 10
             },
             {
-              "x": 530,
+              "x": 250,
               "y": 326,
               "align": "center",
               "fill": "#444",
@@ -478,71 +442,7 @@
                   "clip": false,
                   "items": [
                     {
-                      "x": 140,
-                      "width": 60,
-                      "height": 60,
-                      "fill": {},
-                      "stroke": "#333"
-                    }
-                  ],
-                  "zindex": 0
-                },
-                {
-                  "marktype": "rect",
-                  "role": "mark",
-                  "interactive": true,
-                  "clip": false,
-                  "items": [
-                    {
-                      "x": 210,
-                      "width": 60,
-                      "height": 60,
-                      "fill": {},
-                      "stroke": "#333"
-                    }
-                  ],
-                  "zindex": 0
-                },
-                {
-                  "marktype": "rect",
-                  "role": "mark",
-                  "interactive": true,
-                  "clip": false,
-                  "items": [
-                    {
-                      "x": 280,
-                      "width": 60,
-                      "height": 60,
-                      "fill": {},
-                      "stroke": "#333"
-                    }
-                  ],
-                  "zindex": 0
-                },
-                {
-                  "marktype": "rect",
-                  "role": "mark",
-                  "interactive": true,
-                  "clip": false,
-                  "items": [
-                    {
-                      "x": 350,
-                      "width": 60,
-                      "height": 60,
-                      "fill": {},
-                      "stroke": "#333"
-                    }
-                  ],
-                  "zindex": 0
-                },
-                {
-                  "marktype": "rect",
-                  "role": "mark",
-                  "interactive": true,
-                  "clip": false,
-                  "items": [
-                    {
-                      "x": 423,
+                      "x": 143,
                       "y": 3,
                       "width": 54,
                       "height": 54,
@@ -559,7 +459,7 @@
                   "clip": false,
                   "items": [
                     {
-                      "x": 493,
+                      "x": 213,
                       "y": 3,
                       "width": 54,
                       "height": 54,

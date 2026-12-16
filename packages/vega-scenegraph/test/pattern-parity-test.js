@@ -7,8 +7,7 @@ import {SIZE, parseSVG, renderSVG, scene, square} from './pattern-util.js';
 // draws bounding boxes; load a separate instance that still draws glyphs
 const {default: Text} = await import('../src/marks/text.js?glyphs');
 
-// the width and height in pixels of one tile of the circles pattern at its
-// default scale
+// the width and height in pixels of one tile of the circles pattern
 const TILE = 10;
 
 // both sides of a comparison are drawn by the same canvas, so alpha values

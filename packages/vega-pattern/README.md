@@ -19,18 +19,16 @@ Resolves a pattern fill *value* to an object that describes a pattern tile in fu
 The returned object has the following properties:
 
 - *shape*: The geometry of the tile, as an SVG path string in tile coordinates.
-- *tileSize*: The width and height of the tile, before *scale* is applied.
+- *tileSize*: The width and height of the tile.
 - *fill*: The fill color of the geometry, or `undefined` if it is not filled.
 - *stroke*: The stroke color of the geometry, or `undefined` if it is not stroked.
 - *strokeWidth*: The stroke width of the geometry.
 - *background*: The color to paint behind the geometry, or `undefined` for none.
-- *repeat*: One of `true`, `false`, `"x"` or `"y"`.
 - *origin*: One of `"view"` or `"mark"`.
-- *scale*: The scale factor to apply to the tile, a positive number.
 
 ```js
 normalizePatternSpec({pattern: {name: 'circles', foreground: 'red'}});
-// {shape: 'M 3.33 5 a ...', tileSize: 10, fill: 'red', origin: 'view', repeat: true, scale: 1}
+// {shape: 'M 3.33 5 a ...', tileSize: 10, fill: 'red', origin: 'view'}
 ```
 
 <a name="patternKey" href="#patternKey">#</a>

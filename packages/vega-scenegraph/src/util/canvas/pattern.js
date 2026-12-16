@@ -1,4 +1,4 @@
-import {mod, patternLayout, resolvePattern} from '../pattern.js';
+import {mod, patternOrigin, resolvePattern} from '../pattern.js';
 import pathParse from '../../path/parse.js';
 import pathRender from '../../path/render.js';
 import {canvas} from 'vega-canvas';
@@ -26,9 +26,8 @@ export default function(context, item, value) {
   if (!pattern || !context.createPattern) return null;
 
   const {spec} = pattern;
-  const cell = Math.max(1, Math.round(spec.tileSize * spec.scale));
-  const layout = patternLayout(spec, item, cell);
-  if (!layout) return null;
+  const cell = spec.tileSize;
+  const origin = patternOrigin(spec, item);
 
   let cache = contexts.get(context);
   if (!cache) {
@@ -38,15 +37,13 @@ export default function(context, item, value) {
   const ratio = cache.scalable && context.pixelRatio || 1;
   const size = Math.max(1, Math.round(cell * ratio));
   const zoom = size / cell;
-  const width = Math.round(layout.width * zoom);
-  const height = Math.round(layout.height * zoom);
-  const x = mod(Math.round(layout.x * zoom), width);
-  const y = mod(Math.round(layout.y * zoom), height);
-  const key = `${pattern.key}${size},${x},${y},${width},${height}`;
+  const x = mod(Math.round(origin.x * zoom), size);
+  const y = mod(Math.round(origin.y * zoom), size);
+  const key = `${pattern.key}${size},${x},${y}`;
 
   let fill = cache.fills.get(key);
   if (!fill) {
-    const image = tile(pattern, size, x, y, width, height);
+    const image = tile(pattern, size, x, y);
     fill = image && context.createPattern(image, 'repeat');
     if (!fill) return null;
 
@@ -68,16 +65,17 @@ function isScalable(context) {
   return !!(probe && probe.setTransform);
 }
 
-function tile(pattern, size, x, y, width, height) {
+// a tile that starts part way across the image wraps around its edges
+function tile(pattern, size, x, y) {
   const base = cellImage(pattern, size);
-  if (!base || (width === size && height === size && !x && !y)) return base;
+  if (!base || (!x && !y)) return base;
 
-  const image = canvas(width, height);
+  const image = canvas(size, size);
   const context = image && image.getContext('2d');
   if (!context) return null;
 
-  for (const tx of x + size > width ? [x, x - width] : [x]) {
-    for (const ty of y + size > height ? [y, y - height] : [y]) {
+  for (const tx of x ? [x, x - size] : [x]) {
+    for (const ty of y ? [y, y - size] : [y]) {
       context.drawImage(base, tx, ty);
     }
   }
