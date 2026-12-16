@@ -49,7 +49,11 @@ export function parseScale(spec, scope) {
 
   for (key in spec) {
     if (hasOwnProperty(params, key) || key === 'name') continue;
-    params[key] = parseLiteral(spec[key], scope);
+    // domainRaw is documented (and allowed by the schema) as an array of
+    // literals, a signal reference, or null; parseLiteral rejects arrays.
+    params[key] = key === 'domainRaw' && isArray(spec[key])
+      ? parseArray(spec[key], scope)
+      : parseLiteral(spec[key], scope);
   }
 }
 
