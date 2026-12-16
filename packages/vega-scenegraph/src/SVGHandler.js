@@ -15,19 +15,20 @@ export default class SVGHandler extends Handler {
   }
 
   initialize(el, origin, obj) {
-    let svg = this._svg;
-    if (svg) {
-      svg.removeEventListener(HrefEvent, this._hrefHandler);
-      svg.removeEventListener(TooltipShowEvent, this._tooltipHandler);
-      svg.removeEventListener(TooltipHideEvent, this._tooltipHandler);
-    }
-    this._svg = svg = el && domFind(el, 'svg');
+    removeListeners(this);
+    const svg = this._svg = el && domFind(el, 'svg');
     if (svg) {
       svg.addEventListener(HrefEvent, this._hrefHandler);
       svg.addEventListener(TooltipShowEvent, this._tooltipHandler);
       svg.addEventListener(TooltipHideEvent, this._tooltipHandler);
     }
     return super.initialize(el, origin, obj);
+  }
+
+  // remove the link and tooltip listeners added to the svg
+  finalize() {
+    removeListeners(this);
+    return super.finalize();
   }
 
   canvas() {
@@ -80,3 +81,12 @@ const listener = (context, handler) => evt => {
   evt.vegaType = evt.type;
   handler.call(context._obj, evt, item);
 };
+
+function removeListeners(handler) {
+  const svg = handler._svg;
+  if (svg) {
+    svg.removeEventListener(HrefEvent, handler._hrefHandler);
+    svg.removeEventListener(TooltipShowEvent, handler._tooltipHandler);
+    svg.removeEventListener(TooltipHideEvent, handler._tooltipHandler);
+  }
+}
