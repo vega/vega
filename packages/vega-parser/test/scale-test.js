@@ -215,3 +215,37 @@ tape('Parser parses multi-domain scales with literal values', t => {
 
   t.end();
 });
+
+tape('Parser parses scales with domainRaw values', t => {
+  const spec = {
+    'signals': [
+      {'name': 'lo', 'value': 10}
+    ],
+    'scales': [
+      {
+        'name': 'xscale',
+        'type': 'linear',
+        'range': [0, 1],
+        'domain': [0, 100],
+        'domainRaw': [10, 70]
+      },
+      {
+        'name': 'yscale',
+        'type': 'linear',
+        'range': [0, 1],
+        'domain': [0, 100],
+        'domainRaw': [{'signal': 'lo'}, 70]
+      }
+    ]
+  };
+
+  const dfs = parse(spec);
+  const scales = dfs.operators.filter(o => o.type === 'scale');
+  const lo = dfs.operators.find(o => o.signal === 'lo');
+
+  t.equal(scales.length, 2);
+  t.deepEqual(scales[0].params.domainRaw, [10, 70]);
+  t.deepEqual(scales[1].params.domainRaw, [{'$ref': lo.id}, 70]);
+
+  t.end();
+});
