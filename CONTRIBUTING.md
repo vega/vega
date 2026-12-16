@@ -16,6 +16,10 @@ If contributing to the example gallery, include a corresponding thumbnail image 
 
 You can find [tasks with the "help-wanted" label in the issue tracker](https://github.com/vega/vega/labels/help-wanted). Please get in touch if you are planning to work on a major task.
 
+## Releases
+
+Maintainers can follow [RELEASING.md](RELEASING.md) to publish packages from this repository.
+
 # Development Setup
 
 The Vega project consists of a number of packages, organized into a single [monorepo](https://en.wikipedia.org/wiki/Monorepo). Each package is published as a separate package on [npm](https://www.npmjs.com/). The modular design is intended to enable reuse and encourage appropriate separation of concerns. For example, Vega's dataflow can be used independent of Vega's parsing and view components.
