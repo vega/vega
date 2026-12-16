@@ -435,8 +435,9 @@
             }
           }
         } else {
-          // find first valid value
-          for (v = f(array[i]); i < n && (v == null || v !== v); v = f(array[++i]));
+          // find first valid value, without calling f past the end of the array
+          for (v = f(array[i]); (v == null || v !== v) && ++i < n; v = f(array[i]));
+          if (i === n) return [undefined, undefined];
           min = max = v;
           // visit all other values
           for (; i < n; ++i) {
@@ -955,6 +956,20 @@
       return fmt.trim();
     }
     const t0 = new Date();
+
+    // The multi-argument Date constructor and Date.UTC both map years 0-99 to
+    // 1900-1999. The Gregorian calendar repeats every 400 years, so a date built
+    // CALENDAR_CYCLE years ahead has the same calendar (leap days and weekdays);
+    // shifting the year back afterwards gives the intended date while keeping
+    // day/month roll-over into the previous year.
+    const CALENDAR_CYCLE = 400;
+
+    // See CALENDAR_CYCLE: Date.UTC maps years 0-99, so set the year again after it.
+    function utcYear(y) {
+      t0.setTime(Date.UTC(y, 0, 1));
+      t0.setUTCFullYear(y);
+      return t0;
+    }
     function localYear(y) {
       t0.setFullYear(y);
       t0.setMonth(0);
@@ -1000,8 +1015,9 @@
     }
     function localDate(y, m, d, H, M, S, L) {
       if (0 <= y && y < 100) {
-        const date = new Date(-1, m, d, H, M, S, L);
-        date.setFullYear(y);
+        // See CALENDAR_CYCLE above.
+        const date = new Date(y + CALENDAR_CYCLE, m, d, H, M, S, L);
+        date.setFullYear(date.getFullYear() - CALENDAR_CYCLE);
         return date;
       }
       return new Date(y, m, d, H, M, S, L);
@@ -1016,12 +1032,10 @@
       return utcISOWeekNum(new Date(d));
     }
     function utcDayOfYear(d) {
-      const y = Date.UTC(d.getUTCFullYear(), 0, 1);
-      return d3Time.utcDay.count(y - 1, d);
+      return d3Time.utcDay.count(utcYear(d.getUTCFullYear()) - 1, d);
     }
     function utcWeekNum(d) {
-      const y = Date.UTC(d.getUTCFullYear(), 0, 1);
-      return d3Time.utcWeek.count(y - 1, d);
+      return d3Time.utcWeek.count(utcYear(d.getUTCFullYear()) - 1, d);
     }
     function utcISOWeekYear(d) {
       return d3Time.utcDay.offset(d3Time.utcMonday.floor(d), 3).getUTCFullYear();
@@ -1030,20 +1044,20 @@
       return 1 + d3Time.utcMonday.count(utcISOWeekOne(utcISOWeekYear(d)), d);
     }
     function utcISOWeekOne(y) {
-      return d3Time.utcMonday.floor(d3Time.utcDay.offset(Date.UTC(y, 0, 1), 3));
+      return d3Time.utcMonday.floor(d3Time.utcDay.offset(utcYear(y), 3));
     }
     function utcISOWeekOneDate(y) {
       const d = utcISOWeekOne(y);
       return d.getUTCMonth() ? d.getUTCDate() - 31 : d.getUTCDate();
     }
     function utcFirst(y) {
-      t0.setTime(Date.UTC(y, 0, 1));
-      return t0.getUTCDay();
+      return utcYear(y).getUTCDay();
     }
     function utcDate(y, m, d, H, M, S, L) {
       if (0 <= y && y < 100) {
-        const date = new Date(Date.UTC(-1, m, d, H, M, S, L));
-        date.setUTCFullYear(d.y);
+        // See CALENDAR_CYCLE above.
+        const date = new Date(Date.UTC(y + CALENDAR_CYCLE, m, d, H, M, S, L));
+        date.setUTCFullYear(date.getUTCFullYear() - CALENDAR_CYCLE);
         return date;
       }
       return new Date(Date.UTC(y, m, d, H, M, S, L));
@@ -1561,7 +1575,10 @@
     async function load$1(uri, options) {
       const opt = await this.sanitize(uri, options),
         url = opt.href;
-      return opt.localFile ? this.file(url) : this.http(url, options?.http);
+      return opt.localFile ? this.file(url) : this.http(url, {
+        ...options?.http,
+        response: options?.response
+      });
     }
 
     /**
@@ -1917,7 +1934,7 @@
      * @return {object} The ingested data tuple.
      */
     function ingest$1(datum) {
-      const t = datum === Object(datum) ? datum : {
+      const t = datum === Object(datum) && !isDate$1(datum) ? datum : {
         data: datum
       };
       return tupleid(t) ? t : setid(t, TUPLE_ID++);
@@ -3997,8 +4014,10 @@
       };
     }
     exports.random = Math.random;
+    let randomVersion = 0;
     function setRandom(r) {
       exports.random = r;
+      ++randomVersion;
     }
     function bootstrapCI(array, samples, alpha, f) {
       if (!array.length) return [undefined, undefined];
@@ -4023,6 +4042,7 @@
       f = f || (_ => _);
       const n = array.length,
         v = new Float64Array(n);
+      if (!n) return v;
       let i = 0,
         j = 1,
         a = f(array[0]),
@@ -4083,6 +4103,9 @@
         return seed / 2147483647;
       };
     }
+    const Sqrt2Pi = Math.sqrt(2 * Math.PI);
+    const Sqrt2 = Math.SQRT2;
+    const Epsilon$2 = 1e-12;
     function integer(min, max) {
       if (max == null) {
         max = min;
@@ -4119,14 +4142,15 @@
           return v < a ? 0 : v >= b ? 1 : (v - a + 1) / d;
         },
         icdf(p) {
-          return p >= 0 && p <= 1 ? a - 1 + Math.floor(p * d) : NaN;
+          return p >= 0 && p <= 1 ? a - 1 + Math.ceil(p * d - Epsilon$2) : NaN;
         }
       };
       return dist.min(min).max(max);
     }
-    const SQRT2PI = Math.sqrt(2 * Math.PI);
-    const SQRT2 = Math.SQRT2;
-    let nextSample = NaN;
+
+    // The second Box-Muller sample is valid only until the next setRandom call.
+    let nextSample,
+      sampleVersion = -1;
     function sampleNormal(mean, stdev) {
       mean = mean || 0;
       stdev = stdev == null ? 1 : stdev;
@@ -4134,9 +4158,9 @@
         y = 0,
         rds,
         c;
-      if (nextSample === nextSample) {
+      if (sampleVersion === randomVersion) {
         x = nextSample;
-        nextSample = NaN;
+        sampleVersion = -1;
       } else {
         do {
           x = exports.random() * 2 - 1;
@@ -4146,13 +4170,14 @@
         c = Math.sqrt(-2 * Math.log(rds) / rds); // Box-Muller transform
         x *= c;
         nextSample = y * c;
+        sampleVersion = randomVersion;
       }
       return mean + x * stdev;
     }
     function densityNormal(value, mean, stdev) {
       stdev = stdev == null ? 1 : stdev;
       const z = (value - (mean || 0)) / stdev;
-      return Math.exp(-0.5 * z * z) / (stdev * SQRT2PI);
+      return Math.exp(-0.5 * z * z) / (stdev * Sqrt2Pi);
     }
 
     // Approximation from West (2009)
@@ -4199,7 +4224,7 @@
     // Approximation of Probit function using inverse error function.
     function quantileNormal(p, mean, stdev) {
       if (p < 0 || p > 1) return NaN;
-      return (mean || 0) + (stdev == null ? 1 : stdev) * SQRT2 * erfinv(2 * p - 1);
+      return (mean || 0) + (stdev == null ? 1 : stdev) * Sqrt2 * erfinv(2 * p - 1);
     }
 
     // Approximate inverse error function. Implementation from "Approximating
@@ -4362,9 +4387,10 @@
       mean = mean || 0;
       stdev = stdev == null ? 1 : stdev;
       const z = (Math.log(value) - mean) / stdev;
-      return Math.exp(-0.5 * z * z) / (stdev * SQRT2PI * value);
+      return Math.exp(-0.5 * z * z) / (stdev * Sqrt2Pi * value);
     }
     function cumulativeLogNormal(value, mean, stdev) {
+      if (value <= 0) return 0;
       return cumulativeNormal(Math.log(value), mean, stdev);
     }
     function quantileLogNormal(p, mean, stdev) {
@@ -4856,8 +4882,7 @@
       }
       return coef;
     }
-    const maxiters = 2,
-      epsilon$1 = 1e-12;
+    const maxiters = 2;
 
     // Adapted from science.js by Jason Davies
     // Source: https://github.com/jasondavies/science.js/blob/master/src/stats/loess.js
@@ -4906,12 +4931,12 @@
           break;
         }
         const medianResidual = d3Array.median(residuals);
-        if (Math.abs(medianResidual) < epsilon$1) break;
+        if (Math.abs(medianResidual) < Epsilon$2) break;
         for (let i = 0, arg, w; i < n; ++i) {
           arg = residuals[i] / (6 * medianResidual);
-          // default to epsilon (rather than zero) for large deviations
+          // default to Epsilon (rather than zero) for large deviations
           // keeping weights tiny but non-zero prevents singularites
-          robustWeights[i] = arg >= 1 ? epsilon$1 : (w = 1 - arg * arg) * w;
+          robustWeights[i] = arg >= 1 ? Epsilon$2 : (w = 1 - arg * arg) * w;
         }
       }
       return output$1(xv, yhat, ux, uy);
@@ -5753,7 +5778,7 @@
     });
 
     // epsilon bias to offset floating point error (#1737)
-    const EPSILON$1 = 1e-14;
+    const Epsilon$1 = 1e-14;
 
     /**
      * Generates a binning function for discretizing data.
@@ -5873,9 +5898,13 @@
           start += d;
           stop += d;
         }
+
+        // start + n * step can round a few ulps below the extent maximum,
+        // so values within that error still go into the last bin
+        const eps = Epsilon$1 * Math.max(Math.abs(start), Math.abs(stop));
         const f = function (t) {
           let v = toNumber(field(t));
-          return v == null ? null : v < start ? -Infinity : v > stop ? +Infinity : (v = Math.max(start, Math.min(v, stop - step)), start + step * Math.floor(EPSILON$1 + (v - start) / step));
+          return v == null ? null : v < start ? -Infinity : v > stop + eps ? +Infinity : (v = Math.max(start, Math.min(v, stop - step)), start + step * Math.floor(Epsilon$1 + (v - start) / step));
         };
         f.start = start;
         f.stop = stop;
@@ -6360,8 +6389,9 @@
               return ingest$1(tuple);
             });
           if (this.value) out.rem = this.value;
-          this.value = out.add = out.source = values;
+          this.value = out.add = values;
         }
+        out.source = this.value;
         return out;
       }
     });
@@ -7399,8 +7429,9 @@
             });
           });
           if (this.value) out.rem = this.value;
-          this.value = out.add = out.source = values;
+          this.value = out.add = values;
         }
+        out.source = this.value;
         return out;
       }
     });
@@ -7912,7 +7943,6 @@
         'default': ['prob', 'value']
       }]
     };
-    const EPSILON = 1e-14;
     inherits(Quantile$1, Transform, {
       transform(_, pulse) {
         const out = pulse.fork(pulse.NO_SOURCE | pulse.NO_FIELDS),
@@ -7926,7 +7956,7 @@
           names = (_.groupby || []).map(accessorName),
           values = [],
           step = _.step || 0.01,
-          p = _.probs || d3Array.range(step / 2, 1 - EPSILON, step),
+          p = _.probs || d3Array.range(step / 2, 1 - Epsilon$1, step),
           n = p.length;
         groups.forEach(g => {
           const q = quantiles(g, p);
@@ -8768,8 +8798,8 @@
         c = w.compare,
         d = w.data,
         n = d.length - 1;
-      if (r0 > 0 && !c(d[r0], d[r0 - 1])) w.i0 = bisect.left(d, d[r0]);
-      if (r1 < n && !c(d[r1], d[r1 + 1])) w.i1 = bisect.right(d, d[r1]);
+      if (r0 > 0 && r0 <= n && !c(d[r0], d[r0 - 1])) w.i0 = bisect.left(d, d[r0]);
+      if (r1 >= 0 && r1 < n && !c(d[r1], d[r1 + 1])) w.i1 = bisect.right(d, d[r1]);
     }
 
     var tx = /*#__PURE__*/Object.freeze({
@@ -10162,22 +10192,15 @@
         previous = current;
       }
     }
-    function drawArc(context, x, y, coords) {
-      const seg = segments(coords[5],
-      // end x
-      coords[6],
-      // end y
-      coords[0],
-      // radius x
-      coords[1],
-      // radius y
-      coords[3],
-      // large flag
-      coords[4],
-      // sweep flag
-      coords[2],
-      // rotation
-      x, y);
+    function drawArc(context, x, y, [radiusX, radiusY, rotation, largeArcFlag, sweepFlag, endX, endY]) {
+      // https://www.w3.org/TR/SVG2/paths.html#ArcOutOfRangeParameters
+      // SVG omits arcs with coincident endpoints, even when a radius is zero.
+      if (x === endX && y === endY) return;
+      if (radiusX === 0 || radiusY === 0) {
+        context.lineTo(endX, endY);
+        return;
+      }
+      const seg = segments(endX, endY, radiusX, radiusY, largeArcFlag, sweepFlag, rotation, x, y);
       for (let i = 0; i < seg.length; ++i) {
         const bez = bezier(seg[i]);
         context.bezierCurveTo(bez[0], bez[1], bez[2], bez[3], bez[4], bez[5]);
@@ -10551,6 +10574,7 @@
       };
       return trail;
     }
+    const DefaultSymbolSize = 64;
     function value$1(a, b) {
       return a != null ? a : b;
     }
@@ -10570,7 +10594,7 @@
       tr = item => value$1(item.cornerRadiusTopRight, item.cornerRadius) || 0,
       br = item => value$1(item.cornerRadiusBottomRight, item.cornerRadius) || 0,
       bl = item => value$1(item.cornerRadiusBottomLeft, item.cornerRadius) || 0,
-      sz = item => value$1(item.size, 64),
+      sz = item => value$1(item.size, DefaultSymbolSize),
       ts = item => item.size || 1,
       def = item => !(item.defined === false),
       type = item => symbols(item.shape || 'circle');
@@ -11286,12 +11310,12 @@
     function transformItem(item) {
       return translate$1(item.x || 0, item.y || 0) + (item.angle ? ' ' + rotate(item.angle) : '') + (item.scaleX || item.scaleY ? ' ' + scale$3(item.scaleX || 1, item.scaleY || 1) : '');
     }
-    function markItemPath(type, shape, isect) {
+    function markItemPath(type, shape, isect, bound) {
       function attr(emit, item) {
         emit('transform', rotateItem(item));
         emit('d', shape(null, item));
       }
-      function bound(bounds, item) {
+      function defaultBound(bounds, item) {
         shape(boundContext(bounds, item.angle), item);
         return boundStroke(bounds, item, true).translate(item.x || 0, item.y || 0);
       }
@@ -11311,7 +11335,7 @@
         tag: 'path',
         nested: false,
         attr: attr,
-        bound: bound,
+        bound: bound || defaultBound,
         draw: drawAll(draw),
         pick: pickPath(draw),
         isect: isect || intersectPath(draw)
@@ -11452,7 +11476,7 @@
       const url = item.clip ? clip$1(renderer, item, item) : null;
       emit('clip-path', url);
     }
-    function bound$5(bounds, group) {
+    function bound$6(bounds, group) {
       if (!group.clip && group.items) {
         const items = group.items,
           m = items.length;
@@ -11582,7 +11606,7 @@
       tag: 'g',
       nested: false,
       attr: attr$5,
-      bound: bound$5,
+      bound: bound$6,
       draw: draw$4,
       pick: pick,
       isect: intersectRect,
@@ -11635,7 +11659,7 @@
       emit('height', h);
       emit('preserveAspectRatio', item.aspect === false ? 'none' : 'xMidYMid');
     }
-    function bound$4(bounds, item) {
+    function bound$5(bounds, item) {
       const img = item.image,
         w = imageWidth(item, img),
         h = imageHeight(item, img),
@@ -11673,7 +11697,8 @@
             }
           }
         }
-        if (img.complete || img.toDataURL) {
+        const isValidImage = img.complete && (img.naturalWidth || img.width);
+        if (isValidImage || img.toDataURL) {
           blend(context, item);
           context.globalAlpha = (opacity = item.opacity) != null ? opacity : 1;
           context.imageSmoothingEnabled = item.smooth !== false;
@@ -11686,7 +11711,7 @@
       tag: 'image',
       nested: false,
       attr: attr$4,
-      bound: bound$4,
+      bound: bound$5,
       draw: draw$3,
       pick: pick$1(),
       isect: truthy,
@@ -11727,7 +11752,7 @@
         pathRender(context, cache, x, y, sx, sy);
       }
     }
-    function bound$3(bounds, item) {
+    function bound$4(bounds, item) {
       return path$1(boundContext(bounds, item.angle), item) ? bounds.set(0, 0, 0, 0) : boundStroke(bounds, item, true);
     }
     var path$2 = {
@@ -11735,7 +11760,7 @@
       tag: 'path',
       nested: false,
       attr: attr$3,
-      bound: bound$3,
+      bound: bound$4,
       draw: drawAll(path$1),
       pick: pickPath(path$1),
       isect: intersectPath(path$1)
@@ -11743,7 +11768,7 @@
     function attr$2(emit, item) {
       emit('d', rectangle(null, item));
     }
-    function bound$2(bounds, item) {
+    function bound$3(bounds, item) {
       var x, y;
       return boundStroke(bounds.set(x = item.x || 0, y = item.y || 0, x + item.width || 0, y + item.height || 0), item);
     }
@@ -11756,7 +11781,7 @@
       tag: 'path',
       nested: false,
       attr: attr$2,
-      bound: bound$2,
+      bound: bound$3,
       draw: drawAll(draw$2),
       pick: pickPath(draw$2),
       isect: intersectRect
@@ -11766,7 +11791,7 @@
       emit('x2', item.x2 != null ? item.x2 - (item.x || 0) : 0);
       emit('y2', item.y2 != null ? item.y2 - (item.y || 0) : 0);
     }
-    function bound$1(bounds, item) {
+    function bound$2(bounds, item) {
       var x1, y1;
       return boundStroke(bounds.set(x1 = item.x || 0, y1 = item.y || 0, item.x2 != null ? item.x2 : x1, item.y2 != null ? item.y2 : y1), item);
     }
@@ -11803,13 +11828,41 @@
       tag: 'line',
       nested: false,
       attr: attr$1,
-      bound: bound$1,
+      bound: bound$2,
       draw: draw$1,
       pick: pick$1(hit$1),
       isect: intersectRule
     };
     var shape = markItemPath('shape', shape$1);
-    var symbol = markItemPath('symbol', symbol$1, intersectPoint);
+    const unitBounds = Object.create(null);
+    function unitBox(shape) {
+      let box = unitBounds[shape];
+      if (box === undefined) {
+        const b = new Bounds$1();
+        symbol$1(boundContext(b, 0), {
+          shape,
+          size: 4
+        }); // sqrt(4) / 2 = 1, a unit box
+        box = unitBounds[shape] = [b.x1, b.y1, b.x2, b.y2];
+      }
+      return box;
+    }
+    function bound$1(bounds, item) {
+      const shape = item.shape || 'circle';
+      if (item.angle && shape !== 'circle') {
+        symbol$1(boundContext(bounds, item.angle), item);
+      } else {
+        const u = unitBox(shape);
+        const r = Math.sqrt(item.size ?? DefaultSymbolSize) / 2;
+        if (r >= 0) {
+          bounds.set(u[0] * r, u[1] * r, u[2] * r, u[3] * r);
+        } else {
+          bounds.clear();
+        }
+      }
+      return boundStroke(bounds, item, true).translate(item.x || 0, item.y || 0);
+    }
+    var symbol = markItemPath('symbol', symbol$1, intersectPoint, bound$1);
 
     // memoize text width measurement
     const widthCache = lruCache();
@@ -15037,7 +15090,7 @@
     function offsetValue$1(v) {
       return v < 0 ? Math.ceil(-v) : 0;
     }
-    function gridLayout(view, groups, opt) {
+    function gridLayout(view, groups, opt, shouldRoundMaxValues = true) {
       var dirty = !opt.nodirty,
         bbox = opt.bounds === Flush ? bboxFlush : bboxFull,
         bounds = tempBounds.set(0, 0, 0, 0),
@@ -15081,8 +15134,10 @@
         dy[i] = 0;
         c = i % ncols;
         r = ~~(i / ncols);
-        xMax = Math.max(xMax, px = Math.ceil(b.x2));
-        yMax = Math.max(yMax, py = Math.ceil(b.y2));
+        px = shouldRoundMaxValues ? Math.ceil(b.x2) : b.x2;
+        py = shouldRoundMaxValues ? Math.ceil(b.y2) : b.y2;
+        xMax = Math.max(xMax, px);
+        yMax = Math.max(yMax, py);
         xExtent[c] = Math.max(xExtent[c], px);
         yExtent[r] = Math.max(yExtent[r], py);
         xOffset[i] = padCol + offsetValue$1(b.x1);
@@ -15232,7 +15287,8 @@
         offset;
 
       // -- initial grid layout
-      const bounds = gridLayout(view, groups, opt);
+      const shouldRoundMaxValues = group.mark.role === 'legend-entry';
+      const bounds = gridLayout(view, groups, opt, shouldRoundMaxValues);
       if (bounds.empty()) bounds.set(0, 0, 0, 0); // empty grid
 
       // -- layout grid headers and footers --
@@ -19607,6 +19663,12 @@
         }
       };
     }
+    function rotatedSize(width, height, angle) {
+      const radians = angle * Math.PI / 180,
+        sin = Math.abs(Math.sin(radians)),
+        cos = Math.abs(Math.cos(radians));
+      return [width * cos + height * sin, width * sin + height * cos];
+    }
     const Aligns = ['right', 'center', 'left'],
       Baselines = ['bottom', 'middle', 'top'];
     function placeMarkLabel($, bitmaps, anchors, offsets) {
@@ -19617,13 +19679,15 @@
         n = offsets.length;
       return function (d) {
         const boundary = d.boundary,
-          textHeight = d.datum.fontSize;
+          angle = d.datum.angle % 360 || 0;
 
         // can not be placed if the mark is not visible in the graph bound
         if (boundary[2] < 0 || boundary[5] < 0 || boundary[0] > width || boundary[3] > height) {
           return false;
         }
-        let textWidth = d.textWidth ?? 0,
+        const rawHeight = d.datum.fontSize;
+        let boxHeight = rawHeight,
+          boxWidth = d.textWidth ?? 0,
           dx,
           dy,
           isInside,
@@ -19639,6 +19703,10 @@
           _x2,
           _y1,
           _y2;
+        if (angle) {
+          const rawWidth = d.textWidth ?? textMetrics.width(d.datum, d.datum.text);
+          [boxWidth, boxHeight] = rotatedSize(rawWidth, rawHeight, angle);
+        }
 
         // for each anchor and offset
         for (let i = 0; i < n; ++i) {
@@ -19648,34 +19716,44 @@
           sizeFactor = dx && dy ? Math.SQRT1_2 : 1;
           insideFactor = offsets[i] < 0 ? -1 : 1;
           x1 = boundary[1 + dx] + offsets[i] * dx * sizeFactor;
-          yc = boundary[4 + dy] + insideFactor * textHeight * dy / 2 + offsets[i] * dy * sizeFactor;
-          y1 = yc - textHeight / 2;
-          y2 = yc + textHeight / 2;
+          yc = boundary[4 + dy] + insideFactor * boxHeight * dy / 2 + offsets[i] * dy * sizeFactor;
+          y1 = yc - boxHeight / 2;
+          y2 = yc + boxHeight / 2;
           _x1 = $(x1);
           _y1 = $(y1);
           _y2 = $(y2);
-          if (!textWidth) {
+          if (!angle && !boxWidth) {
             // to avoid finding width of text label,
             if (!test(_x1, _x1, _y1, _y2, bm0, bm1, x1, x1, y1, y2, boundary, isInside)) {
               // skip this anchor/offset option if we fail to place a label with 1px width
               continue;
             } else {
               // Otherwise, find the label width
-              textWidth = textMetrics.width(d.datum, d.datum.text);
+              boxWidth = textMetrics.width(d.datum, d.datum.text);
             }
           }
-          xc = x1 + insideFactor * textWidth * dx / 2;
-          x1 = xc - textWidth / 2;
-          x2 = xc + textWidth / 2;
+          xc = x1 + insideFactor * boxWidth * dx / 2;
+          x1 = xc - boxWidth / 2;
+          x2 = xc + boxWidth / 2;
           _x1 = $(x1);
           _x2 = $(x2);
           if (test(_x1, _x2, _y1, _y2, bm0, bm1, x1, x2, y1, y2, boundary, isInside)) {
             // place label if the position is placeable
-            d.x = !dx ? xc : dx * insideFactor < 0 ? x2 : x1;
-            d.y = !dy ? yc : dy * insideFactor < 0 ? y2 : y1;
-            d.align = Aligns[dx * insideFactor + 1];
-            d.baseline = Baselines[dy * insideFactor + 1];
+            if (angle) {
+              // Rotating around the label center keeps the tested bounds in place.
+              d.x = xc;
+              d.y = yc;
+              d.align = 'center';
+              d.baseline = 'middle';
+            } else {
+              d.x = !dx ? xc : dx * insideFactor < 0 ? x2 : x1;
+              d.y = !dy ? yc : dy * insideFactor < 0 ? y2 : y1;
+              d.align = Aligns[dx * insideFactor + 1];
+              d.baseline = Baselines[dy * insideFactor + 1];
+            }
             bm0.setRange(_x1, _y1, _x2, _y2);
+            // inside anchors test bm1, so placed labels must be marked there too
+            if (bm1) bm1.setRange(_x1, _y1, _x2, _y2);
             return true;
           }
         }
@@ -19725,26 +19803,37 @@
         boundary = markBoundary(marktype, grouptype, lineAnchor, markIndex),
         infPadding = padding === null || padding === Infinity,
         isNaiveGroupArea = isGroupArea && method === 'naive';
-      let maxTextWidth = -1,
-        maxTextHeight = -1;
 
       // prepare text mark data for placing
       const data = texts.map(d => {
-        const textWidth = infPadding ? textMetrics.width(d, d.text) : undefined;
-        maxTextWidth = Math.max(maxTextWidth, textWidth);
-        maxTextHeight = Math.max(maxTextHeight, d.fontSize);
+        // boundary is [x1, xc, x2, y1, yc, y2]: the base mark's bounds and center,
+        // or the data point for line/area marks
+        const b = boundary(d),
+          [, xc,,, yc] = b;
         return {
           datum: d,
           opacity: 0,
-          x: undefined,
-          y: undefined,
-          align: undefined,
-          baseline: undefined,
-          boundary: boundary(d),
-          textWidth
+          // fallback anchor for labels that cannot be placed; overwritten on
+          // success so hidden items do not add layout bounds at the group origin
+          x: xc,
+          y: yc,
+          align: 'center',
+          baseline: 'middle',
+          boundary: b
         };
       });
-      padding = padding === null || padding === Infinity ? Math.max(maxTextWidth, maxTextHeight) + Math.max(...offset) : padding;
+      if (infPadding) {
+        let maxExtent = 0;
+        for (const d of data) {
+          const rawWidth = textMetrics.width(d.datum, d.datum.text),
+            rawHeight = d.datum.fontSize,
+            angle = isGroupArea ? 0 : d.datum.angle % 360 || 0;
+          d.textWidth = rawWidth;
+          const [boxWidth, boxHeight] = angle ? rotatedSize(rawWidth, rawHeight, angle) : [rawWidth, rawHeight];
+          maxExtent = Math.max(maxExtent, boxWidth, boxHeight);
+        }
+        padding = maxExtent + Math.max(...offset);
+      }
       const $ = scaler(size[0], size[1], padding);
       let bitmaps;
       if (!isNaiveGroupArea) {
@@ -20037,8 +20126,9 @@
             });
           });
           if (this.value) out.rem = this.value;
-          this.value = out.add = out.source = values;
+          this.value = out.add = values;
         }
+        out.source = this.value;
         return out;
       }
     });
@@ -20166,8 +20256,9 @@
             }
           });
           if (this.value) out.rem = this.value;
-          this.value = out.add = out.source = values;
+          this.value = out.add = values;
         }
+        out.source = this.value;
         return out;
       }
     });
@@ -20899,6 +20990,7 @@
         }
       };
     }
+    const bisectLeft$1 = d3Array.bisector(ascending$1).left;
 
     /**
      * Maintains a list of values, sorted by key.
@@ -20971,7 +21063,7 @@
           array = value;
           n = size;
         }
-        return [d3Array.bisectLeft(array, range[0], 0, n), d3Array.bisectLeft(array, range[1], 0, n)];
+        return [bisectLeft$1(array, range[0], 0, n), bisectLeft$1(array, range[1], 0, n)];
       }
       return {
         insert: insert,
@@ -20983,11 +21075,7 @@
       };
     }
     function sort$1(values, index) {
-      values.sort.call(index, (a, b) => {
-        const x = values[a],
-          y = values[b];
-        return x < y ? -1 : x > y ? 1 : 0;
-      });
+      values.sort.call(index, (a, b) => ascending$1(values[a], values[b]));
       return d3Array.permute(values, index);
     }
     function merge$1(base, value0, index0, n0, value1, index1, n1, value, index) {
@@ -20995,7 +21083,7 @@
         i1 = 0,
         i;
       for (i = 0; i0 < n0 && i1 < n1; ++i) {
-        if (value0[i0] < value1[i1]) {
+        if (ascending$1(value0[i0], value1[i1]) < 0) {
           value[i] = value0[i0];
           index[i] = index0[i0++];
         } else {
@@ -21463,7 +21551,7 @@
         resolvefilter: ResolveFilter
     });
 
-    var version$1 = "6.4.0";
+    var version$1 = "6.4.3";
 
     const RawCode = 'RawCode';
     const Literal = 'Literal';
@@ -23701,6 +23789,15 @@
       return _ => equalObject(props, _);
     }
 
+    // remove() calls a function argument with each tuple, and a function inserted
+    // as data can be passed to a later remove(). Functions nested inside data
+    // are not called, so checking the argument values is enough.
+    function checkData(value, arg) {
+      if (isFunction(value) || isArray(value) && value.some(isFunction)) {
+        error('modify ' + arg + ' argument must be data, not a function');
+      }
+    }
+
     /**
      * Modify data in a dataset.
      * @param {string} name - Dataset name
@@ -23715,6 +23812,9 @@
         data = this.context.data[name],
         input = data.input,
         stamp = df.stamp();
+      checkData(insert, 'insert');
+      checkData(remove, 'remove');
+      checkData(toggle, 'toggle');
       let changes = data.changes,
         predicate,
         key;
@@ -23750,7 +23850,11 @@
           throw Error('modify parameter must be a data tuple, not a function');
         }
         for (key in values) {
-          changes.modify(modify, key, values[key]);
+          const value = values[key];
+          if (isFunction(value)) {
+            throw Error('modify values must be data values, not functions');
+          }
+          changes.modify(modify, key, value);
         }
       }
       return 1;
@@ -25018,15 +25122,15 @@
         listeners = view._containerListeners;
       if (typeof ResizeObserver === 'undefined' || !el || !listeners.length) return;
 
-      // the size the listeners last saw, so that the observe-time notification
-      // and fractional changes that leave the client size intact dispatch nothing
+      // Track the last observed client size so unchanged notifications dispatch nothing.
       let width = el.clientWidth,
         height = el.clientHeight;
       view._resizeObserver = new ResizeObserver(() => {
-        if (!el.clientWidth && !el.clientHeight) return;
         if (el.clientWidth === width && el.clientHeight === height) return;
         width = el.clientWidth;
         height = el.clientHeight;
+        // Remember the hidden size so revealing at the previous size emits a resize.
+        if (!width && !height) return;
         listeners.forEach(handler => handler({
           type: 'resize',
           target: el

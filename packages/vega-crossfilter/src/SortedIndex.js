@@ -1,5 +1,8 @@
 import {array32} from './arrays.js';
-import {bisectLeft, permute} from 'd3-array';
+import {bisector, permute} from 'd3-array';
+import {ascending} from 'vega-util';
+
+const bisectLeft = bisector(ascending).left;
 
 /**
  * Maintains a list of values, sorted by key.
@@ -93,11 +96,7 @@ export default function SortedIndex() {
 }
 
 function sort(values, index) {
-  values.sort.call(index, (a, b) => {
-    const x = values[a],
-          y = values[b];
-    return x < y ? -1 : x > y ? 1 : 0;
-  });
+  values.sort.call(index, (a, b) => ascending(values[a], values[b]));
   return permute(values, index);
 }
 
@@ -105,7 +104,7 @@ function merge(base, value0, index0, n0, value1, index1, n1, value, index) {
   let i0 = 0, i1 = 0, i;
 
   for (i=0; i0 < n0 && i1 < n1; ++i) {
-    if (value0[i0] < value1[i1]) {
+    if (ascending(value0[i0], value1[i1]) < 0) {
       value[i] = value0[i0];
       index[i] = index0[i0++];
     } else {

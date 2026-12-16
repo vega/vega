@@ -1,16 +1,17 @@
 import {Sqrt2, Sqrt2Pi} from './constants.js';
-import {random} from './random.js';
+import {random, randomVersion} from './random.js';
 
-let nextSample = NaN;
+// The second Box-Muller sample is valid only until the next setRandom call.
+let nextSample, sampleVersion = -1;
 
 export function sampleNormal(mean, stdev) {
   mean = mean || 0;
   stdev = stdev == null ? 1 : stdev;
 
   let x = 0, y = 0, rds, c;
-  if (nextSample === nextSample) {
+  if (sampleVersion === randomVersion) {
     x = nextSample;
-    nextSample = NaN;
+    sampleVersion = -1;
   } else {
     do {
       x = random() * 2 - 1;
@@ -20,6 +21,7 @@ export function sampleNormal(mean, stdev) {
     c = Math.sqrt(-2 * Math.log(rds) / rds); // Box-Muller transform
     x *= c;
     nextSample = y * c;
+    sampleVersion = randomVersion;
   }
   return mean + x * stdev;
 }
