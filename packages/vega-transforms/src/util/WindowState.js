@@ -12,7 +12,7 @@ export default function WindowState(_) {
         outputs = this.outputs = [],
         windows = this.windows = [],
         inputs = {},
-        map = {},
+        map = new Map(),
         counts = [],
         measures = [];
 
@@ -26,7 +26,7 @@ export default function WindowState(_) {
   ops.forEach((op, i) => {
     const field = fields[i],
           param = params[i],
-          aggregate_param = aggregate_params[i] || null,
+          aggregate_param = aggregate_params[i] ?? param,
           mname = accessorName(field),
           name = measureName(op, mname, as[i]);
 
@@ -49,9 +49,13 @@ export default function WindowState(_) {
       }
 
       countOnly = false;
-      let m = map[mname];
+      let fieldMeasures = map.get(mname);
+      if (!fieldMeasures) {
+        map.set(mname, fieldMeasures = new Map());
+      }
+      let m = fieldMeasures.get(aggregate_param);
       if (!m) {
-        m = (map[mname] = []);
+        fieldMeasures.set(aggregate_param, m = []);
         m.field = field;
         measures.push(m);
       }
@@ -81,8 +85,9 @@ prototype.update = function(w, t) {
   let j;
 
   if (cell) {
-    for (j = w.p0; j < w.i0; ++j) cell.rem(data[j]);
-    for (j = w.p1; j < w.i1; ++j) cell.add(data[j]);
+    // Frames need not overlap, particularly when the first frame starts later.
+    for (j = w.p0; j < Math.min(w.i0, w.p1); ++j) cell.rem(data[j]);
+    for (j = Math.max(w.i0, w.p1); j < w.i1; ++j) cell.add(data[j]);
     cell.set(t);
   }
   for (j = 0; j < m; ++j) wind[j].update(w, t);
