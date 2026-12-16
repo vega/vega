@@ -436,6 +436,17 @@ tape('SVGStringRenderer should render symbol mark', t => {
   t.end();
 });
 
+tape('SVGStringRenderer preserves repeated spaces in multiline text', t => {
+  const scene = sceneFromJSON({
+    marktype: 'text',
+    items: [{text: ['first', 'some  label']}]
+  });
+  const svg = render(scene, 200, 50);
+  t.ok(svg.includes('xml:space="preserve"'));
+  t.ok(svg.includes('>some  label</tspan>'));
+  t.end();
+});
+
 tape('SVGStringRenderer should render text mark', t => {
   const svg = render(marks.text, 500, 500);
   generate('svg/marks-text.svg', svg);

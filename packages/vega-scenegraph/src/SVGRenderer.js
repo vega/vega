@@ -699,8 +699,8 @@ function setAttributeNS(el, name, value, ns) {
     // if value is provided, update DOM attribute
     el.setAttributeNS(ns, name, value);
   } else {
-    // else remove DOM attribute
-    el.removeAttributeNS(ns, name);
+    // removeAttributeNS expects the local name, without the namespace prefix.
+    el.removeAttributeNS(ns, name.slice(name.indexOf(':') + 1));
   }
 }
 
