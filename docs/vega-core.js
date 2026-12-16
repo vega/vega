@@ -1575,7 +1575,10 @@
     async function load$1(uri, options) {
       const opt = await this.sanitize(uri, options),
         url = opt.href;
-      return opt.localFile ? this.file(url) : this.http(url, options?.http);
+      return opt.localFile ? this.file(url) : this.http(url, {
+        ...options?.http,
+        response: options?.response
+      });
     }
 
     /**
@@ -5895,9 +5898,13 @@
           start += d;
           stop += d;
         }
+
+        // start + n * step can round a few ulps below the extent maximum,
+        // so values within that error still go into the last bin
+        const eps = Epsilon$1 * Math.max(Math.abs(start), Math.abs(stop));
         const f = function (t) {
           let v = toNumber(field(t));
-          return v == null ? null : v < start ? -Infinity : v > stop ? +Infinity : (v = Math.max(start, Math.min(v, stop - step)), start + step * Math.floor(Epsilon$1 + (v - start) / step));
+          return v == null ? null : v < start ? -Infinity : v > stop + eps ? +Infinity : (v = Math.max(start, Math.min(v, stop - step)), start + step * Math.floor(Epsilon$1 + (v - start) / step));
         };
         f.start = start;
         f.stop = stop;
@@ -15083,7 +15090,7 @@
     function offsetValue$1(v) {
       return v < 0 ? Math.ceil(-v) : 0;
     }
-    function gridLayout(view, groups, opt) {
+    function gridLayout(view, groups, opt, shouldRoundMaxValues = true) {
       var dirty = !opt.nodirty,
         bbox = opt.bounds === Flush ? bboxFlush : bboxFull,
         bounds = tempBounds.set(0, 0, 0, 0),
@@ -15127,8 +15134,10 @@
         dy[i] = 0;
         c = i % ncols;
         r = ~~(i / ncols);
-        xMax = Math.max(xMax, px = Math.ceil(b.x2));
-        yMax = Math.max(yMax, py = Math.ceil(b.y2));
+        px = shouldRoundMaxValues ? Math.ceil(b.x2) : b.x2;
+        py = shouldRoundMaxValues ? Math.ceil(b.y2) : b.y2;
+        xMax = Math.max(xMax, px);
+        yMax = Math.max(yMax, py);
         xExtent[c] = Math.max(xExtent[c], px);
         yExtent[r] = Math.max(yExtent[r], py);
         xOffset[i] = padCol + offsetValue$1(b.x1);
@@ -15278,7 +15287,8 @@
         offset;
 
       // -- initial grid layout
-      const bounds = gridLayout(view, groups, opt);
+      const shouldRoundMaxValues = group.mark.role === 'legend-entry';
+      const bounds = gridLayout(view, groups, opt, shouldRoundMaxValues);
       if (bounds.empty()) bounds.set(0, 0, 0, 0); // empty grid
 
       // -- layout grid headers and footers --
@@ -19653,6 +19663,12 @@
         }
       };
     }
+    function rotatedSize(width, height, angle) {
+      const radians = angle * Math.PI / 180,
+        sin = Math.abs(Math.sin(radians)),
+        cos = Math.abs(Math.cos(radians));
+      return [width * cos + height * sin, width * sin + height * cos];
+    }
     const Aligns = ['right', 'center', 'left'],
       Baselines = ['bottom', 'middle', 'top'];
     function placeMarkLabel($, bitmaps, anchors, offsets) {
@@ -19663,13 +19679,15 @@
         n = offsets.length;
       return function (d) {
         const boundary = d.boundary,
-          textHeight = d.datum.fontSize;
+          angle = d.datum.angle % 360 || 0;
 
         // can not be placed if the mark is not visible in the graph bound
         if (boundary[2] < 0 || boundary[5] < 0 || boundary[0] > width || boundary[3] > height) {
           return false;
         }
-        let textWidth = d.textWidth ?? 0,
+        const rawHeight = d.datum.fontSize;
+        let boxHeight = rawHeight,
+          boxWidth = d.textWidth ?? 0,
           dx,
           dy,
           isInside,
@@ -19685,6 +19703,10 @@
           _x2,
           _y1,
           _y2;
+        if (angle) {
+          const rawWidth = d.textWidth ?? textMetrics.width(d.datum, d.datum.text);
+          [boxWidth, boxHeight] = rotatedSize(rawWidth, rawHeight, angle);
+        }
 
         // for each anchor and offset
         for (let i = 0; i < n; ++i) {
@@ -19694,33 +19716,41 @@
           sizeFactor = dx && dy ? Math.SQRT1_2 : 1;
           insideFactor = offsets[i] < 0 ? -1 : 1;
           x1 = boundary[1 + dx] + offsets[i] * dx * sizeFactor;
-          yc = boundary[4 + dy] + insideFactor * textHeight * dy / 2 + offsets[i] * dy * sizeFactor;
-          y1 = yc - textHeight / 2;
-          y2 = yc + textHeight / 2;
+          yc = boundary[4 + dy] + insideFactor * boxHeight * dy / 2 + offsets[i] * dy * sizeFactor;
+          y1 = yc - boxHeight / 2;
+          y2 = yc + boxHeight / 2;
           _x1 = $(x1);
           _y1 = $(y1);
           _y2 = $(y2);
-          if (!textWidth) {
+          if (!angle && !boxWidth) {
             // to avoid finding width of text label,
             if (!test(_x1, _x1, _y1, _y2, bm0, bm1, x1, x1, y1, y2, boundary, isInside)) {
               // skip this anchor/offset option if we fail to place a label with 1px width
               continue;
             } else {
               // Otherwise, find the label width
-              textWidth = textMetrics.width(d.datum, d.datum.text);
+              boxWidth = textMetrics.width(d.datum, d.datum.text);
             }
           }
-          xc = x1 + insideFactor * textWidth * dx / 2;
-          x1 = xc - textWidth / 2;
-          x2 = xc + textWidth / 2;
+          xc = x1 + insideFactor * boxWidth * dx / 2;
+          x1 = xc - boxWidth / 2;
+          x2 = xc + boxWidth / 2;
           _x1 = $(x1);
           _x2 = $(x2);
           if (test(_x1, _x2, _y1, _y2, bm0, bm1, x1, x2, y1, y2, boundary, isInside)) {
             // place label if the position is placeable
-            d.x = !dx ? xc : dx * insideFactor < 0 ? x2 : x1;
-            d.y = !dy ? yc : dy * insideFactor < 0 ? y2 : y1;
-            d.align = Aligns[dx * insideFactor + 1];
-            d.baseline = Baselines[dy * insideFactor + 1];
+            if (angle) {
+              // Rotating around the label center keeps the tested bounds in place.
+              d.x = xc;
+              d.y = yc;
+              d.align = 'center';
+              d.baseline = 'middle';
+            } else {
+              d.x = !dx ? xc : dx * insideFactor < 0 ? x2 : x1;
+              d.y = !dy ? yc : dy * insideFactor < 0 ? y2 : y1;
+              d.align = Aligns[dx * insideFactor + 1];
+              d.baseline = Baselines[dy * insideFactor + 1];
+            }
             bm0.setRange(_x1, _y1, _x2, _y2);
             // inside anchors test bm1, so placed labels must be marked there too
             if (bm1) bm1.setRange(_x1, _y1, _x2, _y2);
@@ -19773,15 +19803,9 @@
         boundary = markBoundary(marktype, grouptype, lineAnchor, markIndex),
         infPadding = padding === null || padding === Infinity,
         isNaiveGroupArea = isGroupArea && method === 'naive';
-      let maxTextWidth = -1,
-        maxTextHeight = -1;
 
       // prepare text mark data for placing
       const data = texts.map(d => {
-        const textWidth = infPadding ? textMetrics.width(d, d.text) : undefined;
-        maxTextWidth = Math.max(maxTextWidth, textWidth);
-        maxTextHeight = Math.max(maxTextHeight, d.fontSize);
-
         // boundary is [x1, xc, x2, y1, yc, y2]: the base mark's bounds and center,
         // or the data point for line/area marks
         const b = boundary(d),
@@ -19795,11 +19819,21 @@
           y: yc,
           align: 'center',
           baseline: 'middle',
-          boundary: b,
-          textWidth
+          boundary: b
         };
       });
-      padding = padding === null || padding === Infinity ? Math.max(maxTextWidth, maxTextHeight) + Math.max(...offset) : padding;
+      if (infPadding) {
+        let maxExtent = 0;
+        for (const d of data) {
+          const rawWidth = textMetrics.width(d.datum, d.datum.text),
+            rawHeight = d.datum.fontSize,
+            angle = isGroupArea ? 0 : d.datum.angle % 360 || 0;
+          d.textWidth = rawWidth;
+          const [boxWidth, boxHeight] = angle ? rotatedSize(rawWidth, rawHeight, angle) : [rawWidth, rawHeight];
+          maxExtent = Math.max(maxExtent, boxWidth, boxHeight);
+        }
+        padding = maxExtent + Math.max(...offset);
+      }
       const $ = scaler(size[0], size[1], padding);
       let bitmaps;
       if (!isNaiveGroupArea) {
@@ -21517,7 +21551,7 @@
         resolvefilter: ResolveFilter
     });
 
-    var version$1 = "6.4.2";
+    var version$1 = "6.4.3";
 
     const RawCode = 'RawCode';
     const Literal = 'Literal';
