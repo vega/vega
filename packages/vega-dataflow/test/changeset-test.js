@@ -217,3 +217,32 @@ tape('ChangeSet handles reflow', t => {
 
   t.end();
 });
+
+tape('ChangeSet wraps inserted primitive values, including null', t => {
+  const values = [5, 'a', null, undefined];
+
+  const pulse = vega.changeset()
+    .insert(values)
+    .pulse(new vega.Pulse(), []);
+  t.deepEqual(pulse.add.map(d => d.data), values);
+  t.ok(pulse.add.every(vega.tupleid));
+  t.deepEqual(pulse.rem, []);
+  t.deepEqual(pulse.mod, []);
+
+  t.end();
+});
+
+tape('ChangeSet adds new values when removing non-tuple values', t => {
+  const object = {key: 'w'};
+
+  const pulse = vega.changeset()
+    .remove([{key: 'z'}, 5])
+    .insert([object, 7])
+    .pulse(new vega.Pulse(), []);
+  t.deepEqual(pulse.add, [object, {data: 7}]);
+  t.ok(pulse.add.every(vega.tupleid));
+  t.deepEqual(pulse.rem, []);
+  t.deepEqual(pulse.mod, []);
+
+  t.end();
+});
