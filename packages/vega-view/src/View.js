@@ -92,9 +92,9 @@ export default function View(spec, options) {
     view.changeset().insert(root.items)
   );
 
-  // initialize view size
-  view._width = view.width();
-  view._height = view.height();
+  // Size signals may be unset until the first dataflow run.
+  view._width = view.width() ?? 0;
+  view._height = view.height() ?? 0;
   view._viewWidth = viewWidth(view, view._width);
   view._viewHeight = viewHeight(view, view._height);
   view._origin = [0, 0];
