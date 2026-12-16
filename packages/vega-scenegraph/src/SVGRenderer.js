@@ -23,6 +23,7 @@ export default class SVGRenderer extends Renderer {
     this._svg = null;
     this._root = null;
     this._defs = null;
+    this._transformDependentMarks = null;
   }
 
   /**
@@ -320,12 +321,19 @@ export default class SVGRenderer extends Renderer {
     // provides access to emit method
     element = el;
     values = el.__values__;
+    const transform = this._transformDependentMarks && mdef.tag === 'g' && values.transform;
 
     // apply aria-specific properties
     ariaItemAttributes(emit, item);
 
-    // apply svg attributes
-    mdef.attr(emit, item, this);
+    // A leaf mark can return true if its SVG attributes depend on ancestor
+    // transforms. Track both the item and its mark to skip unrelated items.
+    if (mdef.attr(emit, item, this) === true) {
+      el.__transformDependent__ = true;
+      (this._transformDependentMarks ||= new WeakSet()).add(item.mark);
+    } else if (el.__transformDependent__) {
+      el.__transformDependent__ = false;
+    }
 
     // some marks need special treatment
     const extra = mark_extras[mdef.type];
@@ -334,6 +342,11 @@ export default class SVGRenderer extends Renderer {
     // apply svg style attributes
     // note: element state may have been modified by 'extra' method
     if (element) this.style(element, item);
+
+    // Refresh dependent attributes even if the descendants are not dirty.
+    if (transform && transform !== el.__values__.transform) {
+      updateTransformDependentAttrs(this, item);
+    }
   }
 
   /**
@@ -505,6 +518,24 @@ function recurse(renderer, el, group, markTypes) {
 
   // remove any extraneous DOM elements
   domClear(el, 1 + idx);
+}
+
+function updateTransformDependentAttrs(renderer, group) {
+  for (const scene of group.items || []) {
+    const mdef = marks[scene.marktype];
+    if (mdef.tag === 'g') {
+      for (const item of scene.items || []) {
+        updateTransformDependentAttrs(renderer, item);
+      }
+    } else if (renderer._transformDependentMarks.has(scene)) {
+      for (const item of scene.items || []) {
+        const el = item._svg;
+        if (el?.__transformDependent__ && el.ownerSVGElement === renderer._svg) {
+          renderer._update(mdef, el, item);
+        }
+      }
+    }
+  }
 }
 
 // Bind a scenegraph item to an SVG DOM element.

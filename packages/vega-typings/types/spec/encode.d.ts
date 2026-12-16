@@ -361,6 +361,7 @@ export interface RectEncodeEntry extends EncodeEntry {
   cornerRadiusTopRight?: ProductionRule<NumericValueRef>;
   cornerRadiusBottomRight?: ProductionRule<NumericValueRef>;
   cornerRadiusBottomLeft?: ProductionRule<NumericValueRef>;
+  pixelAlign?: ProductionRule<ScaledValueRef<boolean | 'x' | 'y'>>;
 }
 
 export type RuleEncodeEntry = EncodeEntry;
