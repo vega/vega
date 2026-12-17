@@ -39,6 +39,14 @@ jobs:
       - name: Run tests
         run: npm run test:no-lint
 
+      - name: Build packages
+        run: npx lerna run build
+
+      # Check that every package with a build script packs its build/ output
+      # (see scripts/publish.js).
+      - name: Check package contents
+        run: node scripts/publish.js --check-pack
+
       - name: Run typecheck
         run: npm run typecheck
 
