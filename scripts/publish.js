@@ -15,8 +15,7 @@
 // and works with every kind of npm 2FA.
 //
 // Before publishing anything, this script compares each package's tarball with
-// the previous good release and stops if any file would go missing. That is the
-// check that would have caught vega@6.4.1, which shipped without build/.
+// the previous good release and stops if any file would go missing.
 
 import {execFileSync, spawnSync} from 'node:child_process';
 import {existsSync, readFileSync} from 'node:fs';
