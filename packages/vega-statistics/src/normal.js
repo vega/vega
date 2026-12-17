@@ -75,10 +75,29 @@ export function cumulativeNormal(value, mean, stdev) {
   return z > 0 ? 1 - cd : cd;
 }
 
-// Approximation of Probit function using inverse error function.
 export function quantileNormal(p, mean, stdev) {
   if (p < 0 || p > 1) return NaN;
-  return (mean || 0) + (stdev == null ? 1 : stdev) * Sqrt2 * erfinv(2 * p - 1);
+  mean = mean || 0;
+  stdev = stdev == null ? 1 : stdev;
+
+  // For small p, 2 * p - 1 loses precision and eventually rounds to -1.
+  if (p > 0 && p < Math.sqrt(Number.EPSILON)) return mean + stdev * lowerTail(p);
+  return mean + stdev * Sqrt2 * erfinv(2 * p - 1);
+}
+
+// Solve log(Phi(-z)) = log(p) by Newton iteration, avoiding underflow
+// even for subnormal p. Start with the leading normal tail approximation.
+function lowerTail(p) {
+  const t = -Math.log(p) - Math.log(Sqrt2Pi);
+  let z = Math.sqrt(2 * t - Math.log(2 * t));
+  for (let i = 0; i < 3; ++i) {
+    // Laplace's continued fraction for the inverse Mills ratio phi(z)/Phi(-z).
+    // See https://dlmf.nist.gov/7.9.E1 with argument z / sqrt(2).
+    let h = z;
+    for (let j = 16; j > 0; --j) h = z + j / h;
+    z += (t - z * z / 2 - Math.log(h)) / h;
+  }
+  return -z;
 }
 
 // Approximate inverse error function. Implementation from "Approximating
