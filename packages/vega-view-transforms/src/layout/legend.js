@@ -91,7 +91,7 @@ export function legendLayout(view, legend) {
       datum = item.datum,
       orient = item.orient,
       bounds = item.bounds,
-      x = item.x, y = item.y, w, h;
+      x = item.x || 0, y = item.y || 0, w, h;
 
   // cache current bounds for later comparison
   item._bounds
