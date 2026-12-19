@@ -50,29 +50,40 @@ function aggregateParams(_, pulse) {
         value  = _.value,
         op     = (_.op === 'count' ? '__count__' : _.op) || 'sum',
         fields = accessorFields(key).concat(accessorFields(value)),
-        keys   = pivotKeys(key, _.limit || 0, pulse);
+        names  = pivotKeys(key, _.limit || 0, pulse).map(k => k + '');
 
   // if data stream content changes, pivot fields may change
   // flag parameter modification to ensure re-initialization
   if (pulse.changed()) _.set('__pivot__', null, null, true);
 
+  // All measures for a tuple use the same output column. Convert its key
+  // to a field name once, even for keys such as separately parsed dates.
+  let last, name;
+  function column(t) {
+    if (t !== last) {
+      last = t;
+      name = key(t) + '';
+    }
+    return name;
+  }
+
   return {
     key:      _.key,
     groupby:  _.groupby,
-    ops:      keys.map(() => op),
-    fields:   keys.map(k => get(k, key, value, fields)),
-    as:       keys.map(k => k + ''),
+    ops:      names.map(() => op),
+    fields:   names.map(k => get(k, column, value, fields)),
+    as:       names,
     modified: _.modified.bind(_)
   };
 }
 
 // Generate aggregate field accessor.
 // Output NaN for non-existent values; aggregator will ignore!
-function get(k, key, value, fields) {
+function get(name, column, value, fields) {
   return accessor(
-    d => key(d) === k ? value(d) : NaN,
+    d => column(d) === name ? value(d) : NaN,
     fields,
-    k + ''
+    name
   );
 }
 
