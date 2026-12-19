@@ -134,6 +134,7 @@ function getSubflow(_, ctx) {
       p.set(parent);
       if (p !== op && hasOwnProperty(subctx.signals, 'parent')) {
         // Upstream transforms can mutate the parent datum in place.
+        op.parentSignal = p;
         p.modified(true);
         dataflow.connect(p, p.parameters({pulse: op}));
       }

@@ -71,3 +71,42 @@ tape('Nested signals update when facet membership changes', async t => {
     t.end();
   }
 });
+
+tape('Pre-faceted groups retain shared marks when aggregates are rebuilt', async t => {
+  const spec = {
+    signals: [{name: 'min', value: 1}],
+    data: [{
+      name: 'groups',
+      values: [{x: 1}, {x: 2}, {x: 3}],
+      transform: [
+        {type: 'filter', expr: 'datum.x >= min'},
+        {type: 'window', ops: ['rank'], sort: {field: 'x'}},
+        {type: 'aggregate', fields: ['rank', null], ops: ['values', 'count'],
+          as: ['rows', 'size']}
+      ]
+    }],
+    marks: [{
+      type: 'group',
+      from: {facet: {name: 'members', data: 'groups', field: 'rows'}},
+      signals: [{name: 'size', update: 'parent.size'}],
+      marks: [{
+        type: 'text',
+        from: {data: 'members'},
+        encode: {update: {text: {signal: 'datum.x + ":" + size'}}}
+      }]
+    }]
+  };
+  const view = new vega.View(vega.parse(spec), {renderer: 'none'});
+  try {
+    t.deepEqual(await labels(view), ['1:3', '2:3', '3:3']);
+    view.signal('min', 2);
+    t.deepEqual(await labels(view), ['2:2', '3:2']);
+    view.signal('min', 3);
+    t.deepEqual(await labels(view), ['3:1']);
+    view.signal('min', 1);
+    t.deepEqual(await labels(view), ['1:3', '2:3', '3:3']);
+  } finally {
+    view.finalize();
+    t.end();
+  }
+});
