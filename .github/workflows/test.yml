@@ -21,6 +21,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Ensure apt-get is updated
         run: sudo apt-get update
