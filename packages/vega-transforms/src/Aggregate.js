@@ -132,7 +132,7 @@ inherits(Aggregate, Transform, {
     // initialize input and output fields
     const inputs = (this._inputs = []),
           outputs = (this._outputs = []),
-          inputMap = {};
+          inputMap = Object.create(null);
 
     function inputVisit(get) {
       const fields = array(accessorFields(get)),
@@ -166,7 +166,7 @@ inherits(Aggregate, Transform, {
           aggregate_params = _.aggregate_params || [null],
           as = _.as || [],
           n = fields.length,
-          map = {};
+          map = Object.create(null);
     let field, op, aggregate_param, m, mname, outname, i;
 
     if (n !== ops.length) {

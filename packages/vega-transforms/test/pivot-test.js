@@ -211,3 +211,38 @@ tape('Pivot handles count aggregate', t => {
 
   t.end();
 });
+
+tape('Pivot handles values that match Object.prototype property names', t => {
+  const data = [
+    {a:'A', b:'constructor', c:1},
+    {a:'A', b:'toString', c:2},
+    {a:'A', b:'u', c:3},
+    {a:'B', b:'constructor', c:4}
+  ];
+
+  var a = field('a'),
+      b = field('b'),
+      c = field('c'),
+      df = new Dataflow(),
+      c0 = df.add(Collect),
+      pd = df.add(Pivot, {groupby: [a], field: b, value: c, pulse: c0}),
+      out = df.add(Collect, {pulse: pd}),
+      d;
+
+  // -- process adds
+  df.pulse(c0, changeset().insert(data)).run();
+  d = out.value;
+  t.equal(d.length, 2);
+  t.deepEqual(Object.keys(d[0]), ['a', 'constructor', 'toString', 'u']);
+  t.equal(d[0].constructor, 1);
+  t.equal(d[0].toString, 2);
+  t.equal(d[0].u, 3);
+  t.equal(d[1].constructor, 4);
+
+  // -- process mods
+  df.pulse(c0, changeset().modify(data[0], 'c', 9)).run();
+  d = out.value;
+  t.equal(d[0].constructor, 9);
+
+  t.end();
+});
