@@ -436,3 +436,31 @@ tape('Aggregate handles streaming sample variance, stdev and stderr', t => {
 
   t.end();
 });
+
+tape('Aggregate handles a field that matches an Object.prototype property name', t => {
+  const data = [
+    {constructor: 1},
+    {constructor: 2}
+  ];
+
+  var f = field('constructor'),
+      df = new Dataflow(),
+      col = df.add(Collect),
+      agg = df.add(Aggregate, {
+        fields: [f],
+        ops: ['sum'],
+        as: ['sum'],
+        pulse: col
+      }),
+      out = df.add(Collect, {pulse: agg});
+
+  // -- process adds
+  df.pulse(col, changeset().insert(data)).run();
+  t.equal(out.value[0].sum, 3);
+
+  // -- process mods
+  df.pulse(col, changeset().modify(data[0], 'constructor', 9)).run();
+  t.equal(out.value[0].sum, 11);
+
+  t.end();
+});

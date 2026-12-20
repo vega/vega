@@ -78,7 +78,7 @@ function get(k, key, value, fields) {
 
 // Collect (and optionally limit) all unique pivot values.
 function pivotKeys(key, limit, pulse) {
-  const map = {},
+  const map = Object.create(null),
         list = [];
 
   pulse.visit(pulse.SOURCE, t => {
