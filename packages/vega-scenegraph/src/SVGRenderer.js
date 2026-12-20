@@ -238,6 +238,11 @@ export default class SVGRenderer extends Renderer {
       } else {
         // IN-PLACE UPDATE
         this._update(mdef, item._svg, item);
+        // Axis and legend containers also derive their ARIA label from this item.
+        if ((mark.role === 'axis' || mark.role === 'legend')
+            && item === mark.items[0] && mark._svg) {
+          updateAriaMarkAttributes(mark._svg, mark);
+        }
       }
       item._update = id;
     }
@@ -274,8 +279,7 @@ export default class SVGRenderer extends Renderer {
     parent.setAttribute('class', cssClass(scene));
 
     // apply aria attributes to parent container element
-    const aria = ariaMarkAttributes(scene);
-    for (const key in aria) setAttribute(parent, key, aria[key]);
+    setAttributes(parent, ariaMarkAttributes(scene));
 
     if (!isGroup) {
       setAttribute(parent, 'pointer-events', events);
@@ -675,6 +679,16 @@ function setStyle(el, name, value) {
       el.style.setProperty(name, value + '');
     }
     values[name] = value;
+  }
+}
+
+function updateAriaMarkAttributes(el, mark) {
+  const attrs = ariaMarkAttributes(mark);
+  for (const key in attrs) {
+    const value = attrs[key];
+    if (el.getAttribute(key) !== (value == null ? null : String(value))) {
+      setAttribute(el, key, value);
+    }
   }
 }
 
