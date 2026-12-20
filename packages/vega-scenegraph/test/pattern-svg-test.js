@@ -26,6 +26,20 @@ function patternOf(svg, selector) {
   return id && svg.querySelector(`[id="${id[1]}"]`);
 }
 
+// the number of changes that an action makes to the definitions of a document
+function changesToDefs(svg, action) {
+  const observer = new doc.defaultView.MutationObserver(() => {});
+  observer.observe(svg.querySelector('defs'), {
+    attributes: true,
+    childList: true,
+    subtree: true
+  });
+  action();
+  const changes = observer.takeRecords().length;
+  observer.disconnect();
+  return changes;
+}
+
 tape('svg renderers emit a pattern definition and reference it', t => {
   const svg = render([{
     marktype: 'rect',
@@ -305,6 +319,98 @@ tape('SVGRenderer updates a pattern for an item that moves', t => {
   r.dirty(item);
   r.render(root);
   t.deepEqual(geometry(patternOf(r.canvas(), '.mark-rect path')), [4, 0, 10, 10]);
+  t.equal(patterns(r.canvas()).length, 1, 'the definition it moved from is removed');
+  t.end();
+});
+
+tape('SVGRenderer drops pattern definitions as items are updated in place', t => {
+  const root = scene([
+    {marktype: 'rect', items: [
+      {x: 0, y: 0, width: 30, height: 30, fill: circles()},
+      {x: 40, y: 0, width: 30, height: 30, fill: circles()},
+      {x: 80, y: 0, width: 30, height: 30, fill: circles({foreground: 'red'})}
+    ]},
+    {marktype: 'group', items: [{x: 0, y: 50, width: 40, height: 40, items: [
+      {marktype: 'rect', items: [
+        {x: 0, y: 0, width: 30, height: 30, fill: circles({foreground: 'green'})}
+      ]}
+    ]}]}
+  ]);
+  const [rects, groups] = root.items[0].items;
+  const [a, b, c] = rects.items;
+  const r = renderer().render(root);
+  const svg = r.canvas();
+
+  // change or remove one item, without redrawing the others
+  const update = (item, fill) => {
+    item.fill = fill;
+    r.dirty(item);
+    r.render(root);
+  };
+  const exit = (mark, item) => {
+    mark.items.splice(mark.items.indexOf(item), 1);
+    item.exit = true;
+    r.dirty(item);
+    r.render(root);
+  };
+
+  t.equal(patterns(svg).length, 3);
+
+  update(a, circles({foreground: 'blue'}));
+  t.equal(patterns(svg).length, 4, 'a definition that another item uses is kept');
+  t.equal(b._svg.getAttribute('fill'), 'url(#pattern_0)');
+  t.ok(svg.querySelector('[id="pattern_0"]'));
+
+  for (let i = 0; i < 20; ++i) update(a, circles({foreground: `rgb(${i},0,0)`}));
+  t.equal(patterns(svg).length, 4, 'a definition that an item no longer uses is removed');
+
+  update(c, 'steelblue');
+  t.equal(patterns(svg).length, 3, 'an item that takes a plain color');
+
+  exit(rects, b);
+  t.equal(patterns(svg).length, 2, 'an item that is removed');
+
+  exit(groups, groups.items[0]);
+  t.equal(patterns(svg).length, 1, 'an item within a group that is removed');
+
+  exit(rects, a);
+  t.equal(svg.querySelector('defs'), null, 'defs removed');
+  t.end();
+});
+
+tape('SVGRenderer writes a pattern definition once', t => {
+  const root = scene([{
+    marktype: 'rect',
+    items: [
+      {x: 0, y: 0, width: 30, height: 30, fill: circles()},
+      {x: 40, y: 0, width: 30, height: 30, fill: circles({foreground: 'red'})},
+      {x: 80, y: 0, width: 30, height: 30, fill: circles({foreground: 'green'})}
+    ]
+  }]);
+  const [a, , c] = root.items[0].items[0].items;
+  const r = renderer().render(root);
+  const svg = r.canvas();
+  const [, red, green] = patterns(svg);
+
+  // an item is updated in place and keeps its pattern
+  const changes = changesToDefs(svg, () => {
+    c.opacity = 0.5;
+    r.dirty(c);
+    r.render(root);
+  });
+  t.equal(changes, 0, 'no definition is written again');
+
+  // the first definition is removed
+  a.fill = 'steelblue';
+  r.dirty(a);
+  r.render(root);
+  const [first, second] = patterns(svg);
+  t.ok(first === red && second === green, 'the elements of the others are kept');
+  t.deepEqual(
+    [red, green].map(el => el.getAttribute('id')),
+    ['pattern_1', 'pattern_2'],
+    'as are their ids'
+  );
   t.end();
 });
 

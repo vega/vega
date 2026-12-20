@@ -9,7 +9,7 @@ import {fontFamily, fontSize, lineHeight, textLines, textValue} from './util/tex
 import {visit} from './util/visit.js';
 import clip from './util/svg/clip.js';
 import metadata from './util/svg/metadata.js';
-import {patternRef, updatePatterns} from './util/svg/pattern.js';
+import {patternRef, patternRelease, updatePatterns} from './util/svg/pattern.js';
 import {rootAttributes, stylesAttr, stylesCss} from './util/svg/styles.js';
 import {isArray} from 'vega-util';
 
@@ -225,6 +225,7 @@ export default class SVGRenderer extends Renderer {
           // otherwise remove from DOM
           o = item._svg.parentNode;
           if (o) o.removeChild(item._svg);
+          patternRelease(this._defs.pattern, item._svg);
         }
         item._svg = null;
         continue;
@@ -269,7 +270,7 @@ export default class SVGRenderer extends Renderer {
 
     const parent = bind(scene, el, prev, 'g', svg);
     if (markType !== 'group' && markTypes != null && !markTypes.includes(markType)) {
-      domClear(parent, 0);
+      clear(this, parent, 0);
       return scene._svg;
     }
 
@@ -307,7 +308,7 @@ export default class SVGRenderer extends Renderer {
       visit(scene, process);
     }
 
-    domClear(parent, i);
+    clear(this, parent, i);
     return parent;
   }
 
@@ -351,6 +352,9 @@ export default class SVGRenderer extends Renderer {
       if (value === values[prop]) continue;
 
       const name = stylesAttr[prop];
+      if (prop === 'fill' && !isPattern(value)) {
+        patternRelease(this._defs.pattern, el);
+      }
       if (value == null) {
         el.removeAttribute(name);
       } else {
@@ -358,7 +362,7 @@ export default class SVGRenderer extends Renderer {
           value = gradientRef(value, this._defs.gradient, href());
         } else if (isPattern(value)) {
           value = prop === 'fill'
-            ? patternRef(value, this._defs.pattern, href(), item)
+            ? patternRef(value, this._defs.pattern, href(), item, el)
             : 'none';
         }
         el.setAttribute(name, value + '');
@@ -518,7 +522,16 @@ function recurse(renderer, el, group, markTypes) {
   });
 
   // remove any extraneous DOM elements
-  domClear(el, 1 + idx);
+  clear(renderer, el, 1 + idx);
+}
+
+// Remove the child elements of an element from an index on, along with
+// their use of any pattern definitions.
+function clear(renderer, el, index) {
+  for (let node = el.childNodes[index]; node; node = node.nextSibling) {
+    patternRelease(renderer._defs.pattern, node);
+  }
+  domClear(el, index);
 }
 
 // Bind a scenegraph item to an SVG DOM element.
