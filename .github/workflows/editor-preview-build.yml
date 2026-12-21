@@ -11,10 +11,12 @@
 # deploy job verifies the label with a server-side API call (labels are
 # repository data, and a fork can not change them).
 name: Editor preview (forked PRs) - Build
+# Fork workflow runs can omit the PR number from workflow_run.pull_requests.
+run-name: "Editor preview for PR #${{ github.event.number }} (${{ github.event.action }})"
 
 on:
   pull_request:
-    types: [labeled, synchronize, reopened]
+    types: [labeled, synchronize, reopened, closed]
 
 permissions:
   contents: read
@@ -32,6 +34,7 @@ jobs:
     # Only forked PRs (same-repo PRs get previews from the Cloudflare Pages git
     # integration), and only when the `preview` label is present.
     if: >-
+      github.event.action != 'closed' &&
       github.event.pull_request.head.repo.fork == true &&
       (
         (github.event.action == 'labeled' && github.event.label.name == 'preview') ||
