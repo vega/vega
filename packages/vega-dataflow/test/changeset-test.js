@@ -246,3 +246,23 @@ tape('ChangeSet adds new values when removing non-tuple values', t => {
 
   t.end();
 });
+
+tape('ChangeSet ignores non-tuple values to remove or modify', t => {
+  const data = [{key: 'a', value: 1}, {key: 'b', value: 2}].map(vega.ingest);
+
+  for (const value of [null, undefined, 5, {key: 'a'}]) {
+    const pulse = vega.changeset()
+      .remove([value, data[0]])
+      .modify(value, 'value', 0)
+      .modify(data[1], 'value', 3)
+      .encode(value, 'update')
+      .pulse(new vega.Pulse(), data);
+    t.deepEqual(pulse.add, []);
+    t.deepEqual(pulse.rem, [data[0]]);
+    t.deepEqual(pulse.mod, [data[1]]);
+    t.equal(data[1].value, 3);
+    t.equal(pulse.encode, null);
+  }
+
+  t.end();
+});
