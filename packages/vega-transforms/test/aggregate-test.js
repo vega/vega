@@ -433,6 +433,36 @@ tape('Aggregate handles streaming sample variance, stdev and stderr', t => {
   t.ok(d.variance >= 0, 'variance is non-negative');
   t.equal(d.stdev, 0);
   t.equal(d.stderr, 0);
+  t.end();
+});
+
+tape('Aggregate variance does not depend on removed large values', t => {
+  const ops = ['variance', 'stdev', 'variancep', 'stdevp', 'mean'];
+
+  for (const big of [1e8, 1e9]) {
+    const data = [{v: big}, {v: 1}, {v: 2}, {v: 3}];
+    var v = field('v'),
+        df = new Dataflow(),
+        col = df.add(Collect),
+        agg = df.add(Aggregate, {
+          fields: ops.map(() => v),
+          ops: ops,
+          as: ops,
+          pulse: col
+        }),
+        out = df.add(Collect, {pulse: agg});
+
+    df.pulse(col, changeset().insert(data)).run();
+    df.pulse(col, changeset().remove([data[0]])).run();
+    const d = out.value[0];
+
+    // Remaining values are [1, 2, 3], whatever the removed value was.
+    t.ok(Math.abs(d.variance - 1) < 1e-9, `variance for ${big}: ${d.variance}`);
+    t.ok(Math.abs(d.stdev - 1) < 1e-9, `stdev for ${big}: ${d.stdev}`);
+    t.ok(Math.abs(d.variancep - 2 / 3) < 1e-9, `variancep for ${big}: ${d.variancep}`);
+    t.ok(Math.abs(d.stdevp - Math.sqrt(2 / 3)) < 1e-9, `stdevp for ${big}: ${d.stdevp}`);
+    t.ok(Math.abs(d.mean - 2) < 1e-9, `mean for ${big}: ${d.mean}`);
+  }
 
   t.end();
 });
