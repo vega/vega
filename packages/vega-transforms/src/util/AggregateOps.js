@@ -6,6 +6,87 @@ export function measureName(op, field, as) {
 
 const noop = () => {};
 
+// Compensated (double-double) arithmetic for the mean and variance
+// updates below. Each value is kept as a pair (hi, lo) whose sum has
+// roughly twice the precision of a single double. Plain Welford updates
+// lose the small terms when a large value enters the aggregate, so
+// removing that value later leaves a variance that depends on a value
+// that is no longer present. Keeping the rounding error of each update
+// in the lo part avoids that cancellation while staying O(1) per tuple.
+const SPLITTER = 134217729; // 2^27 + 1, for Dekker splitting
+
+function twoSum(a, b) {
+  const s = a + b,
+        bb = s - a;
+  return [s, (a - (s - bb)) + (b - bb)];
+}
+
+function quickTwoSum(a, b) {
+  const s = a + b;
+  return [s, b - (s - a)];
+}
+
+function twoProduct(a, b) {
+  const p = a * b,
+        ca = SPLITTER * a,
+        cb = SPLITTER * b,
+        ah = ca - (ca - a),
+        bh = cb - (cb - b),
+        al = a - ah,
+        bl = b - bh;
+  return [p, ((ah * bh - p) + ah * bl + al * bh) + al * bl];
+}
+
+function ddAdd(ah, al, bh, bl) {
+  const [s, e] = twoSum(ah, bh);
+  return quickTwoSum(s, e + al + bl);
+}
+
+function ddMul(ah, al, bh, bl) {
+  const [p, e] = twoProduct(ah, bh);
+  return quickTwoSum(p, e + ah * bl + al * bh);
+}
+
+function ddDivInt(ah, al, n) {
+  const q1 = ah / n,
+        [p, e] = twoProduct(q1, n),
+        q2 = (((ah - p) - e) + al) / n;
+  return quickTwoSum(q1, q2);
+}
+
+// Difference between v and the compensated mean, as a pair.
+function meanDelta(m, v) {
+  const [h, l] = twoSum(v, -m.mean);
+  return quickTwoSum(h, l - m.mean_c);
+}
+
+function updateMean(m, v, sign) {
+  [m.mean_d, m.mean_dc] = meanDelta(m, v);
+  if (m.valid) {
+    const [ih, il] = ddDivInt(sign * m.mean_d, sign * m.mean_dc, m.valid);
+    [m.mean, m.mean_c] = ddAdd(m.mean, m.mean_c, ih, il);
+  } else {
+    m.mean = 0;
+    m.mean_c = 0;
+  }
+}
+
+function updateDev(m, v, sign) {
+  const [dh, dl] = meanDelta(m, v),
+        [th, tl] = ddMul(m.mean_d, m.mean_dc, dh, dl);
+  [m.dev, m.dev_c] = ddAdd(m.dev, m.dev_c, sign * th, sign * tl);
+  m.dev_scale = Math.max(m.dev_scale, Math.abs(m.dev));
+}
+
+// Sum of squared deviations. A result that is tiny next to the largest
+// deviation seen so far is below the accuracy of the compensated
+// updates, so report it as zero rather than as rounding residue left
+// behind by values that have been removed.
+function devValue(m) {
+  const dev = m.dev + m.dev_c;
+  return dev > 1e-24 * m.dev_scale ? dev : 0;
+}
+
 const base_op = {
   init: noop,
   add:  noop,
@@ -44,36 +125,36 @@ export const AggregateOps = {
     rem:  (m, v) => m.product /= v
   },
   mean: {
-    init:  m => m.mean = 0,
-    value: m => m.valid ? m.mean : undefined,
-    add:  (m, v) => (m.mean_d = v - m.mean, m.mean += m.mean_d / m.valid),
-    rem:  (m, v) => (m.mean_d = v - m.mean, m.mean -= m.valid ? m.mean_d / m.valid : m.mean)
+    init:  m => { m.mean = 0; m.mean_c = 0; },
+    value: m => m.valid ? m.mean + m.mean_c : undefined,
+    add:  (m, v) => updateMean(m, v, 1),
+    rem:  (m, v) => updateMean(m, v, -1)
   },
   average: {
-    value: m => m.valid ? m.mean : undefined,
+    value: m => m.valid ? m.mean + m.mean_c : undefined,
     req:  ['mean'], idx: 1
   },
   variance: {
-    init:  m => m.dev = 0,
-    value: m => m.valid > 1 ? Math.max(0, m.dev) / (m.valid - 1) : undefined,
-    add:  (m, v) => m.dev += m.mean_d * (v - m.mean),
-    rem:  (m, v) => m.dev -= m.mean_d * (v - m.mean),
+    init:  m => { m.dev = 0; m.dev_c = 0; m.dev_scale = 0; },
+    value: m => m.valid > 1 ? devValue(m) / (m.valid - 1) : undefined,
+    add:  (m, v) => updateDev(m, v, 1),
+    rem:  (m, v) => updateDev(m, v, -1),
     req:  ['mean'], idx: 1
   },
   variancep: {
-    value: m => m.valid ? Math.max(0, m.dev) / m.valid : undefined,
+    value: m => m.valid ? devValue(m) / m.valid : undefined,
     req:  ['variance'], idx: 2
   },
   stdev: {
-    value: m => m.valid > 1 ? Math.sqrt(Math.max(0, m.dev) / (m.valid - 1)) : undefined,
+    value: m => m.valid > 1 ? Math.sqrt(devValue(m) / (m.valid - 1)) : undefined,
     req:  ['variance'], idx: 2
   },
   stdevp: {
-    value: m => m.valid ? Math.sqrt(Math.max(0, m.dev) / m.valid) : undefined,
+    value: m => m.valid ? Math.sqrt(devValue(m) / m.valid) : undefined,
     req:  ['variance'], idx: 2
   },
   stderr: {
-    value: m => m.valid > 1 ? Math.sqrt(Math.max(0, m.dev) / (m.valid * (m.valid - 1))) : undefined,
+    value: m => m.valid > 1 ? Math.sqrt(devValue(m) / (m.valid * (m.valid - 1))) : undefined,
     req:  ['variance'], idx: 2
   },
   distinct: {
