@@ -121,3 +121,26 @@ tape('Impute imputes missing tuples without groupby', t => {
 
   t.end();
 });
+
+tape('Impute keeps comma-containing group values separate', t => {
+  const df = new Dataflow(),
+        co = df.add(Collect),
+        im = df.add(Impute, {
+          field: field('y'),
+          method: 'mean',
+          groupby: [field('a'), field('b')],
+          key: field('x'),
+          pulse: co
+        });
+
+  df.pulse(co, changeset().insert([
+    {a: 'a,b', b: 'c', x: 0, y: 10},
+    {a: 'a', b: 'b,c', x: 1, y: 20}
+  ])).run();
+
+  t.deepEqual(im.pulse.add.slice(2).map(d => [d.a, d.b, d.x, d.y]), [
+    ['a,b', 'c', 1, 10],
+    ['a', 'b,c', 0, 20]
+  ]);
+  t.end();
+});
