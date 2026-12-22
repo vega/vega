@@ -10,6 +10,16 @@ For [documentation](https://vega.github.io/vega/docs/), [tutorials](https://vega
 
 Try using Vega in the online [Vega Editor](https://vega.github.io/editor/#/examples/vega/bar-chart).
 
+## Install
+
+Use npm to install Vega for use in third-party libraries or applications:
+
+```sh
+npm install vega
+```
+
+For the command line utilities (`vg2pdf`, `vg2png`, `vg2svg`), see the [`vega-cli` package](https://github.com/vega/vega/tree/master/packages/vega-cli), and see the [`vega` package README](packages/vega/README.md) for more installation details.
+
 ## Contributions, Development, and Support
 
 Interested in contributing to Vega? Please see our [contribution and development guidelines](CONTRIBUTING.md), subject to our [code of conduct](https://github.com/vega/.github/blob/master/CODE_OF_CONDUCT.md).
