@@ -51,5 +51,14 @@ export function functions(
   [fn: string]: string | (() => string);
 };
 
-/** Constructor for a node in an expression abstract syntax tree (AST) */
-export function ASTNode(type: string): void;
+/** A node in an expression abstract syntax tree (AST) */
+export class ASTNode {
+  type: string;
+
+  constructor(type: string);
+
+  /** Depth-first traversal of this node and its children.
+   *  The visitor is invoked once per node; returning a truthy value stops the
+   *  traversal early. */
+  visit(visitor: (node: ASTNode) => any): 1 | undefined;
+}
