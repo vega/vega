@@ -67,21 +67,3 @@ tape('Parser replaces non-alphanumeric characters with underscores in aggregated
   t.deepEqual(aggrField('min', 'e\\.f[h.i]'), 'min_e_f_h_i'); 
   t.end();
 });
-
-const specWith = transform => ({
-  data: [{name: 'src', values: [{a: 1}], transform}]
-});
-
-tape('Parser rejects disallowed transform output names', t => {
-  for (const bad of ['__proto__', 'constructor', 'prototype', 'toString', 'hasOwnProperty', 'then', 'toJSON']) {
-    t.throws(() => parse(specWith([{type: 'formula', expr: 'datum.a', as: bad}])), /Illegal property/, `formula as: ${bad}`);
-    t.throws(() => parse(specWith([{type: 'project', fields: ['a'], as: [bad]}])), /Illegal property/, `project as: [${bad}]`);
-  }
-
-  // non-string literal as and field / expr object alias forms
-  t.throws(() => parse(specWith([{type: 'formula', expr: 'datum.a', as: ['__proto__']}])), /Illegal property/, 'formula non-string as');
-  t.throws(() => parse(specWith([{type: 'project', fields: [{field: 'a', as: '__proto__'}]}])), /Illegal property/, 'project field alias as');
-  t.throws(() => parse(specWith([{type: 'project', fields: [{expr: 'datum.a', as: '__proto__'}]}])), /Illegal property/, 'project expr alias as');
-
-  t.end();
-});

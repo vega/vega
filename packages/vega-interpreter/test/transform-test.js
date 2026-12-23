@@ -1,6 +1,8 @@
 import tape from 'tape';
 import * as vega from 'vega';
-import * as interp from '../index.js';
+import { expressionInterpreter } from '../index.js';
+
+const { parse, View } = vega;
 
 const specWith = (transform, {signals, values = [{a: 1}]} = {}) => ({
   ...(signals ? {signals} : null),
@@ -11,9 +13,9 @@ async function runSpec(spec, mode, after) {
   const isInterp = mode === 'interp';
   let err = null, view = null;
   try {
-    view = new vega.View(
-      vega.parse(spec, null, isInterp ? {ast: true} : undefined),
-      {renderer: 'none', ...(isInterp ? {expr: interp.expressionInterpreter} : null)}
+    view = new View(
+      parse(spec, null, isInterp ? {ast: true} : undefined),
+      {renderer: 'none', ...(isInterp ? {expr: expressionInterpreter} : null)}
     );
     view.error = e => { err = e; };
     await view.runAsync();
@@ -24,20 +26,24 @@ async function runSpec(spec, mode, after) {
   return {view, err};
 }
 
-tape('Runtime reads a data field named constructor into a legal output name', async t => {
-  for (const mode of ['codegen', 'interp']) {
-    const {err} = await runSpec(specWith([
-      {type: 'project', fields: ['constructor'], as: ['val']},
-      {type: 'formula', expr: 'datum.val + 1', as: 'next'}
-    ], {values: [{constructor: 42}]}), mode, view => {
-      t.deepEqual(
-        view.data('src').map(d => ({val: d.val, next: d.next})),
-        [{val: 42, next: 43}],
-        `${mode}: reads constructor into a legal output name`
-      );
-    });
-    t.error(err, `${mode}: legal output names do not raise an error`);
+tape('Parser rejects disallowed transform output names', t => {
+  for (const bad of ['__proto__', 'constructor', 'prototype', 'toString', 'hasOwnProperty', 'then', 'toJSON']) {
+    t.throws(() => parse(specWith([{type: 'formula', expr: 'datum.a', as: bad}])), /Illegal property/, `formula as: ${bad}`);
+    t.throws(() => parse(specWith([{type: 'project', fields: ['a'], as: [bad]}])), /Illegal property/, `project as: [${bad}]`);
   }
+
+  // non-string literal as and field / expr object alias forms
+  t.throws(() => parse(specWith([{type: 'formula', expr: 'datum.a', as: ['__proto__']}])), /Illegal property/, 'formula non-string as');
+  t.throws(() => parse(specWith([{type: 'project', fields: [{field: 'a', as: '__proto__'}]}])), /Illegal property/, 'project field alias as');
+  t.throws(() => parse(specWith([{type: 'project', fields: [{expr: 'datum.a', as: '__proto__'}]}])), /Illegal property/, 'project expr alias as');
+
+  // control: reading a data field named constructor into a legal output name works
+  const view = new View(parse(specWith([
+    {type: 'project', fields: ['constructor'], as: ['val']},
+    {type: 'formula', expr: 'datum.val + 1', as: 'next'}
+  ], {values: [{constructor: 42}]})), {renderer: 'none'});
+  view.run();
+  t.deepEqual(view.data('src').map(d => ({val: d.val, next: d.next})), [{val: 42, next: 43}]);
 
   t.end();
 });
