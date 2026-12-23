@@ -1,6 +1,6 @@
 # vega-pattern
 
-Pattern fills for Vega. Provides the built-in [patterns](https://vega.github.io/vega/docs/types/#Pattern), and resolves a pattern value to the tile that the renderers of [vega-scenegraph](https://github.com/vega/vega/tree/main/packages/vega-scenegraph) draw.
+Pattern fills for Vega. Provides the built-in patterns, and resolves a pattern value to the tile that the renderers of [vega-scenegraph](https://github.com/vega/vega/tree/main/packages/vega-scenegraph) draw.
 
 ## API Reference
 
