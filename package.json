@@ -26,12 +26,10 @@
     "prepare": "husky"
   },
   "devDependencies": {
-    "@babel/cli": "^7.29.7",
     "@babel/core": "^7.29.7",
     "@babel/plugin-transform-runtime": "^7.29.7",
     "@babel/preset-env": "^7.29.7",
     "@blazediff/core": "^1.9.3",
-    "@definitelytyped/dtslint": "0.2.46",
     "@eslint/js": "^10.0.1",
     "@rollup/plugin-babel": "^6.1.0",
     "@rollup/plugin-json": "^6.1.0",
@@ -58,6 +56,11 @@
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "^8.64.0",
     "vega-datasets": "^3.2.1"
+  },
+  "overrides": {
+    "tape": {
+      "glob": "13.0.6"
+    }
   },
   "workspaces": [
     "packages/*"

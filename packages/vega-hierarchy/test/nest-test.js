@@ -26,6 +26,9 @@ tape('Nest tuples', t => {
   // -- test adds
   df.pulse(collect, changeset().insert([dataA, dataB])).run();
 
+  const idA = tupleid(dataA),
+        idB = tupleid(dataB);
+
   let expected = [dataA, dataB];
   let expectedRoot = {
     data: {values: [nodeA, nodeB]},
@@ -37,8 +40,8 @@ tape('Nest tuples', t => {
       {data: nodeB, height: 1, depth: 1, children: [childB]}
     ],
     lookup: {
-      [tupleid(dataA)]: childA,
-      [tupleid(dataB)]: childB
+      [idA]: childA,
+      [idB]: childB
     }
   };
 
@@ -46,12 +49,12 @@ tape('Nest tuples', t => {
   let d = out.value;
   t.equal(d.root.children[0].parent, d.root);
   t.equal(d.root.children[1].parent, d.root);
-  t.equal(d.root.lookup['1'].parent, d.root.children[0]);
-  t.equal(d.root.lookup['2'].parent, d.root.children[1]);
+  t.equal(d.root.lookup[idA].parent, d.root.children[0]);
+  t.equal(d.root.lookup[idB].parent, d.root.children[1]);
   delete d.root.children[0].parent;
   delete d.root.children[1].parent;
-  delete d.root.lookup['1'].parent;
-  delete d.root.lookup['2'].parent;
+  delete d.root.lookup[idA].parent;
+  delete d.root.lookup[idB].parent;
   t.deepEqual(toObject(d), expected);
   t.deepEqual(toObject(d.root), expectedRoot);
 
@@ -68,16 +71,16 @@ tape('Nest tuples', t => {
       {data: nodeB, height: 1, depth: 1, children: [childB]}
     ],
     lookup: {
-      [tupleid(dataB)]: childB
+      [idB]: childB
     }
   };
 
   // test and remove circular properties first
   d = out.value;
   t.equal(d.root.children[0].parent, d.root);
-  t.equal(d.root.lookup['2'].parent, d.root.children[0]);
+  t.equal(d.root.lookup[idB].parent, d.root.children[0]);
   delete d.root.children[0].parent;
-  delete d.root.lookup['2'].parent;
+  delete d.root.lookup[idB].parent;
   t.deepEqual(toObject(d), expected);
   t.deepEqual(toObject(d.root), expectedRoot);
 
