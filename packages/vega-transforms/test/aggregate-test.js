@@ -436,3 +436,37 @@ tape('Aggregate handles streaming sample variance, stdev and stderr', t => {
 
   t.end();
 });
+
+tape('Aggregate groups by a field named __proto__', t => {
+  const data = JSON.parse(`[
+    {"__proto__": "a", "k": 1, "v": 1},
+    {"__proto__": "a", "k": 1, "v": 2},
+    {"__proto__": "b", "k": 2, "v": 3}
+  ]`);
+
+  function run(params) {
+    const df = new Dataflow(),
+          col = df.add(Collect),
+          agg = df.add(Aggregate, {
+            fields: [field('v')],
+            ops: ['sum'],
+            as: ['sum'],
+            pulse: col,
+            ...params
+          }),
+          out = df.add(Collect, {pulse: agg});
+    df.pulse(col, changeset().insert(data)).run();
+    return out.value.map(d => [d['__proto__'], d.k, d.sum]);
+  }
+
+  t.deepEqual(
+    run({groupby: [field('__proto__')]}),
+    [['a', undefined, 3], ['b', undefined, 3]]
+  );
+  t.deepEqual(
+    run({groupby: [field('__proto__'), field('k')], cross: true}),
+    [['a', 1, 3], ['b', 2, 3], ['a', 2, undefined], ['b', 1, undefined]]
+  );
+
+  t.end();
+});

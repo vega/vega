@@ -1,4 +1,4 @@
-import {isDate} from 'vega-util';
+import {isDate, setProperty} from 'vega-util';
 
 const TUPLE_ID_KEY = Symbol('vega_id');
 let TUPLE_ID = 1;
@@ -69,7 +69,7 @@ export function derive(t) {
  * @return {object} The derived tuple.
  */
 export function rederive(t, d) {
-  for (const k in t) d[k] = t[k];
+  for (const k in t) setProperty(d, k, t[k]);
   return d;
 }
 

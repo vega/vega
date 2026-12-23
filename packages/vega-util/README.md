@@ -285,6 +285,12 @@ vega.<b>mergeConfig</b>(<i>...config</i>)
 
 Merges a collection of Vega configuration objects into a single combined object. Configuration objects with higher index positions in the arguments list have higher precedence, and so may override settings provided by earlier objects.
 
+<a name="setProperty" href="#setProperty">#</a>
+vega.<b>setProperty</b>(<i>object</i>, <i>property</i>, <i>value</i>)
+[<>](https://github.com/vega/vega/blob/master/packages/vega-util/src/setProperty.ts "Source")
+
+Sets a named *property* of the input *object* to the given *value* and returns the *object*. This method is equivalent to the assignment `object[property] = value`, except that the name `__proto__` creates an own property instead of changing the prototype of the *object*. Use it to copy fields whose names come from input data.
+
 <a name="writeConfig" href="#writeConfig">#</a>
 vega.<b>writeConfig</b>(<i>config</i>, <i>key</i>, <i>value</i>[, <i>recurse</i>])
 [<>](https://github.com/vega/vega/blob/master/packages/vega-util/src/mergeConfig.js "Source")

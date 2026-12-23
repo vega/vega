@@ -2,7 +2,7 @@ import {groupkey} from './util/AggregateKeys.js';
 import {ValidAggregateOps, compileMeasures, createMeasure, measureName} from './util/AggregateOps.js';
 import TupleStore from './util/TupleStore.js';
 import {Transform, ingest, replace} from 'vega-dataflow';
-import {accessorFields, accessorName, array, error, inherits} from 'vega-util';
+import {accessorFields, accessorName, array, error, inherits, setProperty} from 'vega-util';
 
 /**
  * Group-by aggregation operator.
@@ -120,7 +120,7 @@ inherits(Aggregate, Transform, {
 
       for (const k in v) {
         const key = base ? base + '|' + k : k;
-        tuple[name] = v[k];
+        setProperty(tuple, name, v[k]);
         if (index < n) generate(key, tuple, index);
         else if (!curr[key]) aggr.cell(key, tuple);
       }
@@ -260,7 +260,7 @@ inherits(Aggregate, Transform, {
           x = {};
 
     for (let i=0; i<n; ++i) {
-      x[names[i]] = dims[i](t);
+      setProperty(x, names[i], dims[i](t));
     }
 
     return p ? replace(p.tuple, x) : ingest(x);
