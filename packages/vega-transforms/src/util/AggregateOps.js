@@ -31,8 +31,13 @@ function twoProduct(a, b) {
   const p = a * b;
   if (!Number.isFinite(p)) return [p, 0];
   const ca = SPLITTER * a,
-        cb = SPLITTER * b,
-        ah = ca - (ca - a),
+        cb = SPLITTER * b;
+  // The split overflows for very large inputs even when the product
+  // itself is finite. Fall back to the plain product then: dropping
+  // the error term costs at most half an ulp of the result, the same
+  // accuracy as the uncompensated update.
+  if (!Number.isFinite(ca) || !Number.isFinite(cb)) return [p, 0];
+  const ah = ca - (ca - a),
         bh = cb - (cb - b),
         al = a - ah,
         bl = b - bh;
@@ -41,20 +46,24 @@ function twoProduct(a, b) {
 
 function ddAdd(ah, al, bh, bl) {
   const [s, e] = twoSum(ah, bh);
-  return quickTwoSum(s, e + al + bl);
+  // A non-finite sum has no meaningful error term, and adding the
+  // lo parts could turn Infinity into NaN.
+  return Number.isFinite(s) ? quickTwoSum(s, e + al + bl) : [s, 0];
 }
 
 function ddMul(ah, al, bh, bl) {
   const [p, e] = twoProduct(ah, bh);
-  return quickTwoSum(p, e + ah * bl + al * bh);
+  return Number.isFinite(p) ? quickTwoSum(p, e + ah * bl + al * bh) : [p, 0];
 }
 
 function ddDivInt(ah, al, n) {
   const q1 = ah / n;
   if (!Number.isFinite(q1)) return [q1, 0];
-  const [p, e] = twoProduct(q1, n),
-        q2 = (((ah - p) - e) + al) / n;
-  return quickTwoSum(q1, q2);
+  const [p, e] = twoProduct(q1, n);
+  // q1 * n can overflow near the largest double even though the
+  // quotient itself is finite. Keep the plain quotient then.
+  if (!Number.isFinite(p)) return [q1, 0];
+  return quickTwoSum(q1, (((ah - p) - e) + al) / n);
 }
 
 // Difference between v and the compensated mean, as a pair.
@@ -89,7 +98,10 @@ function updateDev(m, v, sign) {
 // behind by values that have been removed.
 function devValue(m) {
   const dev = m.dev + m.dev_c;
-  return dev > 1e-24 * m.dev_scale || Number.isNaN(dev) ? dev : 0;
+  // Infinity is a real result here, not residue: the comparison
+  // below is false when both dev and dev_scale are Infinity.
+  return dev === Infinity || Number.isNaN(dev) || dev > 1e-24 * m.dev_scale
+    ? dev : 0;
 }
 
 const base_op = {
