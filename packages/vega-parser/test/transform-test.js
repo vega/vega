@@ -3,9 +3,11 @@ import {extend} from 'vega-util';
 import * as vega from 'vega-dataflow';
 import { parse } from '../index.js';
 import { aggrField } from '../src/util.js';
+// Only the tests use these bundles. Listing them in devDependencies lets Lerna build them before this suite.
 import * as vegaTransforms from 'vega-transforms';
 import * as vegaViewTransforms from 'vega-view-transforms';
 import { View } from 'vega-view';
+// Use the interpreter's source entry point because its test dependency on vega leads back to vega-parser.
 import { expressionInterpreter } from '../../vega-interpreter/index.js';
 
 extend(vega.transforms, vegaTransforms, vegaViewTransforms);
