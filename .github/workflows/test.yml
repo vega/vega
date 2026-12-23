@@ -5,6 +5,11 @@ on:
     branches:
       - main
   pull_request:
+  workflow_call:
+    inputs:
+      node_versions:
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -15,7 +20,7 @@ jobs:
 
     strategy:
       matrix:
-        node: [22, 24, 26]
+        node: ${{ fromJSON(inputs.node_versions || (github.event_name == 'pull_request' && '[22]' || '[22,24,26]')) }}
 
     name: Node ${{ matrix.node }}
 
