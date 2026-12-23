@@ -154,10 +154,13 @@ import {
   indexof,
   join,
   lastindexof,
+  regexp,
   replace,
   reverse,
   slice,
-  sort
+  sort,
+  split,
+  test
 } from './functions/sequence.js';
 
 import {
@@ -240,10 +243,13 @@ export const functionContext = {
   indexof,
   join,
   lastindexof,
+  regexp,
   replace,
   reverse,
   sort,
   slice,
+  split,
+  test,
   flush,
   lerp,
   interpolateLinear,

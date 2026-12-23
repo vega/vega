@@ -1,6 +1,24 @@
-import { ascending, isString } from 'vega-util';
+import { ascending, error, isFunction, isString } from 'vega-util';
 
 const slice = Array.prototype.slice;
+const regexpExec = RegExp.prototype.exec;
+const regexpSource = Object.getOwnPropertyDescriptor(RegExp.prototype, 'source').get;
+
+// check RegExp internal slot
+function isRealRegExp(v) {
+  if (!v || typeof v !== 'object' || v === RegExp.prototype) return false;
+  try {
+    regexpSource.call(v);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function assertRegExp(v, name) {
+  if (!isRealRegExp(v)) error('Please pass a string or RegExp argument to ' + name + '.');
+  return v;
+}
 
 const apply = (m, args, cast) => {
   const obj = cast ? cast(args[0]) : args[0];
@@ -75,8 +93,19 @@ export default {
   upper:        x => String(x).toUpperCase(),
   lower:        x => String(x).toLowerCase(),
   substring:    function() { return apply('substring', arguments, String); },
-  split:        function() { return apply('split', arguments, String); },
-  replace:      function() { return apply('replace', arguments, String); },
+  split:        (str, sep, limit) => String(str).split(
+    // clone RegExp to ignore own properties
+    sep === undefined || isString(sep) ? sep : new RegExp(assertRegExp(sep, 'split')),
+    limit
+  ),
+  replace:      (str, pattern, repl) => {
+    if (isFunction(repl)) error('Function argument passed to replace.');
+    // clone RegExp to ignore own properties
+    return String(str).replace(
+      isString(pattern) ? pattern : new RegExp(assertRegExp(pattern, 'replace')),
+      repl
+    );
+  },
   trim:         x => String(x).trim(),
   // Base64 encode/decode
   // Convert binary string to base64-encoded ascii
@@ -87,6 +116,16 @@ export default {
   encodeURIComponent: x => encodeURIComponent(x),
 
   // regexp functions
-  regexp:       RegExp,
-  test:         (r, t) => RegExp(r).test(t)
+  regexp:       (pattern, flags) => {
+    const p = isString(pattern) ? pattern : assertRegExp(pattern, 'regexp');
+    if (flags !== undefined && !isString(flags)) {
+      error('Please pass a string flags argument to regexp.');
+    }
+    return new RegExp(p, flags);
+  },
+  test:         (pattern, str) => {
+    if (isString(pattern)) return regexpExec.call(new RegExp(pattern), str) !== null;
+    assertRegExp(pattern, 'test');
+    return regexpExec.call(typeof pattern.lastIndex === 'number' ? pattern : new RegExp(pattern), str) !== null;
+  }
 };

@@ -214,3 +214,46 @@ tape('Runtime rejects signal-valued disallowed transform output names and forged
 
   t.end();
 });
+
+tape('Interpreter guards RegExp functions', t => {
+  const run = (expr, datum) => interpret(vega.parseExpression(expr), {}, {}, datum);
+  let called = 0;
+  const spy = () => { ++called; return null; };
+  const fake = Object.assign(Object.create(RegExp.prototype), { exec: spy });
+  const spoof = { [Symbol.toStringTag]: 'RegExp', [Symbol.match]: true, exec: spy, source: { toString: spy }, flags: '' };
+  const real = Object.assign(/a/, { exec: spy });
+  const datum = { fake, spoof, real, badFlags: { toString: spy } };
+
+  for (const expr of [
+    'test(datum.fake, "x")', 'test(datum.spoof, "x")',
+    'regexp(datum.fake)', 'regexp(datum.spoof)', 'regexp("a", datum.badFlags)',
+    'replace("abc", datum.fake, "x")', 'replace("abc", datum.spoof, "x")',
+    'split("a b", datum.fake)', 'split("a b", datum.spoof)'
+  ]) t.throws(() => run(expr, datum));
+
+  t.equal(run('test(datum.real, "cat")', datum), true);
+  t.equal(run('replace("cat", datum.real, "o")', datum), 'cot');
+  t.deepEqual(run('split("bab", datum.real)', datum), ['b', 'b']);
+  t.equal(run('test("ain", "spain")', datum), true);
+  t.equal(called, 0);
+  t.end();
+});
+
+tape('View rejects forged RegExp passed to test() in both expression modes', async t => {
+  const spec = {
+    data: [{ name: 'src', values: [] }],
+    signals: [{ name: 'res', update: 'length(data("src")) ? test(data("src")[0], "payload") : false' }]
+  };
+
+  for (const mode of ['codegen', 'interp']) {
+    let called = 0;
+    const fake = Object.assign(Object.create(RegExp.prototype), { exec: () => { ++called; return null; } });
+    const {view} = await runSpec(spec, mode, async v => {
+      v.change('src', vega.changeset().insert(fake));
+      await v.runAsync();
+    });
+    view.finalize();
+    t.equal(called, 0, `${mode}: forged RegExp exec is never invoked`);
+  }
+  t.end();
+});

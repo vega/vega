@@ -19,7 +19,24 @@ export default function(codegen) {
 
   const DATE = 'new Date',
         STRING = 'String',
-        REGEXP = 'RegExp';
+        IS_REGEXP = `(v => {
+          if (!v || typeof v !== "object" || v === RegExp.prototype) return false;
+          try {
+            Object.getOwnPropertyDescriptor(RegExp.prototype, "source").get.call(v);
+            return true;
+          } catch {
+            return false;
+          }
+        })`;
+
+  function regexpGuard(name, params, body) {
+    const err = `throw Error("Please pass a string or RegExp argument to ${name}.")`;
+    return args =>
+      `((${params}) => {`
+      + `const isRe = ${IS_REGEXP};`
+      + body(err)
+      + `})(${args.map(codegen).join(',')})`;
+  }
 
   return {
     // MATH functions
@@ -84,7 +101,11 @@ export default function(codegen) {
     upper:       fn('toUpperCase', STRING, 0),
     lower:       fn('toLowerCase', STRING, 0),
     substring:   fn('substring', STRING),
-    split:       fn('split', STRING),
+    split: regexpGuard('split', 's, p, l', err => `
+      if (p === undefined || typeof p === "string") return String(s).split(p, l);
+      if (!isRe(p)) ${err};
+      return String(s).split(new RegExp(p), l);
+    `),
     trim:        fn('trim', STRING, 0),
     // base64 encode/decode
     btoa:        'btoa',
@@ -93,8 +114,17 @@ export default function(codegen) {
     encodeURIComponent: 'encodeURIComponent',
 
     // REGEXP functions
-    regexp:  REGEXP,
-    test:    fn('test', REGEXP),
+    regexp: regexpGuard('regexp', 'p, f', err => `
+      if (typeof p !== "string" && !isRe(p)) ${err};
+      if (f !== undefined && typeof f !== "string") {
+        throw Error("Please pass a string flags argument to regexp.");
+      }
+      return new RegExp(p, f);
+    `),
+    test: regexpGuard('test', 'r, t', err => `
+      if (typeof r !== "string" && !isRe(r)) ${err};
+      return new RegExp(r).test(t);
+    `),
 
     // Control Flow functions
     if: function(args) {

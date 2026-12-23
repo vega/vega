@@ -378,3 +378,29 @@ tape('Codegen rejects toJSON as an object key', t => {
 
   t.end();
 });
+
+tape('Codegen guards test(), regexp(), and split() against non-RegExp objects', t => {
+  const codegen = vega.codegenExpression({ allowed: ['datum'], globalvar: 'global' });
+  const run = (expr, datum) => Function('datum', 'global', 'return (' + codegen(vega.parseExpression(expr)).code + ')')(datum, {});
+
+  let called = 0;
+  const spy = () => { ++called; return null; };
+  const fake = Object.assign(Object.create(RegExp.prototype), { exec: spy });
+  const spoof = { [Symbol.toStringTag]: 'RegExp', [Symbol.match]: true, exec: spy, source: { toString: spy }, flags: '' };
+  const real = Object.assign(/a/, { exec: spy });
+  const datum = { fake, spoof, real, badFlags: { toString: spy } };
+
+  for (const expr of [
+    'test(datum.fake, "x")', 'test(datum.spoof, "x")',
+    'regexp(datum.fake)', 'regexp(datum.spoof)', 'regexp("a", datum.badFlags)',
+    'split("a b", datum.fake)', 'split("a b", datum.spoof)'
+  ]) t.throws(() => run(expr, datum));
+
+  t.equal(run('test(datum.real, "cat")', datum), true);
+  t.equal(run('test(regexp(datum.real), "cat")', datum), true);
+  t.deepEqual(run('split("bab", datum.real)', datum), ['b', 'b']);
+  t.equal(run('test("ain", "spain")', datum), true);
+  t.deepEqual(run('split("a,b;c", /[,;]/)', datum), ['a', 'b', 'c']);
+  t.equal(called, 0);
+  t.end();
+});
