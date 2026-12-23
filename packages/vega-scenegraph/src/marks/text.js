@@ -97,7 +97,7 @@ function bound(bounds, item, mode) {
 function draw(context, scene, bounds) {
   visit(scene, item => {
     var opacity = item.opacity == null ? 1 : item.opacity,
-        p, x, y, i, lh, tl, str;
+        p, x, y, y0, i, lh, tl, str;
 
     if (bounds && !bounds.intersects(item.bounds) || // bounds check
         opacity === 0 || item.fontSize <= 0 ||
@@ -110,28 +110,15 @@ function draw(context, scene, bounds) {
     x = p.x1,
     y = p.y1;
 
-    // A canvas pattern is laid out in the coordinate space that is current
-    // when the text is filled, and an svg pattern in the space of the text
-    // element. So that both lay out tiles alike, patterned text is drawn at
-    // the origin of the space that attr() gives the svg text element.
-    const patterned = isPattern(item.fill);
-
-    if (patterned) {
+    if (item.angle) {
       context.save();
       context.translate(x, y);
-      if (item.angle) context.rotate(item.angle * DegToRad);
-      context.translate(item.dx || 0, (item.dy || 0) + offset(item));
-      x = y = 0;
-    } else {
-      if (item.angle) {
-        context.save();
-        context.translate(x, y);
-        context.rotate(item.angle * DegToRad);
-        x = y = 0; // reset x, y
-      }
-      x += (item.dx || 0);
-      y += (item.dy || 0) + offset(item);
+      context.rotate(item.angle * DegToRad);
+      x = y = 0; // reset x, y
     }
+    x += (item.dx || 0);
+    y += (item.dy || 0) + offset(item);
+    y0 = y;
 
     tl = textLines(item);
     blend(context, item);
@@ -140,7 +127,7 @@ function draw(context, scene, bounds) {
       for (i=0; i<tl.length; ++i) {
         str = textValue(item, tl[i]);
         if (item.fill && fill(context, item, opacity)) {
-          context.fillText(str, x, y);
+          fillText(context, item, str, x, y, y0);
         }
         if (item.stroke && stroke(context, item, opacity)) {
           context.strokeText(str, x, y);
@@ -150,15 +137,38 @@ function draw(context, scene, bounds) {
     } else {
       str = textValue(item, tl);
       if (item.fill && fill(context, item, opacity)) {
-        context.fillText(str, x, y);
+        fillText(context, item, str, x, y, y0);
       }
       if (item.stroke && stroke(context, item, opacity)) {
         context.strokeText(str, x, y);
       }
     }
 
-    if (item.angle || patterned) context.restore();
+    if (item.angle) context.restore();
   });
+}
+
+/**
+ * Fill a line of text. A canvas pattern is laid out in the coordinate space
+ * that is current when the text is filled, and an svg pattern in the space
+ * of the text element. So that both lay out tiles alike, patterned text is
+ * filled from the origin of the space that attr() gives the svg text
+ * element, which is the position of its first line.
+ * @param {CanvasRenderingContext2D} context - The context to draw with.
+ * @param {Item} item - The text item.
+ * @param {string} str - The line of text.
+ * @param {number} x - The horizontal position of the line.
+ * @param {number} y - The vertical position of the line.
+ * @param {number} y0 - The vertical position of the first line.
+ */
+function fillText(context, item, str, x, y, y0) {
+  if (isPattern(item.fill)) {
+    context.translate(x, y0);
+    context.fillText(str, 0, y - y0);
+    context.translate(-x, -y0);
+  } else {
+    context.fillText(str, x, y);
+  }
 }
 
 function hit(context, item, x, y, gx, gy) {

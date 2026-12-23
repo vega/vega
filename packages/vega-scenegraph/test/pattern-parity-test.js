@@ -16,6 +16,9 @@ const ALPHA_TOLERANCE = 0;
 
 const circles = origin => ({pattern: {name: 'circles', origin}});
 
+// a pattern that paints every pixel of a fill, as a solid color does
+const opaque = {pattern: {name: 'circles', foreground: '#000', background: '#000'}};
+
 // one mark of each type, painted with the given fill
 const marks = {
   'rect': fill => ({
@@ -81,8 +84,8 @@ const marks = {
   })
 };
 
-// the alpha channel of a mark as drawn to canvas
-function alpha(mark) {
+// the pixels of a mark as drawn to canvas: four bytes each, alpha last
+function pixels(mark) {
   const root = scene([mark]);
   let context;
 
@@ -93,7 +96,12 @@ function alpha(mark) {
     context = new CanvasRenderer().initialize(null, SIZE, SIZE).render(root).context();
   }
 
-  const {data} = context.getImageData(0, 0, SIZE, SIZE);
+  return context.getImageData(0, 0, SIZE, SIZE).data;
+}
+
+// the alpha channel of a mark as drawn to canvas
+function alpha(mark) {
+  const data = pixels(mark);
   return (x, y) => data[4 * (y * SIZE + x) + 3];
 }
 
@@ -186,7 +194,6 @@ tape('pattern parity test tells misplaced tiles apart', t => {
 });
 
 tape('canvas text is drawn in the same place with and without a pattern', t => {
-  const opaque = {pattern: {name: 'circles', foreground: '#000', background: '#000'}};
   const items = {
     'offset': {x: 23, y: 91, dx: 4, dy: -7, text: 'Vega'},
     'rotated': {x: 43, y: 21, dx: 4, dy: -7, angle: 90, text: 'Vega'},
@@ -211,6 +218,36 @@ tape('canvas text is drawn in the same place with and without a pattern', t => {
     }
     t.ok(inked > 500, `${name} is painted`);
     t.equal(differing, 0, `${name} glyphs match`);
+  }
+  t.end();
+});
+
+tape('canvas text is stroked with the same gradient with and without a pattern', t => {
+  const stroke = {
+    gradient: 'linear',
+    stops: [{offset: 0, color: '#f00'}, {offset: 1, color: '#00f'}]
+  };
+  const items = {
+    'offset': {x: 23, y: 91, dx: 4, dy: -7, text: 'Vega'},
+    'multiple lines': {x: 23, y: 61, text: ['Ve', 'ga'], lineHeight: 62}
+  };
+
+  for (const name in items) {
+    const text = fill => pixels({
+      marktype: 'text',
+      items: [{...items[name], fontSize: 60, fontWeight: 'bold', strokeWidth: 4, stroke, fill}]
+    });
+    const plain = text('#000');
+    const patterned = text(opaque);
+
+    let red = 0, blue = 0, differing = 0;
+    for (let i = 0; i < plain.length; i += 4) {
+      if (plain[i] > plain[i + 2]) ++red;
+      if (plain[i + 2] > plain[i]) ++blue;
+      if (plain.subarray(i, i + 4).some((v, j) => v !== patterned[i + j])) ++differing;
+    }
+    t.ok(red > 100 && blue > 100, `${name} is stroked from red to blue`);
+    t.equal(differing, 0, `${name} strokes match`);
   }
   t.end();
 });
