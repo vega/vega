@@ -69,3 +69,25 @@ tape('A null projection clipAngle enables antimeridian cutting', async t => {
   }
   t.end();
 });
+
+tape('Omitting projection clipAngle preserves config.projection.clipAngle', async t => {
+  const spec = {
+    config: {projection: {clipAngle: 90}},
+    projections: [{name: 'globe', type: 'orthographic'}],
+    data: [{
+      name: 'points',
+      values: [{type: 'Point', coordinates: [120, 0]}],
+      transform: [{type: 'geopath', projection: 'globe'}]
+    }]
+  };
+  t.ok(validate(spec), 'schema accepts omitted clip angle');
+
+  const view = new View(parse(spec), {renderer: 'none'});
+  try {
+    await view.runAsync();
+    t.notOk(view.data('points')[0].path, 'a point outside config.projection.clipAngle stays clipped');
+  } finally {
+    view.finalize();
+  }
+  t.end();
+});
