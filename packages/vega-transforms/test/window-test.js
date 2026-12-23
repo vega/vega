@@ -679,3 +679,33 @@ tape('Window computes sorted lag with a following frame', t => {
   ], 'lag uses the sorted partition independently of the frame');
   t.end();
 });
+
+tape('Window variance does not depend on values that left the frame', t => {
+  for (const big of [0, 1e8, 1e9]) {
+    const data = [big, 1, 2, 3].map((v, i) => ({i, v}));
+    var val = field('v'),
+        df = new Dataflow(),
+        col = df.add(Collect),
+        win = df.add(Window, {
+          sort: compare('i'),
+          frame: [-2, 0],
+          ignorePeers: true,
+          fields: [val, val, val, val],
+          ops: ['variance', 'stdev', 'variancep', 'stdevp'],
+          as: ['variance', 'stdev', 'variancep', 'stdevp'],
+          pulse: col
+        }),
+        out = df.add(Collect, {pulse: win});
+
+    df.pulse(col, changeset().insert(data)).run();
+    const d = out.value[out.value.length - 1];
+
+    // The final frame is [1, 2, 3], whatever came before it.
+    t.ok(Math.abs(d.variance - 1) < 1e-9, `variance after ${big}: ${d.variance}`);
+    t.ok(Math.abs(d.stdev - 1) < 1e-9, `stdev after ${big}: ${d.stdev}`);
+    t.ok(Math.abs(d.variancep - 2 / 3) < 1e-9, `variancep after ${big}: ${d.variancep}`);
+    t.ok(Math.abs(d.stdevp - Math.sqrt(2 / 3)) < 1e-9, `stdevp after ${big}: ${d.stdevp}`);
+  }
+
+  t.end();
+});

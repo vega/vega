@@ -433,6 +433,123 @@ tape('Aggregate handles streaming sample variance, stdev and stderr', t => {
   t.ok(d.variance >= 0, 'variance is non-negative');
   t.equal(d.stdev, 0);
   t.equal(d.stderr, 0);
+  t.end();
+});
+
+tape('Aggregate variance does not depend on removed large values', t => {
+  const ops = ['variance', 'stdev', 'variancep', 'stdevp', 'mean'];
+
+  for (const big of [1e8, 1e9]) {
+    const data = [{v: big}, {v: 1}, {v: 2}, {v: 3}];
+    var v = field('v'),
+        df = new Dataflow(),
+        col = df.add(Collect),
+        agg = df.add(Aggregate, {
+          fields: ops.map(() => v),
+          ops: ops,
+          as: ops,
+          pulse: col
+        }),
+        out = df.add(Collect, {pulse: agg});
+
+    df.pulse(col, changeset().insert(data)).run();
+    df.pulse(col, changeset().remove([data[0]])).run();
+    const d = out.value[0];
+
+    // Remaining values are [1, 2, 3], whatever the removed value was.
+    t.ok(Math.abs(d.variance - 1) < 1e-9, `variance for ${big}: ${d.variance}`);
+    t.ok(Math.abs(d.stdev - 1) < 1e-9, `stdev for ${big}: ${d.stdev}`);
+    t.ok(Math.abs(d.variancep - 2 / 3) < 1e-9, `variancep for ${big}: ${d.variancep}`);
+    t.ok(Math.abs(d.stdevp - Math.sqrt(2 / 3)) < 1e-9, `stdevp for ${big}: ${d.stdevp}`);
+    t.ok(Math.abs(d.mean - 2) < 1e-9, `mean for ${big}: ${d.mean}`);
+  }
+
+  t.end();
+});
+
+tape('Aggregate mean and variance handle string and date values', t => {
+  const cases = [
+    {values: ['1', '2', '3'], mean: 2, variance: 1},
+    {values: [new Date(1000), new Date(2000), new Date(3000)],
+     mean: 2000, variance: 1000000}
+  ];
+
+  for (const {values, mean, variance} of cases) {
+    const data = values.map(v => ({v}));
+    var v = field('v'),
+        df = new Dataflow(),
+        col = df.add(Collect),
+        agg = df.add(Aggregate, {
+          fields: [v, v],
+          ops: ['mean', 'variance'],
+          as: ['mean', 'variance'],
+          pulse: col
+        }),
+        out = df.add(Collect, {pulse: agg});
+
+    df.pulse(col, changeset().insert(data)).run();
+    let d = out.value[0];
+    t.equal(d.mean, mean, `mean for ${values}: ${d.mean}`);
+    t.equal(d.variance, variance, `variance for ${values}: ${d.variance}`);
+
+    // Removing the first value leaves the last two.
+    df.pulse(col, changeset().remove([data[0]])).run();
+    d = out.value[0];
+    t.equal(d.mean, mean + (values[1] - values[0]) / 2,
+      `mean after remove for ${values}: ${d.mean}`);
+    t.ok(d.variance > 0, `variance after remove for ${values}: ${d.variance}`);
+  }
+
+  t.end();
+});
+
+tape('Aggregate mean handles infinite values', t => {
+  const data = [{v: 1}, {v: -Infinity}];
+  var v = field('v'),
+      df = new Dataflow(),
+      col = df.add(Collect),
+      agg = df.add(Aggregate, {
+        fields: [v, v],
+        ops: ['mean', 'variance'],
+        as: ['mean', 'variance'],
+        pulse: col
+      }),
+      out = df.add(Collect, {pulse: agg});
+
+  df.pulse(col, changeset().insert(data)).run();
+  const d = out.value[0];
+  t.equal(d.mean, -Infinity, `mean: ${d.mean}`);
+  t.ok(Number.isNaN(d.variance), `variance: ${d.variance}`);
+
+  t.end();
+});
+
+tape('Aggregate mean and variance handle very large values', t => {
+  const cases = [
+    // The Dekker split overflows at this magnitude, so these fall
+    // back to the plain update and match the uncompensated result.
+    {values: [1e301, 1e301], mean: 1e301, variance: 0},
+    {values: [1e301, -1e301], mean: 0, variance: Infinity}
+  ];
+
+  for (const {values, mean, variance} of cases) {
+    const data = values.map(v => ({v}));
+    var v = field('v'),
+        df = new Dataflow(),
+        col = df.add(Collect),
+        agg = df.add(Aggregate, {
+          fields: [v, v],
+          ops: ['mean', 'variance'],
+          as: ['mean', 'variance'],
+          pulse: col
+        }),
+        out = df.add(Collect, {pulse: agg});
+
+    df.pulse(col, changeset().insert(data)).run();
+    const d = out.value[0];
+    t.equal(d.mean, mean, `mean for ${values}: ${d.mean}`);
+    t.equal(d.variance, variance, `variance for ${values}: ${d.variance}`);
+  }
 
   t.end();
 });
