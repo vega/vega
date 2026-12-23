@@ -39,6 +39,9 @@ export default class SVGStringRenderer extends Renderer {
   _render(scene) {
     const m = markup();
 
+    // drop the pattern definitions of an earlier render
+    this._defs.pattern = {};
+
     // svg tag
     m.open('svg', extend({}, metadata, {
       class:   'marks',

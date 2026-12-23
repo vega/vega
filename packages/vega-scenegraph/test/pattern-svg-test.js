@@ -1,5 +1,5 @@
 import tape from 'tape';
-import {Marks, SVGRenderer, resetSVGDefIds} from '../index.js';
+import {Marks, SVGRenderer, SVGStringRenderer, resetSVGDefIds} from '../index.js';
 import {SIZE, doc, parseSVG, renderSVG, scene, square} from './pattern-util.js';
 
 const circles = def => ({pattern: {name: 'circles', ...def}});
@@ -302,6 +302,34 @@ tape('SVGRenderer drops pattern definitions that are no longer used', t => {
   r.render(root);
   t.equal(svg.querySelector('defs'), null, 'defs removed');
   t.equal(a._svg.hasAttribute('fill'), false);
+  t.end();
+});
+
+tape('SVGStringRenderer drops pattern definitions between renders', t => {
+  const root = scene([{
+    marktype: 'rect',
+    items: [
+      {x: 0, y: 0, width: 30, height: 30, fill: circles()},
+      {x: 40, y: 0, width: 30, height: 30, fill: circles()}
+    ]
+  }]);
+  const [a] = root.items[0].items[0].items;
+  resetSVGDefIds();
+  const r = new SVGStringRenderer().initialize(null, SIZE, SIZE);
+  const svg = () => parseSVG(r.render(root).svg());
+  const foreground = (el, n) =>
+    patternOf(el, `.mark-rect path:nth-child(${n})`).firstChild.getAttribute('fill');
+
+  t.equal(patterns(svg()).length, 1);
+
+  a.fill = circles({foreground: 'red'});
+  t.equal(patterns(svg()).length, 2);
+
+  a.fill = circles({foreground: 'blue'});
+  const last = svg();
+  t.equal(patterns(last).length, 2, 'the definition of the earlier fill is removed');
+  t.equal(foreground(last, 1), 'blue');
+  t.equal(foreground(last, 2), '#000', 'the other item keeps its pattern');
   t.end();
 });
 
