@@ -10,6 +10,36 @@ For [documentation](https://vega.github.io/vega/docs/), [tutorials](https://vega
 
 Try using Vega in the online [Vega Editor](https://vega.github.io/editor/#/examples/vega/bar-chart).
 
+## Install
+
+Vega works in the browser and in Node.js. The [usage guide](https://vega.github.io/vega/usage/) covers each option below in more detail.
+
+**From a CDN.** With no build step, import the ES module from [jsDelivr](https://www.jsdelivr.com/package/npm/vega) in a module script:
+
+```html
+<script type="module">
+  import * as vega from 'https://cdn.jsdelivr.net/npm/vega@6/+esm';
+</script>
+```
+
+If you can't use modules, the self-contained bundle loads with a regular script tag and defines a global `vega` variable:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/vega@6"></script>
+```
+
+**From a package manager.** For an application or library, install Vega with npm, yarn, pnpm or your preferred package manager, then import it:
+
+```sh
+npm install vega   # or: yarn add vega, pnpm add vega
+```
+
+```js
+import * as vega from 'vega';
+```
+
+To drop a Vega or Vega-Lite chart into a page with less code, see [Vega-Embed](https://github.com/vega/vega-embed). To render static PDF, PNG or SVG images from the command line (`vg2pdf`, `vg2png`, `vg2svg`), install the [`vega-cli`](packages/vega-cli) package.
+
 ## Contributions, Development, and Support
 
 Interested in contributing to Vega? Please see our [contribution and development guidelines](CONTRIBUTING.md), subject to our [code of conduct](https://github.com/vega/.github/blob/master/CODE_OF_CONDUCT.md).
