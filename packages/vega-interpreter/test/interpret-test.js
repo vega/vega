@@ -76,3 +76,36 @@ tape('Interpreter filters a dataset with a global regexp literal', async t => {
   t.deepEqual(view.data('table').map(d => d.name), names, 'all rows pass the filter');
   t.end();
 });
+
+tape('Interpreter drops toJSON as an object key', t => {
+  const run = expr => interpret(vega.parseExpression(expr), {}, {}, {});
+  const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+  // eslint-disable-next-line no-console
+  const error = console.error;
+  const messages = [];
+  // eslint-disable-next-line no-console
+  console.error = msg => messages.push(msg);
+  let unquoted, quoted, mixed, similar;
+  try {
+    // `toJSON` is not an Object.prototype member, so it is not covered by the
+    // derived set and is listed explicitly. It is dropped quoted and unquoted alike.
+    unquoted = run('{toJSON: 1}');
+    quoted = run('{"toJSON": 1}');
+    mixed = run('{a: 1, toJSON: 2}');
+    similar = run('{toJSON_: 1, tojson: 2}');
+  } finally {
+    // eslint-disable-next-line no-console
+    console.error = error;
+  }
+
+  t.notOk(hasOwn(unquoted, 'toJSON'), 'unquoted key is dropped');
+  t.notOk(hasOwn(quoted, 'toJSON'), 'quoted key is dropped');
+  t.deepEqual(mixed, {a: 1}, 'other keys are kept');
+  t.equal(messages.length, 3, 'each dropped key is reported');
+
+  // Similarly named keys are unaffected.
+  t.deepEqual(similar, {toJSON_: 1, tojson: 2});
+
+  t.end();
+});

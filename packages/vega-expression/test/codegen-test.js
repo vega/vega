@@ -359,3 +359,22 @@ tape('Codegen rejects then as an object key', t => {
 
   t.end();
 });
+
+tape('Codegen rejects toJSON as an object key', t => {
+  const codegen = vega.codegenExpression({ globalvar: 'global' });
+  const compile = str => () => codegen(vega.parseExpression(str));
+
+  // `toJSON` is not an Object.prototype member, so it is not covered by the
+  // derived set and is listed explicitly. It is rejected quoted and unquoted alike.
+  t.throws(compile('{toJSON: 1}'), /Illegal property/);
+  t.throws(compile('{"toJSON": 1}'), /Illegal property/);
+
+  // Also rejected when it is not the first key.
+  t.throws(compile('{a: 1, toJSON: 2}'), /Illegal property/);
+
+  // Similarly named keys are unaffected.
+  t.doesNotThrow(compile('{toJSON_: 1}'));
+  t.doesNotThrow(compile('{tojson: 1}'));
+
+  t.end();
+});
