@@ -523,3 +523,33 @@ tape('Aggregate mean handles infinite values', t => {
 
   t.end();
 });
+
+tape('Aggregate mean and variance handle very large values', t => {
+  const cases = [
+    // The Dekker split overflows at this magnitude, so these fall
+    // back to the plain update and match the uncompensated result.
+    {values: [1e301, 1e301], mean: 1e301, variance: 0},
+    {values: [1e301, -1e301], mean: 0, variance: Infinity}
+  ];
+
+  for (const {values, mean, variance} of cases) {
+    const data = values.map(v => ({v}));
+    var v = field('v'),
+        df = new Dataflow(),
+        col = df.add(Collect),
+        agg = df.add(Aggregate, {
+          fields: [v, v],
+          ops: ['mean', 'variance'],
+          as: ['mean', 'variance'],
+          pulse: col
+        }),
+        out = df.add(Collect, {pulse: agg});
+
+    df.pulse(col, changeset().insert(data)).run();
+    const d = out.value[0];
+    t.equal(d.mean, mean, `mean for ${values}: ${d.mean}`);
+    t.equal(d.variance, variance, `variance for ${values}: ${d.variance}`);
+  }
+
+  t.end();
+});
