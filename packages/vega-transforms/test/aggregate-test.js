@@ -466,3 +466,60 @@ tape('Aggregate variance does not depend on removed large values', t => {
 
   t.end();
 });
+
+tape('Aggregate mean and variance handle string and date values', t => {
+  const cases = [
+    {values: ['1', '2', '3'], mean: 2, variance: 1},
+    {values: [new Date(1000), new Date(2000), new Date(3000)],
+     mean: 2000, variance: 1000000}
+  ];
+
+  for (const {values, mean, variance} of cases) {
+    const data = values.map(v => ({v}));
+    var v = field('v'),
+        df = new Dataflow(),
+        col = df.add(Collect),
+        agg = df.add(Aggregate, {
+          fields: [v, v],
+          ops: ['mean', 'variance'],
+          as: ['mean', 'variance'],
+          pulse: col
+        }),
+        out = df.add(Collect, {pulse: agg});
+
+    df.pulse(col, changeset().insert(data)).run();
+    let d = out.value[0];
+    t.equal(d.mean, mean, `mean for ${values}: ${d.mean}`);
+    t.equal(d.variance, variance, `variance for ${values}: ${d.variance}`);
+
+    // Removing the first value leaves the last two.
+    df.pulse(col, changeset().remove([data[0]])).run();
+    d = out.value[0];
+    t.equal(d.mean, mean + (values[1] - values[0]) / 2,
+      `mean after remove for ${values}: ${d.mean}`);
+    t.ok(d.variance > 0, `variance after remove for ${values}: ${d.variance}`);
+  }
+
+  t.end();
+});
+
+tape('Aggregate mean handles infinite values', t => {
+  const data = [{v: 1}, {v: -Infinity}];
+  var v = field('v'),
+      df = new Dataflow(),
+      col = df.add(Collect),
+      agg = df.add(Aggregate, {
+        fields: [v, v],
+        ops: ['mean', 'variance'],
+        as: ['mean', 'variance'],
+        pulse: col
+      }),
+      out = df.add(Collect, {pulse: agg});
+
+  df.pulse(col, changeset().insert(data)).run();
+  const d = out.value[0];
+  t.equal(d.mean, -Infinity, `mean: ${d.mean}`);
+  t.ok(Number.isNaN(d.variance), `variance: ${d.variance}`);
+
+  t.end();
+});
