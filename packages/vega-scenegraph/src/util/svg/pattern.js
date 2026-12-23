@@ -1,5 +1,5 @@
 import {resolvePattern} from '../pattern.js';
-import {domChild, domClear, domCreate} from '../dom.js';
+import {domChild, domCreate} from '../dom.js';
 import metadata from './metadata.js';
 
 const svgns = metadata.xmlns;
@@ -77,7 +77,7 @@ export function patternRelease(defs, el) {
 }
 
 function release(defs, def) {
-  // a definition made before the definitions were last cleared is not in them
+  // a definition made before the renderer was last initialized is not in them
   if (--def.users === 0 && defs[def.key] === def) {
     delete defs[def.key];
     if (def.el) def.el.remove();
@@ -100,15 +100,11 @@ export function updatePatterns(el, defs, index) {
   if (!all.length) return index;
 
   const container = domChild(el, index, 'g', svgns);
-  const unwritten = all.filter(def => !def.el);
-
-  // if none is written the definitions were cleared, and any element here
-  // belongs to a definition that is no longer in them
-  if (unwritten.length === all.length) domClear(container, 0);
-
-  unwritten.forEach(def => {
-    def.el = createNode(container.ownerDocument, describe(def));
-    container.appendChild(def.el);
+  all.forEach(def => {
+    if (!def.el) {
+      def.el = createNode(container.ownerDocument, describe(def));
+      container.appendChild(def.el);
+    }
   });
   return index + 1;
 }

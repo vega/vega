@@ -241,6 +241,8 @@ export default class SVGStringRenderer extends Renderer {
 
     m.open('defs');
 
+    markupPatterns(m, pattern);
+
     for (const id in gradient) {
       const def = gradient[id],
             stops = def.stops;
@@ -314,8 +316,6 @@ export default class SVGStringRenderer extends Renderer {
       }
       m.close();
     }
-
-    markupPatterns(m, pattern);
 
     m.close();
   }

@@ -436,6 +436,66 @@ tape('SVGRenderer writes a pattern definition once', t => {
   t.end();
 });
 
+tape('SVGRenderer keeps pattern definitions through a full redraw', t => {
+  const linear = {
+    gradient: 'linear', x1: 0, y1: 0, x2: 1, y2: 0,
+    stops: [{offset: 0, color: 'red'}, {offset: 1, color: 'blue'}]
+  };
+  const root = scene([
+    {marktype: 'rect', items: [
+      {x: 0, y: 0, width: 30, height: 30, fill: circles()},
+      {x: 40, y: 0, width: 30, height: 30, fill: circles()},
+      {x: 80, y: 0, width: 30, height: 30, fill: 'steelblue'}
+    ]},
+    {marktype: 'symbol', items: [
+      {x: 23, y: 87, size: 400, fill: circles({foreground: 'red'})}
+    ]}
+  ]);
+  const [rects, symbols] = root.items[0].items;
+  const [a, b, c] = rects.items;
+  const r = renderer().render(root);
+  const svg = r.canvas();
+  const before = patterns(svg);
+  const fills = () => [a, b, symbols.items[0]].map(item => item._svg.getAttribute('fill'));
+  const refs = fills();
+  t.equal(before.length, 2);
+
+  // nothing is dirty after a resize, so every item is drawn again
+  const changes = changesToDefs(svg, () => r.resize(SIZE + 10, SIZE).render(root));
+  t.equal(changes, 0, 'no definition is written again');
+  t.deepEqual(fills(), refs, 'the items are filled as before');
+
+  // other definitions come and go
+  c.fill = linear;
+  r.render(root);
+  c.fill = 'steelblue';
+  r.render(root);
+  const after = patterns(svg);
+  t.ok(after.length === 2 && after.every((el, i) => el === before[i]), 'the elements are kept');
+  t.deepEqual([...svg.querySelector('defs').children].map(el => el.tagName), ['g']);
+
+  // a definition is still removed with the last item that uses it
+  a.fill = b.fill = 'steelblue';
+  r.render(root);
+  const left = patterns(svg);
+  t.ok(left.length === 1 && left[0] === before[1], 'the definition of the symbol is left');
+  t.end();
+});
+
+tape('SVGRenderer writes its pattern definitions again when initialized again', t => {
+  const root = scene([{
+    marktype: 'rect',
+    items: [{x: 0, y: 0, width: 30, height: 30, fill: circles()}]
+  }]);
+  const r = renderer().render(root);
+
+  r.initialize(doc.body, SIZE, SIZE).render(root);
+  const svg = r.canvas();
+  t.equal(patterns(svg).length, 1);
+  t.equal(patternOf(svg, '.mark-rect path'), patterns(svg)[0], 'the item is filled with it');
+  t.end();
+});
+
 tape('SVGRenderer keeps pattern and radial gradient definitions apart', t => {
   const radial = {
     gradient: 'radial', x1: 0.5, y1: 0.5, r1: 0, x2: 0.5, y2: 0.5, r2: 0.5,
@@ -458,7 +518,7 @@ tape('SVGRenderer keeps pattern and radial gradient definitions apart', t => {
   // a radial gradient is wrapped in a pattern element of its own
   b.fill = radial;
   r.render(root);
-  t.deepEqual(tags(), ['pattern', 'radialGradient', 'g']);
+  t.deepEqual(tags(), ['g', 'pattern', 'radialGradient']);
   t.equal(patterns(svg).length, 1);
   t.deepEqual(geometry(patterns(svg)[0]), [0, 0, 10, 10]);
   t.equal(svg.querySelector('defs > pattern').getAttribute('viewBox'), '0,0,1,1');
@@ -467,7 +527,7 @@ tape('SVGRenderer keeps pattern and radial gradient definitions apart', t => {
   a.fill = radial;
   b.fill = circles();
   r.render(root);
-  t.deepEqual(tags(), ['pattern', 'radialGradient', 'g']);
+  t.deepEqual(tags(), ['g', 'pattern', 'radialGradient']);
   t.equal(patterns(svg)[0].hasAttribute('viewBox'), false);
   t.deepEqual([...patterns(svg)[0].children].map(el => el.tagName), ['path']);
 
