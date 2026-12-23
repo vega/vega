@@ -18,17 +18,19 @@ const SPLITTER = 134217729; // 2^27 + 1, for Dekker splitting
 function twoSum(a, b) {
   const s = a + b,
         bb = s - a;
-  return [s, (a - (s - bb)) + (b - bb)];
+  // The error term is Infinity - Infinity for non-finite sums.
+  return Number.isFinite(s) ? [s, (a - (s - bb)) + (b - bb)] : [s, 0];
 }
 
 function quickTwoSum(a, b) {
   const s = a + b;
-  return [s, b - (s - a)];
+  return Number.isFinite(s) ? [s, b - (s - a)] : [s, 0];
 }
 
 function twoProduct(a, b) {
-  const p = a * b,
-        ca = SPLITTER * a,
+  const p = a * b;
+  if (!Number.isFinite(p)) return [p, 0];
+  const ca = SPLITTER * a,
         cb = SPLITTER * b,
         ah = ca - (ca - a),
         bh = cb - (cb - b),
@@ -48,15 +50,18 @@ function ddMul(ah, al, bh, bl) {
 }
 
 function ddDivInt(ah, al, n) {
-  const q1 = ah / n,
-        [p, e] = twoProduct(q1, n),
+  const q1 = ah / n;
+  if (!Number.isFinite(q1)) return [q1, 0];
+  const [p, e] = twoProduct(q1, n),
         q2 = (((ah - p) - e) + al) / n;
   return quickTwoSum(q1, q2);
 }
 
 // Difference between v and the compensated mean, as a pair.
+// The +v matches sum: values can be strings or Dates, and plain
+// addition would join text instead of adding numbers.
 function meanDelta(m, v) {
-  const [h, l] = twoSum(v, -m.mean);
+  const [h, l] = twoSum(+v, -m.mean);
   return quickTwoSum(h, l - m.mean_c);
 }
 
@@ -84,7 +89,7 @@ function updateDev(m, v, sign) {
 // behind by values that have been removed.
 function devValue(m) {
   const dev = m.dev + m.dev_c;
-  return dev > 1e-24 * m.dev_scale ? dev : 0;
+  return dev > 1e-24 * m.dev_scale || Number.isNaN(dev) ? dev : 0;
 }
 
 const base_op = {
