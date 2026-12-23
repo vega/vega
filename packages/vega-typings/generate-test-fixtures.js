@@ -1,3 +1,4 @@
+// Generate TypeScript fixtures for valid Vega specs and their dataflows in one Node process.
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
