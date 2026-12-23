@@ -40,8 +40,6 @@
     "vega-util": "^2.1.4"
   },
   "devDependencies": {
-    "vega-transforms": "5.2.4",
-    "vega-view": "6.2.2",
-    "vega-view-transforms": "5.2.3"
+    "vega-transforms": "5.2.4"
   }
 }
