@@ -32,3 +32,19 @@ tape('extend extends objects with other object properties', t => {
 
   t.end();
 });
+
+tape('extend ignores special object keys', t => {
+  const target = {a: 1};
+  const src = JSON.parse('{"__proto__":{"x":1},"constructor":2,"prototype":3,"b":4}');
+  const out = vega.extend(target, src);
+
+  t.equal(out, target);
+  t.deepEqual(out, {a: 1, b: 4});
+  t.equal(Object.getPrototypeOf(out), Object.prototype);
+  t.equal(Object.hasOwn(out, '__proto__'), false);
+  t.equal(Object.hasOwn(out, 'constructor'), false);
+  t.equal(Object.hasOwn(out, 'prototype'), false);
+  t.equal(out.x, undefined);
+
+  t.end();
+});

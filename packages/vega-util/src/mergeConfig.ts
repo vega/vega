@@ -1,8 +1,11 @@
+import hasOwnProperty from './hasOwnProperty.js';
 import {isArray} from './isArray.js';
-import isObject from './isObject.js';
+import isLegalKey from './isLegalKey.js';
+import isString from './isString.js';
 
 
-const isLegalKey = (key: string) => key !== '__proto__' && key !== 'constructor' && key !== 'prototype';
+const isConfigObject = (v: unknown): v is ConfigObject =>
+  typeof v === 'object' && v !== null && !isArray(v);
 
 /** Represents any valid configuration value (primitives, arrays, or nested config objects). */
 type ConfigValue =
@@ -43,6 +46,7 @@ export function mergeConfig<C extends object>(...configs: C[]): C;
 export function mergeConfig(...configs: Partial<VegaConfig>[]): VegaConfig {
   return configs.reduce<VegaConfig>((out, source) => {
     for (const key in source) {
+      if (!hasOwnProperty(source, key)) continue;
       if (key === 'signals') {
         // for signals, we merge the signals arrays
         // source signals take precedence over
@@ -70,18 +74,20 @@ export function writeConfig(
   value: unknown,
   recurse?: boolean | object | null
 ): void {
-  if (!isLegalKey(key)) return;
+  if (!isString(key) || !isLegalKey(key)) return;
 
   const out = output as ConfigObject;
   let k: string, o: ConfigObject;
-  if (isObject(value) && !isArray(value)) {
-    const valueObj = value as ConfigObject;
-    o = (isObject(out[key]) ? out[key] : (out[key] = {})) as ConfigObject;
-    for (k in valueObj) {
-      if (recurse && (recurse === true || (recurse as Record<string, unknown>)[k])) {
-        writeConfig(o, k, valueObj[k]);
+  if (isConfigObject(value)) {
+    o = hasOwnProperty(out, key) && isConfigObject(out[key])
+      ? out[key]
+      : (out[key] = {});
+    for (k in value) {
+      if (!hasOwnProperty(value, k)) continue;
+      if (recurse === true || (isConfigObject(recurse) && hasOwnProperty(recurse, k) && recurse[k])) {
+        writeConfig(o, k, value[k]);
       } else if (isLegalKey(k)) {
-        o[k] = valueObj[k];
+        o[k] = value[k];
       }
     }
   } else {
@@ -97,7 +103,7 @@ function mergeNamed(
   if (a == null) return b;
   if (b == null) return a;
 
-  const map: Record<string, number> = {};
+  const map: Record<string, number> = Object.create(null);
   const out: NamedSignal[] = [];
 
   function add(item: NamedSignal): void {

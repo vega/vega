@@ -186,3 +186,58 @@ tape('mergeConfig only recurses legend.layout, not other legend properties', t =
 
   t.end();
 });
+
+tape('writeConfig and mergeConfig treat inherited Object.prototype names as own keys', t => {
+  const origHasOwnCall = Object.prototype.hasOwnProperty.call;
+  const origToStringBind = Object.prototype.toString.bind;
+
+  try {
+    const merged = vega.mergeConfig(
+      {},
+      JSON.parse('{"hasOwnProperty":{"call":"x"},"toString":{"bind":"y"}}'),
+      {
+        style: JSON.parse('{"hasOwnProperty":{"call":"x"}}'),
+        legend: JSON.parse('{"toString":{"bind":"y"}}')
+      }
+    );
+
+    t.equal(Object.prototype.hasOwnProperty.call, origHasOwnCall);
+    t.equal(Object.prototype.toString.bind, origToStringBind);
+    t.equal(Object.prototype.hasOwnProperty.call({}, 'a'), false);
+    t.equal(Object.hasOwn(merged, 'hasOwnProperty'), true);
+    t.deepEqual(merged.hasOwnProperty, {call: 'x'});
+  } finally {
+    Object.prototype.hasOwnProperty.call = origHasOwnCall;
+    Object.prototype.toString.bind = origToStringBind;
+  }
+
+  t.end();
+});
+
+tape('writeConfig ignores non-string keys without coercing them', t => {
+  let calls = 0;
+  try {
+    const out = {};
+    vega.writeConfig(out, ['__proto__'], {a: 1});
+    vega.writeConfig(out, ['constructor'], {a: 1});
+    vega.writeConfig(out, ['prototype'], {a: 1});
+    vega.writeConfig(out, {toString() { ++calls; return 'ok'; }}, {a: 1});
+
+    t.equal(({}).a, undefined);
+    t.equal(calls, 0);
+    t.deepEqual(out, {});
+  } finally {
+    delete Object.prototype.a;
+  }
+
+  t.end();
+});
+
+tape('mergeConfig merges signals whose names match Object.prototype properties', t => {
+  const result = vega.mergeConfig(
+    {signals: [{name: 'toString', value: 1}, {name: 'a', value: 2}]},
+    {signals: [{name: 'toString', value: 3}]}
+  );
+  t.deepEqual(result.signals, [{name: 'toString', value: 3}, {name: 'a', value: 2}]);
+  t.end();
+});
