@@ -1,0 +1,27 @@
+name: Node compatibility
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/test.yml'
+      - '.github/workflows/test-compat.yml'
+      - '.npmrc'
+      - 'package-lock.json'
+      - '**/package.json'
+      - '**/rollup.config.js'
+      - '**/tsconfig*.json'
+      - 'babel.config.js'
+      - 'eslint.config.js'
+      - 'lerna.json'
+      - 'scripts/**'
+      - 'packages/vega-canvas/**'
+      - 'packages/vega-typings/build-tests.sh'
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    uses: ./.github/workflows/test.yml
+    with:
+      node_versions: '[24,26]'
