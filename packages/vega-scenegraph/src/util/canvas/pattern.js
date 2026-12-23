@@ -2,13 +2,16 @@ import {resolvePattern} from '../pattern.js';
 import pathParse from '../../path/parse.js';
 import pathRender from '../../path/render.js';
 import {canvas} from 'vega-canvas';
+import {lruCache} from 'vega-util';
 
-// The most entries to keep in each cache. A dropped entry is drawn again
-// when next needed, so this trades memory for redrawing and never changes
-// what is drawn. Most scenes need one entry for each pattern.
-const MAX_ENTRIES = 64;
+// The number of entries that each cache holds before it drops those used
+// least recently. A dropped entry is drawn again when next needed, so this
+// trades memory for redrawing and never changes what is drawn. A scene needs
+// one entry for each distinct pattern, and redraws them on every render if
+// it has more than a cache holds.
+const CACHE_SIZE = 1000;
 
-const cells = new Map();
+const cells = lruCache(CACHE_SIZE);
 const contexts = new WeakMap();
 
 /**
@@ -26,7 +29,10 @@ export default function(context, value) {
 
   let cache = contexts.get(context);
   if (!cache) {
-    contexts.set(context, cache = {fills: new Map(), scalable: isScalable(context)});
+    contexts.set(context, cache = {
+      fills: lruCache(CACHE_SIZE),
+      scalable: isScalable(context)
+    });
   }
 
   const cell = pattern.spec.tileSize;
@@ -47,7 +53,7 @@ export default function(context, value) {
       matrix.b = matrix.c = matrix.e = matrix.f = 0;
       fill.setTransform(matrix);
     }
-    remember(cache.fills, key, fill);
+    cache.fills.set(key, fill);
   }
   return fill;
 }
@@ -83,13 +89,7 @@ function cellImage({key, spec}, size) {
       context.lineWidth = spec.strokeWidth;
       context.stroke();
     }
-    remember(cells, id, image);
+    cells.set(id, image);
   }
   return image;
-}
-
-function remember(cache, key, value) {
-  // make room by dropping the entry that was added first
-  if (cache.size >= MAX_ENTRIES) cache.delete(cache.keys().next().value);
-  cache.set(key, value);
 }

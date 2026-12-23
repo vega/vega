@@ -164,16 +164,36 @@ tape('canvas pattern tiles from the origin of the coordinate space', t => {
   t.end();
 });
 
+// a pattern fill that differs from every other by its color
+const colored = i => ({pattern: {name: 'circles', foreground: `rgb(${i % 256},${i >> 8},0)`}});
+
+tape('canvas pattern is made once for each of the patterns of a scene', t => {
+  const ctx = context();
+  let made = 0;
+  const createPattern = ctx.createPattern.bind(ctx);
+  ctx.createPattern = (...args) => (++made, createPattern(...args));
+
+  // a scene with many distinct patterns, drawn twice
+  const draw = () => {
+    for (let i = 0; i < 1000; ++i) pattern(ctx, colored(i));
+  };
+  draw();
+  made = 0;
+  draw();
+
+  t.equal(made, 0, 'none is made again');
+  t.end();
+});
+
 tape('canvas pattern stays correct beyond the cache size', t => {
   const ctx = context();
-  const fill = i => ({pattern: {name: 'circles', foreground: `rgb(${100 + i},0,0)`}});
 
   // more distinct patterns than a cache holds
-  for (let i = 0; i < 100; ++i) pattern(ctx, fill(i));
-  ctx.fillStyle = pattern(ctx, fill(3));
+  for (let i = 0; i < 2500; ++i) pattern(ctx, colored(i));
+  ctx.fillStyle = pattern(ctx, colored(3));
   ctx.fillRect(0, 0, 10, 10);
 
-  t.deepEqual([...ctx.getImageData(5, 5, 1, 1).data], [103, 0, 0, 255],
+  t.deepEqual([...ctx.getImageData(5, 5, 1, 1).data], [3, 0, 0, 255],
     'a pattern that was dropped is drawn again');
   t.end();
 });
