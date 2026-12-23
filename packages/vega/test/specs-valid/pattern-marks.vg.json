@@ -20,13 +20,8 @@
       }
     },
     {
-      "name": "patternOrigin",
-      "value": "view",
-      "bind": {"input": "select", "name": "origin", "options": ["view", "mark"]}
-    },
-    {
       "name": "patternFill",
-      "update": "{pattern: {name: patternName, origin: patternOrigin}}"
+      "update": "{pattern: {name: patternName}}"
     }
   ],
 
@@ -51,9 +46,7 @@
         {"x": 160, "y": 216, "text": "area"},
         {"x": 290, "y": 216, "text": "trail"},
         {"x": 40, "y": 326, "text": "colors"},
-        {"x": 110, "y": 326, "text": "strokeWidth"},
-        {"x": 180, "y": 326, "text": "origin: view"},
-        {"x": 250, "y": 326, "text": "origin: mark"}
+        {"x": 110, "y": 326, "text": "strokeWidth"}
       ]
     }
   ],
@@ -254,32 +247,6 @@
               "height": {"value": 60},
               "stroke": {"value": "#333"},
               "fill": {"signal": "{pattern: {name: 'grid', strokeWidth: 3}}"}
-            }
-          }
-        },
-        {
-          "type": "rect",
-          "encode": {
-            "enter": {
-              "x": {"value": 143},
-              "y": {"value": 3},
-              "width": {"value": 54},
-              "height": {"value": 54},
-              "stroke": {"value": "#333"},
-              "fill": {"signal": "{pattern: {name: 'houndstooth', origin: 'view'}}"}
-            }
-          }
-        },
-        {
-          "type": "rect",
-          "encode": {
-            "enter": {
-              "x": {"value": 213},
-              "y": {"value": 3},
-              "width": {"value": 54},
-              "height": {"value": 54},
-              "stroke": {"value": "#333"},
-              "fill": {"signal": "{pattern: {name: 'houndstooth', origin: 'mark'}}"}
             }
           }
         }

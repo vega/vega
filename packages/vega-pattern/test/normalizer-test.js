@@ -21,8 +21,7 @@ tape('normalizePatternSpec resolves a built-in pattern with defaults', t => {
     fill: undefined,
     stroke: '#000',
     strokeWidth: 1,
-    background: undefined,
-    origin: 'view'
+    background: undefined
   });
   t.end();
 });
@@ -65,7 +64,7 @@ tape('normalizePatternSpec keeps built-in geometry and paints fixed', t => {
 
 tape('normalizePatternSpec ignores properties it does not support', t => {
   t.deepEqual(
-    normalize({name: 'circles', repeat: false, scale: 2}),
+    normalize({name: 'circles', repeat: false, scale: 2, origin: 'mark'}),
     normalize({name: 'circles'})
   );
   t.end();
@@ -97,15 +96,6 @@ tape('normalizePatternSpec treats transparent paints as absent', t => {
   t.end();
 });
 
-tape('normalizePatternSpec defaults to a view origin', t => {
-  const origin = def => normalize({name: 'crosshatch', ...def}).origin;
-  t.equal(origin({}), 'view');
-  t.equal(origin({origin: 'view'}), 'view');
-  t.equal(origin({origin: 'mark'}), 'mark');
-  t.equal(origin({origin: 'group'}), 'view', 'invalid origin');
-  t.end();
-});
-
 tape('normalizePatternSpec validates the stroke width', t => {
   const width = strokeWidth => normalize({name: 'crosshatch', strokeWidth}).strokeWidth;
   t.equal(width(3), 3);
@@ -124,8 +114,7 @@ tape('patternKey distinguishes patterns that render differently', t => {
     {name: 'circles'},
     {name: 'crosshatch', foreground: 'red'},
     {name: 'crosshatch', background: 'red'},
-    {name: 'crosshatch', strokeWidth: 2},
-    {name: 'crosshatch', origin: 'mark'}
+    {name: 'crosshatch', strokeWidth: 2}
   ].map(key);
   t.equal(new Set(keys).size, keys.length);
   t.end();

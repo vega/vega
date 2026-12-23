@@ -7,9 +7,6 @@ export const SIZE = 200;
 /** A document to render SVG into. */
 export const doc = new jsdom.JSDOM().window.document;
 
-/** Bounds as found on a mark item. */
-export const bounds = (x1, y1, x2, y2) => ({x1, y1, x2, y2});
-
 /**
  * A stand-in for the path generator of a shape mark, which draws a square
  * of the given size at the item position.

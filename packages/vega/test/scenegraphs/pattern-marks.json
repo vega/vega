@@ -111,24 +111,6 @@
               "text": "strokeWidth",
               "font": "sans-serif",
               "fontSize": 10
-            },
-            {
-              "x": 180,
-              "y": 326,
-              "align": "center",
-              "fill": "#444",
-              "text": "origin: view",
-              "font": "sans-serif",
-              "fontSize": 10
-            },
-            {
-              "x": 250,
-              "y": 326,
-              "align": "center",
-              "fill": "#444",
-              "text": "origin: mark",
-              "font": "sans-serif",
-              "fontSize": 10
             }
           ],
           "zindex": 0
@@ -429,40 +411,6 @@
                       "x": 70,
                       "width": 60,
                       "height": 60,
-                      "fill": {},
-                      "stroke": "#333"
-                    }
-                  ],
-                  "zindex": 0
-                },
-                {
-                  "marktype": "rect",
-                  "role": "mark",
-                  "interactive": true,
-                  "clip": false,
-                  "items": [
-                    {
-                      "x": 143,
-                      "y": 3,
-                      "width": 54,
-                      "height": 54,
-                      "fill": {},
-                      "stroke": "#333"
-                    }
-                  ],
-                  "zindex": 0
-                },
-                {
-                  "marktype": "rect",
-                  "role": "mark",
-                  "interactive": true,
-                  "clip": false,
-                  "items": [
-                    {
-                      "x": 213,
-                      "y": 3,
-                      "width": 54,
-                      "height": 54,
                       "fill": {},
                       "stroke": "#333"
                     }

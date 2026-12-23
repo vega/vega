@@ -215,12 +215,6 @@ export interface BasePattern {
    * __Default value:__ `1`
    */
   strokeWidth?: number;
-  /**
-   * The point from which pattern tiles are laid out. Use `"view"` for the origin of the coordinate space of the enclosing group, such that neighboring marks share one continuous pattern. Use `"mark"` for the position of each mark item. Has no effect on text marks, whose pattern is always laid out from the text position.
-   *
-   * __Default value:__ `"view"`
-   */
-  origin?: 'view' | 'mark';
 }
 
 /**

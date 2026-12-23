@@ -1,4 +1,4 @@
-import {mod, patternOrigin, resolvePattern} from '../pattern.js';
+import {resolvePattern} from '../pattern.js';
 import {domChild, domClear, domCreate} from '../dom.js';
 import metadata from './metadata.js';
 
@@ -36,10 +36,9 @@ export function patternRef(value, defs, base, item, el) {
   }
 
   const {spec} = pattern;
-  const origin = patternOrigin(spec, item);
   const element = elementSpace(item);
-  const x = round(mod(origin.x - element.x, spec.tileSize));
-  const y = round(mod(origin.y - element.y, spec.tileSize));
+  const x = round(mod(-element.x, spec.tileSize));
+  const y = round(mod(-element.y, spec.tileSize));
   const key = `${pattern.key}${x},${y},${element.transform}`;
 
   const def = defs[key] || (defs[key] = {
@@ -132,7 +131,9 @@ export function markupPatterns(m, defs) {
  * An SVG pattern is laid out in the coordinate space of the element it
  * fills, which for some marks is translated, rotated or scaled to the item.
  * Returns that translation, and a transform that undoes the rest, so that
- * the pattern can be placed in the space of the item's group instead.
+ * the pattern can be placed in the space of the item's group instead. Text
+ * is the exception: its pattern stays in the space of the text element, as
+ * the canvas renderer fills text from the same point.
  */
 function elementSpace(item) {
   const type = item.mark && item.mark.marktype;
@@ -208,4 +209,11 @@ const PRECISION = 1e3;
 
 function round(value) {
   return Math.round(value * PRECISION) / PRECISION;
+}
+
+/**
+ * The remainder of a value within a period, in the range [0, period).
+ */
+function mod(value, period) {
+  return ((value % period) + period) % period;
 }

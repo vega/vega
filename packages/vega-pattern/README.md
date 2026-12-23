@@ -24,11 +24,10 @@ The returned object has the following properties:
 - *stroke*: The stroke color of the geometry, or `undefined` if it is not stroked.
 - *strokeWidth*: The stroke width of the geometry.
 - *background*: The color to paint behind the geometry, or `undefined` for none.
-- *origin*: One of `"view"` or `"mark"`.
 
 ```js
 normalizePatternSpec({pattern: {name: 'circles', foreground: 'red'}});
-// {shape: 'M 3.33 5 a ...', tileSize: 10, fill: 'red', origin: 'view'}
+// {shape: 'M 3.33 5 a ...', tileSize: 10, fill: 'red'}
 ```
 
 <a name="patternKey" href="#patternKey">#</a>

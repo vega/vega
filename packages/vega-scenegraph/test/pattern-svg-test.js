@@ -70,7 +70,7 @@ tape('svg renderers agree on pattern output', t => {
   const marks = () => [
     {marktype: 'rect', items: [
       {x: 10, y: 10, width: 50, height: 50, fill: circles()},
-      {x: 73, y: 14, width: 50, height: 50, fill: circles({origin: 'mark'})},
+      {x: 73, y: 14, width: 50, height: 50, fill: circles({foreground: 'red'})},
       {x: 130, y: 10, width: 50, height: 50, fill: {pattern: {name: 'waves'}}},
       {x: 10, y: 70, width: 50, height: 50,
         fill: {pattern: {name: 'crosshatch', background: '#eee', strokeWidth: 2}}},
@@ -96,25 +96,28 @@ tape('svg renderers agree on pattern output', t => {
 });
 
 tape('svg pattern definitions are shared by items that tile alike', t => {
-  const svg = render([{
-    marktype: 'rect',
-    items: [
+  const svg = render([
+    {marktype: 'rect', items: [
       {x: 0, y: 0, width: 30, height: 30, fill: circles()},
       {x: 45, y: 5, width: 30, height: 30, fill: circles()},
-      {x: 90, y: 0, width: 30, height: 30, fill: circles({foreground: 'red'})},
-      // a mark origin shares a definition when the tiles fall in the same place
-      {x: 20, y: 40, width: 30, height: 30, fill: circles({origin: 'mark'})},
-      {x: 60, y: 80, width: 30, height: 30, fill: circles({origin: 'mark'})},
-      {x: 63, y: 120, width: 30, height: 30, fill: circles({origin: 'mark'})}
-    ]
-  }]);
+      {x: 90, y: 0, width: 30, height: 30, fill: circles({foreground: 'red'})}
+    ]},
+    // elements translated to the item share a definition when the tiles
+    // fall in the same place
+    {marktype: 'symbol', items: [
+      {x: 23, y: 47, size: 400, fill: circles()},
+      {x: 63, y: 87, size: 400, fill: circles()},
+      {x: 66, y: 127, size: 400, fill: circles()}
+    ]}
+  ]);
 
-  const fills = [...svg.querySelectorAll('.mark-rect path')].map(el => el.getAttribute('fill'));
+  const fills = [...svg.querySelectorAll('.mark-rect path, .mark-symbol path')]
+    .map(el => el.getAttribute('fill'));
   t.equal(patterns(svg).length, 4);
-  t.equal(fills[0], fills[1], 'equal view-origin fills');
+  t.equal(fills[0], fills[1], 'equal fills');
   t.notEqual(fills[0], fills[2], 'different foreground');
-  t.equal(fills[3], fills[4], 'mark origins a whole number of tiles apart');
-  t.notEqual(fills[4], fills[5], 'mark origins out of phase');
+  t.equal(fills[3], fills[4], 'symbols a whole number of tiles apart');
+  t.notEqual(fills[4], fills[5], 'symbols out of phase');
   t.end();
 });
 
@@ -156,23 +159,16 @@ tape('svg pattern definition describes the tile', t => {
 
 tape('svg pattern is positioned in the coordinate space of the group', t => {
   const fill = circles();
-  const origin = circles({origin: 'mark'});
   const svg = render([
-    {marktype: 'rect', items: [
-      {x: 13, y: 27, width: 30, height: 30, fill},
-      {x: 13, y: 27, width: 30, height: 30, fill: origin}
-    ]},
-    {marktype: 'symbol', items: [
-      {x: 37, y: 82, size: 400, fill},
-      {x: 37, y: 82, size: 400, fill: origin}
-    ]},
+    {marktype: 'rect', items: [{x: 13, y: 27, width: 30, height: 30, fill}]},
+    {marktype: 'symbol', items: [{x: 37, y: 82, size: 400, fill}]},
     {marktype: 'arc', items: [
       {x: 104, y: 51, outerRadius: 20, startAngle: 0, endAngle: 2, fill}
     ]},
     {marktype: 'shape', shape: square(20), items: [{x: 18, y: 9, fill}]},
     {marktype: 'group', name: 'inner', items: [{x: 122, y: 133, width: 40, height: 40, fill}]},
     {marktype: 'area', items: [
-      {x: 23, y: 150, height: 30, fill: origin},
+      {x: 23, y: 150, height: 30, fill},
       {x: 60, y: 160, height: 20}
     ]}
   ]);
@@ -180,13 +176,11 @@ tape('svg pattern is positioned in the coordinate space of the group', t => {
   const position = selector => geometry(patternOf(svg, selector)).slice(0, 2);
 
   // elements drawn in group coordinates need no adjustment
-  t.deepEqual(position('.mark-rect path:nth-child(1)'), [0, 0], 'rect');
-  t.deepEqual(position('.mark-rect path:nth-child(2)'), [3, 7], 'rect, mark origin');
-  t.deepEqual(position('.mark-area path'), [3, 0], 'area, mark origin');
+  t.deepEqual(position('.mark-rect path'), [0, 0], 'rect');
+  t.deepEqual(position('.mark-area path'), [0, 0], 'area');
 
   // elements translated to the item offset the pattern to compensate
-  t.deepEqual(position('.mark-symbol path:nth-child(1)'), [3, 8], 'symbol');
-  t.deepEqual(position('.mark-symbol path:nth-child(2)'), [0, 0], 'symbol, mark origin');
+  t.deepEqual(position('.mark-symbol path'), [3, 8], 'symbol');
   t.deepEqual(position('.mark-arc path'), [6, 9], 'arc');
   t.deepEqual(position('.mark-shape path'), [2, 1], 'shape');
   t.deepEqual(position('.inner path.background'), [8, 7], 'group');
@@ -262,12 +256,12 @@ tape('svg pattern rides the text element', t => {
     marktype: 'text',
     items: [
       {x: 33, y: 47, text: 'abc', fontSize: 20, fill: circles()},
-      {x: 81, y: 12, dx: 3, text: 'abc', fontSize: 20, angle: 40, fill: circles({origin: 'mark'})}
+      {x: 81, y: 12, dx: 3, text: 'abc', fontSize: 20, angle: 40, fill: circles({foreground: 'red'})}
     ]
   }]);
 
   const defs = patterns(svg);
-  t.deepEqual(defs.map(geometry), [[0, 0, 10, 10], [0, 0, 10, 10]], 'origin does not apply');
+  t.deepEqual(defs.map(geometry), [[0, 0, 10, 10], [0, 0, 10, 10]], 'laid out from the text');
   t.deepEqual(defs.map(def => def.hasAttribute('patternTransform')), [false, false]);
   t.end();
 });
@@ -335,18 +329,18 @@ tape('SVGStringRenderer drops pattern definitions between renders', t => {
 
 tape('SVGRenderer updates a pattern for an item that moves', t => {
   const root = scene([{
-    marktype: 'rect',
-    items: [{x: 0, y: 0, width: 30, height: 30, fill: circles({origin: 'mark'})}]
+    marktype: 'symbol',
+    items: [{x: 20, y: 20, size: 400, fill: circles()}]
   }]);
   const [item] = root.items[0].items[0].items;
   const r = renderer().render(root);
-  t.deepEqual(geometry(patternOf(r.canvas(), '.mark-rect path')), [0, 0, 10, 10]);
+  t.deepEqual(geometry(patternOf(r.canvas(), '.mark-symbol path')), [0, 0, 10, 10]);
 
-  item.x = 4;
-  item.bounds.set(4, 0, 34, 30);
+  item.x = 24;
+  item.bounds.translate(4, 0);
   r.dirty(item);
   r.render(root);
-  t.deepEqual(geometry(patternOf(r.canvas(), '.mark-rect path')), [4, 0, 10, 10]);
+  t.deepEqual(geometry(patternOf(r.canvas(), '.mark-symbol path')), [6, 0, 10, 10]);
   t.equal(patterns(r.canvas()).length, 1, 'the definition it moved from is removed');
   t.end();
 });

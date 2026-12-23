@@ -7,7 +7,7 @@ export default function(context, item, opacity) {
   if (opacity > 0) {
     context.globalAlpha = opacity;
     context.fillStyle = isPattern(item.fill)
-      ? pattern(context, item, item.fill) || 'transparent'
+      ? pattern(context, item.fill) || 'transparent'
       : color(context, item, item.fill);
     return true;
   } else {

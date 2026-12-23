@@ -28,5 +28,4 @@ export interface NormalizedPattern {
   stroke?: string;
   strokeWidth?: number;
   background?: string;
-  origin: 'view' | 'mark';
 }

@@ -14,7 +14,7 @@ const TILE = 10;
 // (0 to 255) must agree exactly; loosen only if a canvas build proves to differ
 const ALPHA_TOLERANCE = 0;
 
-const circles = origin => ({pattern: {name: 'circles', origin}});
+const circles = {pattern: {name: 'circles'}};
 
 // a pattern that paints every pixel of a fill, as a solid color does
 const opaque = {pattern: {name: 'circles', foreground: '#000', background: '#000'}};
@@ -143,7 +143,7 @@ function compose(m, list) {
 // tiles laid out from the origin of the view
 const tiles = alpha({
   marktype: 'rect',
-  items: [{x: 0, y: 0, width: SIZE, height: SIZE, fill: circles('view')}]
+  items: [{x: 0, y: 0, width: SIZE, height: SIZE, fill: circles}]
 });
 
 const wrap = v => ((Math.floor(v) % TILE) + TILE) % TILE;
@@ -152,7 +152,7 @@ const wrap = v => ((Math.floor(v) % TILE) + TILE) % TILE;
 // from the tiles that a tile space places there. Only pixels that the mark
 // covers completely are compared, as found by painting it with a solid color.
 function compare(mark, [a, b, c, d, e, f]) {
-  const painted = alpha(mark(circles('view')));
+  const painted = alpha(mark(circles));
   const solid = alpha(mark('#000'));
   const det = a * d - b * c;
 
@@ -173,17 +173,15 @@ function compare(mark, [a, b, c, d, e, f]) {
   return {covered, differing};
 }
 
-for (const origin of ['view', 'mark']) {
-  tape(`pattern tiles fall alike in svg and canvas for a ${origin} origin`, t => {
-    for (const name in marks) {
-      const mark = fill => marks[name](fill.pattern ? circles(origin) : fill);
-      const {covered, differing} = compare(mark, tileSpace(mark(circles())));
-      t.ok(covered > 500, `${name} is painted`);
-      t.equal(differing, 0, `${name} tiles match`);
-    }
-    t.end();
-  });
-}
+tape('pattern tiles fall alike in svg and canvas', t => {
+  for (const name in marks) {
+    const mark = marks[name];
+    const {covered, differing} = compare(mark, tileSpace(mark(circles)));
+    t.ok(covered > 500, `${name} is painted`);
+    t.equal(differing, 0, `${name} tiles match`);
+  }
+  t.end();
+});
 
 tape('pattern parity test tells misplaced tiles apart', t => {
   const moved = [1, 0, 0, 1, 3, 4];
