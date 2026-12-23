@@ -57,11 +57,6 @@
     "typescript-eslint": "^8.64.0",
     "vega-datasets": "^3.2.1"
   },
-  "overrides": {
-    "tape": {
-      "glob": "13.0.6"
-    }
-  },
   "workspaces": [
     "packages/*"
   ],
