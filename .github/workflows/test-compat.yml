@@ -16,6 +16,7 @@ on:
       - 'scripts/**'
       - 'packages/vega-canvas/**'
       - 'packages/vega-typings/build-tests.sh'
+      - 'packages/vega-typings/generate-test-fixtures.js'
 
 permissions:
   contents: read
