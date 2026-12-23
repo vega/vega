@@ -1,5 +1,31 @@
 import {isTuple} from 'vega-dataflow';
-import {error, isArray, isFunction, isObject, truthy} from 'vega-util';
+import {
+  DisallowedObjectProperties,
+  error, hasOwnProperty, isArray, isFunction, isObject, truthy
+} from 'vega-util';
+
+const BUILTIN_PROTOTYPES = new Set([
+  Object.prototype, Array.prototype, Function.prototype,
+  Map.prototype, Set.prototype, WeakMap.prototype, WeakSet.prototype,
+  RegExp.prototype, Date.prototype, Error.prototype, Promise.prototype
+]);
+
+function isUnsafePrototype(v) {
+  if (!v || typeof v !== 'object') return false;
+  if (BUILTIN_PROTOTYPES.has(v)) return true;
+  return hasOwnProperty(v, 'constructor') && isFunction(v.constructor) && v.constructor.prototype === v;
+}
+
+function isPlainData(v) {
+  if (v == null || typeof v !== 'object') return true;
+  const proto = Object.getPrototypeOf(v);
+  if (proto === null) return true;
+  if (isArray(v)) {
+    const base = Object.getPrototypeOf(proto);
+    return base !== null && Object.getPrototypeOf(base) === null;
+  }
+  return Object.getPrototypeOf(proto) === null;
+}
 
 function equal(a, b) {
   return a === b || a !== a && b !== b ? true
@@ -19,6 +45,7 @@ function equalArray(a, b) {
 
 function equalObject(a, b) {
   for (const key in a) {
+    if (!hasOwnProperty(a, key)) continue;
     if (!equal(a[key], b[key])) return false;
   }
   return true;
@@ -31,9 +58,24 @@ function removePredicate(props) {
 // remove() calls a function argument with each tuple, and a function inserted
 // as data can be passed to a later remove(). Functions nested inside data
 // are not called, so checking the argument values is enough.
-function checkData(value, arg) {
-  if (isFunction(value) || (isArray(value) && value.some(isFunction))) {
-    error('modify ' + arg + ' argument must be data, not a function');
+function checkValue(v, label, plain) {
+  if (isFunction(v)) {
+    error('modify ' + label + ' must be data, not a function');
+  }
+  if (isUnsafePrototype(v)) {
+    error('modify ' + label + ' cannot reference prototype objects');
+  }
+  if (plain && !isPlainData(v)) {
+    error('modify ' + label + ' must be plain data');
+  }
+}
+
+function checkData(value, label, plain = true) {
+  if (isArray(value)) {
+    checkValue(value, label, plain);
+    for (let i = 0, n = value.length; i < n; ++i) checkValue(value[i], label, plain);
+  } else {
+    checkValue(value, label, plain);
   }
 }
 
@@ -52,12 +94,23 @@ export default function(name, insert, remove, toggle, modify, values) {
         input = data.input,
         stamp = df.stamp();
 
-  checkData(insert, 'insert');
-  checkData(remove, 'remove');
-  checkData(toggle, 'toggle');
+  checkData(insert, 'insert argument');
+  checkData(remove, 'remove argument');
+  checkData(toggle, 'toggle argument');
 
   let changes = data.changes,
       predicate, key;
+
+  if (modify) {
+    checkData(modify, 'parameter');
+    for (key in values) {
+      if (!hasOwnProperty(values, key)) continue;
+      if (DisallowedObjectProperties.has(key) || key === 'prototype') {
+        error('modify values contain invalid property name');
+      }
+      checkData(values[key], 'values', false);
+    }
+  }
 
   if (df._trigger === false || !(input.value.length || insert || toggle)) {
     // nothing to do!
@@ -94,15 +147,9 @@ export default function(name, insert, remove, toggle, modify, values) {
   }
 
   if (modify) {
-    if (isFunction(modify)) {
-      throw Error('modify parameter must be a data tuple, not a function');
-    }
     for (key in values) {
-      const value = values[key];
-      if (isFunction(value)) {
-        throw Error('modify values must be data values, not functions');
-      }
-      changes.modify(modify, key, value);
+      if (!hasOwnProperty(values, key)) continue;
+      changes.modify(modify, key, values[key]);
     }
   }
 
