@@ -1,5 +1,6 @@
 import {resetSVGGradientId} from './src/Gradient.js';
 import {resetSVGClipId} from './src/util/svg/clip.js';
+import {resetSVGPatternId} from './src/util/svg/pattern.js';
 
 export {default as Bounds} from './src/Bounds.js';
 export {default as Gradient} from './src/Gradient.js';
@@ -67,4 +68,5 @@ export {path} from 'd3-path';
 export function resetSVGDefIds() {
   resetSVGClipId();
   resetSVGGradientId();
+  resetSVGPatternId();
 }

@@ -195,6 +195,48 @@ export interface RadialGradient extends BaseGradient {
   r2?: number;
 }
 
+/**
+ * @experimental - subject to breaking changes while under active development
+ */
+export interface BasePattern {
+  /**
+   * The color of the shapes and lines that make up the pattern.
+   *
+   * __Default value:__ `"#000"`
+   */
+  foreground?: string;
+  /**
+   * The color painted behind the pattern. If not specified, the pattern has no background.
+   */
+  background?: string;
+  /**
+   * The width of the lines of the pattern, in pixels. Has no effect on patterns made up of filled shapes.
+   *
+   * __Default value:__ `1`
+   */
+  strokeWidth?: number;
+}
+
+/**
+ * @experimental - subject to breaking changes while under active development
+ */
+export interface NamedPattern extends BasePattern {
+  /**
+   * The name of a built-in pattern, such as `"diagonal-stripe"`.
+   */
+  name: string;
+}
+
+/**
+ * @experimental - subject to breaking changes while under active development
+ */
+export interface Pattern {
+  /**
+   * The definition of the pattern to fill with.
+   */
+  pattern: NamedPattern;
+}
+
 export type ColorValueRef =
   | ScaledValueRef<Color>
   | { value: LinearGradient | RadialGradient }
@@ -242,7 +284,7 @@ export interface EncodeEntry {
   yc?: ProductionRule<NumericValueRef>;
   height?: ProductionRule<NumericValueRef>;
   opacity?: ProductionRule<NumericValueRef>;
-  fill?: ProductionRule<ColorValueRef>;
+  fill?: ProductionRule<ColorValueRef | { value: Pattern }>;
   fillOpacity?: ProductionRule<NumericValueRef>;
   stroke?: ProductionRule<ColorValueRef>;
   strokeWidth?: ProductionRule<NumericValueRef>;

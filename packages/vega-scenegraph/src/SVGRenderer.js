@@ -4,10 +4,12 @@ import marks from './marks/index.js';
 import {ariaItemAttributes, ariaMarkAttributes} from './util/aria.js';
 import {cssClass, domChild, domClear, domCreate} from './util/dom.js';
 import {serializeXML} from './util/markup.js';
+import {isPattern} from './util/pattern.js';
 import {fontFamily, fontSize, lineHeight, textLines, textValue} from './util/text.js';
 import {visit} from './util/visit.js';
 import clip from './util/svg/clip.js';
 import metadata from './util/svg/metadata.js';
+import {patternRef, patternRelease, updatePatterns} from './util/svg/pattern.js';
 import {rootAttributes, stylesAttr, stylesCss} from './util/svg/styles.js';
 import {isArray} from 'vega-util';
 
@@ -38,7 +40,7 @@ export default class SVGRenderer extends Renderer {
    */
   initialize(el, width, height, origin, scaleFactor) {
     // create the svg definitions cache
-    this._defs = {};
+    this._defs = {pattern: {}};
     this._clearDefs();
 
     if (el) {
@@ -223,6 +225,7 @@ export default class SVGRenderer extends Renderer {
           // otherwise remove from DOM
           o = item._svg.parentNode;
           if (o) o.removeChild(item._svg);
+          patternRelease(this._defs.pattern, item._svg);
         }
         item._svg = null;
         continue;
@@ -267,7 +270,7 @@ export default class SVGRenderer extends Renderer {
 
     const parent = bind(scene, el, prev, 'g', svg);
     if (markType !== 'group' && markTypes != null && !markTypes.includes(markType)) {
-      domClear(parent, 0);
+      clear(this, parent, 0);
       return scene._svg;
     }
 
@@ -305,7 +308,7 @@ export default class SVGRenderer extends Renderer {
       visit(scene, process);
     }
 
-    domClear(parent, i);
+    clear(this, parent, i);
     return parent;
   }
 
@@ -349,11 +352,18 @@ export default class SVGRenderer extends Renderer {
       if (value === values[prop]) continue;
 
       const name = stylesAttr[prop];
+      if (prop === 'fill' && !isPattern(value)) {
+        patternRelease(this._defs.pattern, el);
+      }
       if (value == null) {
         el.removeAttribute(name);
       } else {
         if (isGradient(value)) {
           value = gradientRef(value, this._defs.gradient, href());
+        } else if (isPattern(value)) {
+          value = prop === 'fill'
+            ? patternRef(value, this._defs.pattern, href(), item, el)
+            : 'none';
         }
         el.setAttribute(name, value + '');
       }
@@ -378,6 +388,15 @@ export default class SVGRenderer extends Renderer {
     let el = defs.el,
         index = 0;
 
+    // pattern definitions are written together in one container element,
+    // so they are updated in one call and not once for each definition.
+    // The container comes first, so that its place does not depend on the
+    // definitions that each full redraw collects again.
+    if (Object.keys(defs.pattern).length) {
+      if (!el) defs.el = (el = domChild(svg, RootIndex + 1, 'defs', svgns));
+      index = updatePatterns(el, defs.pattern, index);
+    }
+
     for (const id in defs.gradient) {
       if (!el) defs.el = (el = domChild(svg, RootIndex + 1, 'defs', svgns));
       index = updateGradient(el, defs.gradient[id], index);
@@ -397,7 +416,9 @@ export default class SVGRenderer extends Renderer {
   }
 
   /**
-   * Clear defs caches.
+   * Clear the defs caches that each full redraw collects again. Pattern
+   * definitions are kept, as each is removed when no element is filled
+   * with it.
    */
   _clearDefs() {
     const def = this._defs;
@@ -504,7 +525,16 @@ function recurse(renderer, el, group, markTypes) {
   });
 
   // remove any extraneous DOM elements
-  domClear(el, 1 + idx);
+  clear(renderer, el, 1 + idx);
+}
+
+// Remove the child elements of an element from an index on, along with
+// their use of any pattern definitions.
+function clear(renderer, el, index) {
+  for (let node = el.childNodes[index]; node; node = node.nextSibling) {
+    patternRelease(renderer._defs.pattern, node);
+  }
+  domClear(el, index);
 }
 
 // Bind a scenegraph item to an SVG DOM element.
