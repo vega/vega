@@ -2,7 +2,9 @@ import {Params} from '../transforms.js';
 import {entry, fieldRef, isSignal, ref} from '../util.js';
 import {definition} from 'vega-dataflow';
 import {parseExpression} from 'vega-functions';
-import {error, extend, isArray, isString, stringValue} from 'vega-util';
+import {
+  DisallowedObjectProperties, error, extend, isArray, isString, stringValue
+} from 'vega-util';
 
 /**
  * Parse a data transform specification.
@@ -71,14 +73,26 @@ function parameterValue(def, value, scope) {
          : scope.signalRef(value.signal);
   } else {
     const expr = def.expr || isField(type);
-    return expr && outerExpr(value) ? scope.exprRef(value.expr, value.as)
-         : expr && outerField(value) ? fieldRef(value.field, value.as)
+    return expr && outerExpr(value) ? scope.exprRef(value.expr, checkOutputName(value.as))
+         : expr && outerField(value) ? fieldRef(value.field, checkOutputName(value.as))
          : isExpr(type) ? parseExpression(value, scope)
          : isData(type) ? ref(scope.getData(value).values)
          : isField(type) ? fieldRef(value)
          : isCompare(type) ? scope.compareRef(value)
+         : def.name === 'as' ? checkOutputName(value)
          : value;
   }
+}
+
+function checkOutputName(value) {
+  if (value == null) return value;
+  if (!isString(value)) {
+    error('Illegal property name.');
+  }
+  if (DisallowedObjectProperties.has(value) || value === 'prototype') {
+    error('Illegal property: ' + value);
+  }
+  return value;
 }
 
 /**
