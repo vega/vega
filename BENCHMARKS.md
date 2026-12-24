@@ -1,9 +1,21 @@
 # Tracking Vega performance on main
 
-**Design proposal for review** · Start with one nightly GitHub Actions run on
-`main`. Send four timings to Datadog and keep the underlying samples with the
-run. Use the first two weeks to measure noise and cost. No merge or release
-would depend on these results.
+**Nightly baseline** · The [workflow](.github/workflows/benchmark.yml) measures
+scatterplot initialization and pan in Node on `main`. It saves raw samples and
+submits two timings to Datadog. No performance threshold, PR check or release
+gate is enabled. Collect at least two weeks of stable nightly data before
+considering alerts. Blocking checks would need a separate decision.
+
+To reproduce locally after `npm ci`, run the following commands.
+
+```sh
+npx lerna run build --scope vega --include-dependencies
+node scripts/benchmark.js > benchmark.json
+```
+
+Manual workflow runs produce the same report without publishing metrics.
+Only scheduled runs on the upstream repository use `DD_API_KEY`. If the key
+is missing, the workflow warns and retains the artifact.
 
 The question for maintainers is **which Vega operation got slower, by how much,
 and between which revisions?** A chart can still appear quickly while every
@@ -26,33 +38,32 @@ times the whole update, so those numbers are motivation only. A useful pilot
 experiment is to replay that change and see how much of it survives in the
 whole-view measurement.
 
-## Four measurements
+## Node baseline
 
-Use two small, versioned specs with fixed dimensions, seeded in-memory data
-and no external resources. Run the checkout's Vega packages in Node with
-rendering disabled except for SVG export. Follow the
-[scene tests](packages/vega/test/scene-test.js) for deterministic randomness
-and font metrics. Adapt the [histogram](packages/vega/test/specs-valid/histogram.vg.json)
-and [pan and zoom](packages/vega/test/specs-valid/panzoom.vg.json) examples
-without depending on mutable gallery files or browser events.
+The [runner](scripts/benchmark.js) uses one seeded, in-memory scatterplot
+with fixed dimensions and no external resources. Both operations use Vega's
+headless scenegraph with the renderer disabled, following the
+[scene tests](packages/vega/test/scene-test.js).
 
 | Case | Timed operation, in milliseconds | Check after timing |
 | --- | --- | --- |
-| `scatter_init` | From a decoded spec with 10,000 points, parse, construct a fresh View and await its first evaluation. | Exactly 10,000 symbols with expected sample positions and bounds. |
-| `scatter_pan` | On an evaluated scatterplot, shift the x domain by a fixed amount and await the next evaluation. | Selected symbols move by the expected distance and the count stays fixed. |
-| `histogram_update` | On 100,000 rows, apply one prepared changeset replacing 1,000 rows and await rebinning, aggregation and scene updates. | Bin counts match an independent reference and sum to 100,000. |
-| `scatter_svg` | On an evaluated scatterplot, time the complete [SVG export](packages/vega-view/src/render-headless.js), including its evaluation and renderer setup, through receipt of the string. | The SVG parses and contains the expected plotted symbols. |
+| `scatter_init` | From a decoded spec with 10,000 points, parse, construct a fresh View and await its first evaluation. | Exactly 10,000 symbols with the expected first x position. |
+| `scatter_pan` | On an evaluated scatterplot, shift the x domain by a fixed amount and await the next evaluation. | The first symbol moves 50 pixels left and the count stays fixed. |
+
+Later candidates include replacing 1% of 100,000 rows in a
+[histogram](packages/vega/test/specs-valid/histogram.vg.json) and timing
+[SVG export](packages/vega-view/src/render-headless.js) on the scatterplot.
 
 Initialization measures a new view in a warm process. Pan measures one update
 through scene construction. Neither predicts browser frame rate. If users need
-pointer-to-paint latency, add a separate browser suite with a controlled
+pointer-to-paint latency, add a separate Playwright suite with a controlled
 renderer and hardware profile. Keep its results separate from Node timings.
 
 ## When to run
 
 | Trigger | What we learn | Trade-off |
 | --- | --- | --- |
-| Nightly on the current head of `main` (proposed) | A regular trend, including repeat measurements on quiet days. | Several changes may land between points. A slowdown fixed the same day can disappear. |
+| Nightly on the current head of `main` (active trigger) | A regular trend, including repeat measurements on quiet days. | Several changes may land between points. A slowdown fixed the same day can disappear. |
 | Every push to `main` | Usually narrows a change to one merge, including squash merges. | Cost follows push volume. A push can contain several commits. |
 | Manual replay | Compares a suspected revision with a known good one. | For diagnosis only. Keep results out of the nightly series. |
 
@@ -70,11 +81,11 @@ workloads and quiet-day checks. Give each cadence its own series if both run.
 
 ## What makes two runs comparable
 
-- Start with one pinned Node 22 patch, one x64 Ubuntu image label and the
+- Start with Node 24, Ubuntu 24.04 x64 and the
   repository lockfile. Record the resolved runner image, CPU model, Node/V8,
-  lockfile digest and suite version. Hosted runners can differ even under one
+  and suite version. Hosted runners can differ even under one
   label. Flag environment changes before attributing a shift to Vega.
-- Run cases serially. Start with three fresh processes per case, five untimed
+- Run init followed by pan in three fresh processes, each with five untimed
   warm-ups and 15 measured operations per process. Use a monotonic clock.
   Recreate the same starting state outside each interval, including fresh input
   objects, and dispose of views afterward. Keep garbage collection pauses in
@@ -97,10 +108,11 @@ would answer a different question about individual operations across runs.
 
 | Destination | Contents |
 | --- | --- |
-| Metric tags | `service:vega`, `env:ci`, `suite:v1`, `runtime:node22`, `runner:linux_x64`, `cadence:nightly`, and one of the four `case` values above |
-| Actions summary and 30-day artifact | UTC timestamp, SHA and commit comparison against the last successful revision, run URL, environment, fixture seed, samples, medians, checks and, in the summary, publication status |
+| Metric tags | `service:vega`, `env:ci`, `suite:v1`, `runtime:node24`, `runner:linux_x64`, `cadence:nightly`, and `case:scatter_init` or `case:scatter_pan` |
+| Actions summary | Median duration for each case |
+| 30-day artifact | Unix timestamp, revision SHA, environment, seed, samples and medians |
 
-That yields four intended tag combinations for the pilot. Omit host identity,
+That yields two intended tag combinations for the pilot. Omit host identity,
 SHA, run ID and dependency versions from metric tags. Verify actual custom
 metric usage and retention with the Datadog owner before expanding coverage.
 Use the same Datadog site as the test workflow and expose the API key only to the
@@ -109,13 +121,13 @@ Upload the artifact first. On publication failure, retry transient errors
 with the original timestamp, then mark the benchmark job unsuccessful and
 retain the report. Never substitute zero for missing data.
 
-Show four time-series panels with independent millisecond axes, lower being
+For a future dashboard, show two time-series panels with independent millisecond axes, lower being
 faster. Filter to one suite, runtime, runner and cadence. Disable interpolation
 and show the last successful publication time. Link to the Actions run list
 so a maintainer can match a point by UTC time. The pilot owner should investigate
 any gap over 36 hours, including cases where the workflow never ran.
 
-## From a slow point to a decision
+## Proposed review process after calibration
 
 1. **Calibrate.** Run the same revision on at least ten independent runners
    before enabling notifications. For each case, measure the spread of run
@@ -137,11 +149,11 @@ any gap over 36 hours, including cases where the workflow never ran.
 
 ## Pilot exit criteria and review questions
 
-Start with artifact-only runs. Confirm that a deliberately incorrect result
-is rejected and that the previous and current builds can be compared. Then
-enable nightly publication for two weeks. Verify all four dashboard values
+Confirm that a deliberately incorrect result is rejected and that the
+previous and current builds can be compared. Verify both Datadog values
 against their reports, exercise a missed upload, and record actual runner
-minutes, series count and same-revision variability.
+minutes, series count and same-revision variability. Extend the pilot if
+nightly variability is still too high to distinguish a meaningful slowdown.
 
 Before expanding, maintainers should decide the following.
 
