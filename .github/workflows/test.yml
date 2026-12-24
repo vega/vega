@@ -97,6 +97,13 @@ jobs:
           DD_API_KEY: ${{ secrets.DD_API_KEY }}
           DD_SITE: datadoghq.com
 
+      - name: Build packages
+        run: npx lerna run build
+
+      # Check public entry points and TypeScript resolution from packed typings.
+      - name: Check package contents
+        run: node scripts/publish.js --check-pack
+
       - name: Run typecheck
         run: npm run typecheck
 

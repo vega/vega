@@ -43,8 +43,7 @@
     "postbuild": "node schema-copy",
     "pretest": "npm run build -- --config-test",
     "test": "TZ=America/Los_Angeles tape 'test/**/*-test.js'",
-    "prepublishOnly": "npm test && npm run build",
-    "postpublish": "./schema-deploy.sh"
+    "prepublishOnly": "npm test && npm run build"
   },
   "dependencies": {
     "vega-crossfilter": "~5.1.5",
