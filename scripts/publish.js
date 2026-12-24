@@ -146,7 +146,18 @@ function checkPackCI() {
 
 async function release() {
   // 1. Preflight
-  if (run('git', ['status', '--porcelain']).trim()) fail('Working tree is not clean.');
+  // `npm publish --auth-type=web` hides the approval URL and fails with EOTP
+  // when it is not attached to a terminal (e.g. when piped through `tee`).
+  if (!dryRun && !(process.stdin.isTTY && process.stdout.isTTY)) {
+    fail(
+      'Publishing needs an interactive terminal so npm can show the browser approval link.\n' +
+      '  Do not pipe or redirect the output (e.g. `| tee publish.log`). To keep a log, run:\n' +
+      '    script -q /tmp/vega-publish.log npm run release        (macOS)\n' +
+      '    script -q -c "npm run release" /tmp/vega-publish.log  (Linux)'
+    );
+  }
+  const dirty = run('git', ['status', '--porcelain']).trimEnd();
+  if (dirty) fail(`Working tree is not clean:\n${dirty}`);
   const head = run('git', ['rev-parse', 'HEAD']).trim();
 
   let npmUser;
