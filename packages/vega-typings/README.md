@@ -6,11 +6,9 @@ Typings for [Vega](https://github.com/vega/vega).
 
 ## Generated test fixtures
 
-The files in `tests/spec/valid` are generated from the specifications in [`packages/vega/test/specs-valid`](../vega/test/specs-valid) and are checked into git. When you add, change, or remove a specification there, build Vega (for example, `npx lerna run build --scope vega --include-dependencies` from the repository root), then regenerate the fixtures and commit the result:
+The files in `tests/spec/valid` are generated from the specifications in [`packages/vega/test/specs-valid`](../vega/test/specs-valid) and are checked into git. You normally don't need to regenerate them yourself:
 
-```sh
-cd packages/vega-typings
-npm run build-tests
-```
+- The pre-commit hook regenerates and stages them when you commit a change to `packages/vega/test/specs-valid`.
+- `npm test` regenerates them (and builds Vega first if needed). CI fails if running the tests leaves uncommitted changes.
 
-`npm test` also regenerates these fixtures, and CI fails if running the tests leaves uncommitted changes.
+To regenerate them by hand, run `npm run build-tests` in this package, or `npm run build-tests:spec` to update only the tracked fixtures without building Vega.
