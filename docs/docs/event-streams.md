@@ -6,8 +6,7 @@ permalink: /docs/event-streams/index.html
 
 **Event streams** are the primary means of modeling user input to enable dynamic, interactive visualizations. Event streams capture a sequence of input events such as mouse click, touch movement, timer ticks, or signal updates. When events that match a stream definition occur, they cause any corresponding [signal event handlers](../signals/#handlers) to evaluate, potentially updating a signal value.
 
-{: .suppress-error}
-```json
+```
 {
   "name": "signalName",
   "on": [
@@ -247,7 +246,7 @@ This example initiates a drag upon mousedown on a `rect` mark, then tracks the d
 
 Event stream definitions can be [signal references](../types/#Signal):
 
-{: .suppress-error}
+{: .suppress-error .intentionally-partial-json}
 ```json
 "on": [
   {
@@ -259,7 +258,7 @@ Event stream definitions can be [signal references](../types/#Signal):
 
 In this case, an update will be triggered whenever the signal `foo` changes. Signal references can be combined with event stream objects by providing an array to the _events_ property:
 
-{: .suppress-error}
+{: .suppress-error .intentionally-partial-json}
 ```json
 "on": [
   {
@@ -273,7 +272,7 @@ In this case, an update will be triggered whenever the signal `foo` changes. Sig
 
 Event stream definitions can also monitor changes to [scales](../scales):
 
-{: .suppress-error}
+{: .suppress-error .intentionally-partial-json}
 ```json
 "on": [
   {
@@ -285,7 +284,7 @@ Event stream definitions can also monitor changes to [scales](../scales):
 
 Here, an update is triggered whenever the scale `xscale` is modified. Scale references can be combined with signal references and event stream objects by providing an array to the _events_ property:
 
-{: .suppress-error}
+{: .suppress-error .intentionally-partial-json}
 ```json
 "on": [
   {

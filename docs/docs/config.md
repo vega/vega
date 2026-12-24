@@ -16,8 +16,7 @@ In addition, Vega JSON specifications may contain a single, top-level `config` p
 
 For example, this Vega spec includes light-gray axis grid lines by default:
 
-{: .suppress-error}
-```json
+```
 {
   "width": 500,
   "height": 200,
@@ -121,7 +120,7 @@ Properties for event handling configuration, defined within an `"events"` proper
 
 To disable event listeners on external DOM elements specified by a CSS selector and permit only `mousemove` and `mouseup` events on the browser `window` object:
 
-{: .suppress-error}
+{: .suppress-error .intentionally-partial-json}
 ```json
 "events": {
   "selector": false,
@@ -131,7 +130,7 @@ To disable event listeners on external DOM elements specified by a CSS selector 
 
 To prevent the default behavior for all events originating within a Vega view:
 
-{: .suppress-error}
+{: .suppress-error .intentionally-partial-json}
 ```json
 "events": {
   "defaults": {
@@ -142,7 +141,7 @@ To prevent the default behavior for all events originating within a Vega view:
 
 To prevent the default behavior for all events originating within a Vega view, except for `wheel` events:
 
-{: .suppress-error}
+{: .suppress-error .intentionally-partial-json}
 ```json
 "events": {
   "defaults": {
@@ -195,7 +194,7 @@ in the config. Styles can then be invoked by including a `style` directive withi
 
 For example, to set a default shape and stroke width for symbol marks with a style named `"square"`:
 
-{: .suppress-error}
+{: .suppress-error .intentionally-partial-json}
 ```json
 "style": {
   "square": {

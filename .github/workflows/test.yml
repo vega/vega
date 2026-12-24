@@ -41,6 +41,9 @@ jobs:
       - name: Run tests
         run: npm run test:no-lint
 
+      - name: Check JSON examples in the documentation
+        run: npm run test:docs-json
+
       - name: Run typecheck
         run: npm run typecheck
 
