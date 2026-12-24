@@ -18,9 +18,9 @@ export default function(encode, type, role, style, config) {
   }
 
   // resolve mark config
-  props = role === FrameRole ? hasOwnProperty(config, 'group') && config.group
+  props = role === FrameRole ? config.group
     : role === MarkRole ? {
-      ...(hasOwnProperty(config, 'mark') && config.mark),
+      ...config.mark,
       ...(hasOwnProperty(config, type) && config[type])
     }
     : null;
@@ -36,9 +36,9 @@ export default function(encode, type, role, style, config) {
   }
 
   // resolve styles, apply with increasing precedence
-  const styles = hasOwnProperty(config, 'style') && config.style;
   array(style).forEach(name => {
-    const props = styles && hasOwnProperty(styles, name) && styles[name];
+    const styles = config.style,
+          props = styles && hasOwnProperty(styles, name) && styles[name];
     for (const key in props) {
       if (hasOwnProperty(props, key) && !has(key, encode)) {
         applyDefault(defaults, key, props[key]);
