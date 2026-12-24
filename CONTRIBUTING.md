@@ -20,20 +20,6 @@ You can find [tasks with the "help-wanted" label in the issue tracker](https://g
 
 Maintainers can follow [RELEASING.md](RELEASING.md) to publish packages from this repository.
 
-## GitHub Actions workflows
-
-Action dependencies are pinned in `.github/workflows/actions.lock`. If you add a workflow with action dependencies or add, remove, or change an action reference, run these commands from the repository root:
-
-```sh
-gh extension install github/gh-actions-lock # Run once
-gh actions-lock
-gh actions-lock --verify
-```
-
-Review the changes to the workflow files and commit the generated lockfile with them. Dependabot updates the lockfile in the same PR when it bumps an action in a workflow already covered by the lockfile.
-
-If an upstream tag moves, review the new commit before using `gh actions-lock --relock`. See [GitHub's lockfile guide](https://docs.github.com/en/actions/how-tos/secure-your-work/lock-workflow-dependencies#5-keep-the-lockfile-current) for more on moved references.
-
 # Development Setup
 
 The Vega project consists of a number of packages, organized into a single [monorepo](https://en.wikipedia.org/wiki/Monorepo). Each package is published as a separate package on [npm](https://www.npmjs.com/). The modular design is intended to enable reuse and encourage appropriate separation of concerns. For example, Vega's dataflow can be used independent of Vega's parsing and view components.
@@ -52,3 +38,17 @@ For a basic setup allowing you to build Vega and run examples:
 - After running either `npm test` or `npm run build`, run `npm run serve` to launch a local web server &mdash; your default browser will open and you can browse to the `"test"` folder to view test specifications.
 
 This repository includes the Vega website and documentation in the `docs` folder. To launch the website locally, first run `bundle install` in the `docs` folder to install the necessary Jekyll libraries. Afterwards, use `npm run docs` to build the documentation and launch a local webserver. After launching, you can open [`http://127.0.0.1:4000/vega/`](http://127.0.0.1:4000/vega/) to see the website.
+
+## GitHub Actions workflows
+
+Action dependencies are pinned in `.github/workflows/actions.lock`. If you add a workflow with action dependencies or add, remove, or change an action reference, run these commands from the repository root:
+
+```sh
+gh extension install github/gh-actions-lock # Run once
+gh actions-lock
+gh actions-lock --verify
+```
+
+Review the changes to the workflow files and commit the generated lockfile with them. Dependabot updates the lockfile in the same PR when it bumps an action in a workflow already covered by the lockfile.
+
+If an upstream tag moves, review the new commit before using `gh actions-lock --relock`. See [GitHub's lockfile guide](https://docs.github.com/en/actions/how-tos/secure-your-work/lock-workflow-dependencies#5-keep-the-lockfile-current) for more on moved references.
