@@ -2,7 +2,11 @@
   "name": "vega-typings",
   "version": "2.3.3",
   "description": "Typings for Vega.",
-  "types": "types",
+  "types": "types/index.d.ts",
+  "files": [
+    "index.d.ts",
+    "types"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/vega/vega.git"
@@ -38,5 +42,8 @@
   "devDependencies": {
     "ts-json-schema-generator": "^2.9.0",
     "tsd": "^0.33.0"
+  },
+  "tsd": {
+    "directory": "tests"
   }
 }
