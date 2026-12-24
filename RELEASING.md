@@ -48,7 +48,7 @@
    npm run release -- --dry-run
    ```
 
-   Runs tests and builds, creates the tarballs, validates their declared public entry points, and checks for files missing from the previous non-deprecated release. It discards the tarballs after the check.
+   Checks that pending prereleases have an explicit dist-tag, then runs tests and builds, creates the tarballs, validates their declared public entry points, and checks for files missing from the previous non-deprecated release. It discards the tarballs after the check.
 
 4. Publish:
 
@@ -67,7 +67,7 @@
    npm run release:schema -- X.Y.Z
    ```
 
-   Run this after either npm publishing command. It downloads the published tarball and pushes the schema to `vega/schema` over SSH. If npm has yet to index the version or the schema push fails, rerun this command with the same version. Prereleases publish a versioned schema and leave the stable aliases in place. Confirm the schema in `vega/schema`, check `npm view vega dist-tags`, then install `vega` in a fresh directory and render a spec.
+   Run this after either npm publishing command. It reads the `vega/vega-schema.json` export from the published tarball and pushes the schema to `vega/schema` over SSH. If npm has yet to index the version or the schema push fails, rerun this command with the same version. Prereleases publish a versioned schema and leave the stable aliases in place. Confirm the schema in `vega/schema`, check `npm view vega dist-tags`, then install `vega` in a fresh directory and render a spec.
 8. Purge jsDelivr caches so CDN ESM users get the release right away:
 
    ```sh

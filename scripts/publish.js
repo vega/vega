@@ -171,6 +171,14 @@ async function release() {
     return;
   }
 
+  if (!distTag?.trim()) {
+    const prereleases = pending.filter(p => p.version.split('+', 1)[0].includes('-'));
+    if (prereleases.length) {
+      const versions = prereleases.map(p => `${p.name}@${p.version}`).join(', ');
+      fail(`Prereleases require an explicit dist-tag. Pass --tag <dist-tag> (for example, --tag next). Pending prereleases: ${versions}`);
+    }
+  }
+
   // An npm 403 partway through would leave the release half-published, so
   // check maintainer rights for every pending package before building
   // anything. Packages not yet on npm (maintainers === null) are created by

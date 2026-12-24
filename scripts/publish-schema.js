@@ -6,6 +6,25 @@ import path from 'node:path';
 const schemaRepository = 'git@github.com:vega/schema.git';
 const stableVersion = /^\d+\.\d+\.\d+$/;
 
+function readSchema(archive, directory) {
+  const filename = path.join(directory, archive.filename);
+  const read = member => execFileSync('tar', ['-xOzf', filename, `package/${member}`], {encoding: 'utf8'});
+  const {exports} = JSON.parse(read('package.json'));
+  // Older published Vega versions shipped the schema before exporting it.
+  const schemaExport = Object.hasOwn(exports ?? {}, './vega-schema.json')
+    ? exports['./vega-schema.json']
+    : './build/vega-schema.json';
+  const target = typeof schemaExport === 'string' ? schemaExport : schemaExport?.default;
+  const member = typeof target === 'string' && target.startsWith('./') ? target.slice(2) : '';
+  if (member.split('/').some(part => !part || part === '.' || part === '..') ||
+      !archive.files.some(file => file.path === member)) {
+    throw new Error(`vega@${archive.version} does not ship a file for its ./vega-schema.json export.`);
+  }
+  const schema = read(member);
+  JSON.parse(schema);
+  return schema;
+}
+
 function deploySchema(version) {
   if (process.argv.length !== 3 || !/^\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?$/.test(version)) {
     throw new Error('Usage: npm run release:schema -- <published Vega version>');
@@ -21,10 +40,7 @@ function deploySchema(version) {
     if (archive.name !== 'vega' || archive.version !== version) {
       throw new Error(`Expected vega@${version}, received ${archive.name}@${archive.version}.`);
     }
-    const schema = execFileSync('tar', [
-      '-xOzf', path.join(scratch, archive.filename), 'package/build/vega-schema.json'
-    ], {encoding: 'utf8'});
-    JSON.parse(schema);
+    const schema = readSchema(archive, scratch);
 
     // Start from the remote branch on each attempt. A failed push leaves no
     // local commit to reconcile, and a concurrent push causes a safe retry.
