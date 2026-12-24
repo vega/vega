@@ -37,12 +37,15 @@ function createRegistry(): Register {
  * when two copies load, even if their versions match.
  */
 export default function registerPackageInstance(name: string, version: string): void {
-  try {
-    const key = Symbol.for('vega.packageInstances');
-    const host: typeof globalThis & {[key]?: Register} = globalThis;
-    const register = host[key] ??= createRegistry();
+  const key = Symbol.for('vega.packageInstances');
+  const slot = Object.getOwnPropertyDescriptor(globalThis, key);
+  if (slot) {
+    if (typeof slot.value === 'function') slot.value(name, version);
+    return;
+  }
+
+  const register = createRegistry();
+  if (Reflect.defineProperty(globalThis, key, {value: register, configurable: true, writable: true})) {
     register(name, version);
-  } catch {
-    // A frozen global or incompatible registry must not prevent Vega from loading.
   }
 }
