@@ -27,6 +27,9 @@ jobs:
 
     name: Node ${{ matrix.node }}
 
+    env:
+      COLLECT_COVERAGE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.node == 22 }}
+
     steps:
       - uses: actions/checkout@v7
         with:
@@ -44,7 +47,9 @@ jobs:
         run: npm ci
 
       - name: Run tests
-        run: npm run test:no-lint
+        # Collect code coverage only on pushes to main, once (Node 22 leg).
+        # Collecting coverage slows the test run, so pull requests skip it.
+        run: npm run ${{ env.COLLECT_COVERAGE == 'true' && 'test:coverage' || 'test:no-lint' }}
         env:
           # Write a JUnit XML report per package for Datadog Test Optimization.
           TAPE_JUNIT_DIR: ${{ runner.temp }}/junit
@@ -73,6 +78,26 @@ jobs:
           DD_API_KEY: ${{ secrets.DD_API_KEY }}
           DD_SITE: datadoghq.com
           DD_ENV: ci
+
+      - name: Upload code coverage to Datadog
+        if: ${{ env.COLLECT_COVERAGE == 'true' }}
+        # Upload problems are reported on this step but never fail the test job.
+        continue-on-error: true
+        shell: bash
+        run: |
+          if [ -z "$DD_API_KEY" ]; then
+            echo "::notice::Datadog coverage upload skipped: DD_API_KEY is unavailable."
+            exit 0
+          fi
+          if [ ! -s coverage/lcov.info ]; then
+            echo "::error::Datadog coverage upload failed: coverage/lcov.info was not found."
+            exit 1
+          fi
+          command -v datadog-ci > /dev/null || npm install -g @datadog/datadog-ci
+          datadog-ci coverage upload coverage/lcov.info
+        env:
+          DD_API_KEY: ${{ secrets.DD_API_KEY }}
+          DD_SITE: datadoghq.com
 
       - name: Run typecheck
         run: npm run typecheck
