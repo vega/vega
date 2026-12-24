@@ -23,6 +23,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {missingEntryPoints} from './package-entry-points.js';
+import {checkTypingsArchive} from './check-typings-archive.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -35,7 +36,7 @@ try {
       'check-pack': {type: 'boolean', default: false},
       'skip-build': {type: 'boolean', default: false},
       'skip-tests': {type: 'boolean', default: false},
-      tag: {type: 'string', default: 'latest'},
+      tag: {type: 'string'},
       'allow-missing': {type: 'string', default: ''}
     }
   }).values;
@@ -119,19 +120,28 @@ function checkPack(pkg, archive, baselineFiles) {
       problems.push(`would drop ${missing.length} file(s) that ${pkg.baseline} had: ${missing.join(', ')}`);
     }
   }
+  if (!problems.length && pkg.name === 'vega-typings') {
+    problems.push(...checkTypingsArchive(archive.filename, pkg, root));
+  }
   return problems;
 }
 
 // CI mode checks locally built packages without release credentials.
 function checkPackCI() {
   let problems = 0;
-  for (const pkg of publicPackages()) {
-    const issues = checkPack(pkg, pack(pkg.location));
-    for (const issue of issues) console.error(`✖ ${pkg.name}: ${issue}`);
-    problems += issues.length;
-    if (!issues.length) console.log(`✔ ${pkg.name}`);
+  const staging = mkdtempSync(path.join(tmpdir(), 'vega-pack-check-'));
+  try {
+    for (const pkg of publicPackages()) {
+      const destination = pkg.name === 'vega-typings' ? staging : undefined;
+      const issues = checkPack(pkg, pack(pkg.location, null, destination));
+      for (const issue of issues) console.error(`✖ ${pkg.name}: ${issue}`);
+      problems += issues.length;
+      if (!issues.length) console.log(`✔ ${pkg.name}`);
+    }
+  } finally {
+    rmSync(staging, {recursive: true, force: true});
   }
-  if (problems) fail('Some packages would publish without their public entry points.');
+  if (problems) fail('Some packages failed their tarball checks.');
 }
 
 async function release() {
@@ -194,7 +204,13 @@ async function release() {
     }
     spawnOrFail('npm', ['run', 'license']);
     const archives = stageArchives(pending, staging);
-    if (skipBuild) testRelease();
+    if (skipBuild && !skipTests) {
+      try {
+        testRelease();
+      } finally {
+        console.log('\nTests may have replaced production bundles. Run npm run build before the next release attempt with --skip-build.');
+      }
+    }
     if (dryRun) {
       console.log('\n--dry-run: checks passed, nothing published.');
       return;
@@ -240,10 +256,13 @@ function stageArchives(pending, staging) {
 }
 
 function publishArchives(archives, head) {
+  // Let npm enforce its default tag policy unless a maintainer selects a tag.
+  const tagArgs = distTag === undefined ? [] : ['--tag', distTag];
   for (const {name, version, filename} of archives) {
     if (run('git', ['rev-parse', 'HEAD']).trim() !== head) throw new Error('HEAD moved during the release. Stopping.');
-    console.log(`\nPublishing ${name}@${version} with dist-tag "${distTag}"...`);
-    const result = spawnSync('npm', ['publish', filename, '--ignore-scripts', '--auth-type=web', '--tag', distTag], {
+    const tag = distTag === undefined ? '' : ` with dist-tag "${distTag}"`;
+    console.log(`\nPublishing ${name}@${version}${tag}...`);
+    const result = spawnSync('npm', ['publish', filename, '--ignore-scripts', '--auth-type=web', ...tagArgs], {
       cwd: root, stdio: 'inherit'
     });
     if (result.status !== 0) {

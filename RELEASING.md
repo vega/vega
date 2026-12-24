@@ -56,7 +56,9 @@
    npm run release
    ```
 
-   Optional flags: `--skip-tests`, `--skip-build`, `--tag <dist-tag>`, and `--allow-missing <pkg,...>` if a file from a previous release was removed on purpose. Declared entry points must still be present. With `--skip-build`, have production build output ready before publishing. Save output with `| tee publish.log` if you want a record beyond npm's 10-log rolling history.
+   Optional flags: `--skip-tests`, `--skip-build`, `--tag <dist-tag>`, and `--allow-missing <pkg,...>` if a file from a previous release was removed on purpose. Declared entry points must still be present. Supply a dist-tag explicitly for prereleases or backports, such as `--tag next` for a prerelease. Save output with `| tee publish.log` if you want a record beyond npm's 10-log rolling history.
+
+   With `--skip-build`, run `npm run build` beforehand to prepare production output. If the release command ran tests, rebuild before the next invocation with `--skip-build`, including after a dry run or failed upload. Tests can replace the production bundles with test output. A retry without `--skip-build` rebuilds automatically.
 5. Approve the npm browser prompt (`https://www.npmjs.com/auth/cli/...`). One approval typically covers several packages; if the session expires mid-release, npm prints a fresh link and waits for approval before continuing.
 6. If the run fails partway through, fix the issue and re-run `npm run release`. Packages already on npm are skipped (wait a minute if npm has not yet indexed the last published package).
 7. When publishing a new `vega` version, deploy its schema from npm and verify the release:
