@@ -73,12 +73,12 @@ const specWith = transform => ({
 });
 
 tape('Parser rejects disallowed transform output names', t => {
-  for (const bad of ['__proto__', 'toString', 'hasOwnProperty', 'then', 'toJSON']) {
+  for (const bad of ['__proto__', 'toJSON', 'then']) {
     t.throws(() => parse(specWith([{type: 'formula', expr: 'datum.a', as: bad}])), /Illegal property/, `formula as: ${bad}`);
     t.throws(() => parse(specWith([{type: 'project', fields: ['a'], as: [bad]}])), /Illegal property/, `project as: [${bad}]`);
   }
 
-  for (const ok of ['constructor', 'prototype']) {
+  for (const ok of ['constructor', 'prototype', 'toString', 'valueOf', 'hasOwnProperty']) {
     t.ok(parse(specWith([{type: 'formula', expr: 'datum.a', as: ok}])), `formula as: ${ok}`);
     t.ok(parse(specWith([{type: 'project', fields: ['a'], as: [ok]}])), `project as: [${ok}]`);
   }

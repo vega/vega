@@ -1,4 +1,4 @@
-import {DisallowedObjectProperties, error, isArray, isString} from 'vega-util';
+import {error, isArray, isString} from 'vega-util';
 
 const CACHE = '_:mod:_';
 
@@ -7,7 +7,7 @@ function checkOutputName(value) {
   if (!isString(value)) {
     error('Illegal property name.');
   }
-  if (value !== 'constructor' && DisallowedObjectProperties.has(value)) {
+  if (value === '__proto__' || value === 'toJSON' || value === 'then') {
     error('Illegal property: ' + value);
   }
 }

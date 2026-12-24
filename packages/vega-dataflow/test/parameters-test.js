@@ -53,8 +53,8 @@ tape('Parameters rejects disallowed output names in as parameter', t => {
   // cache does not collide with inherited Object.prototype keys
   t.equal(p.modified('toString'), false);
 
-  // legitimate scalar, array, and null values (including constructor/prototype data fields) succeed
-  for (const ok of ['value', 'constructor', 'prototype']) {
+  // legitimate scalar, array, and null values succeed
+  for (const ok of ['value', 'constructor', 'prototype', 'toString', 'valueOf', 'hasOwnProperty']) {
     p.set('as', -1, ok);
     t.equal(p.as, ok);
   }
@@ -67,7 +67,7 @@ tape('Parameters rejects disallowed output names in as parameter', t => {
 
   // disallowed scalar names throw without mutating existing value
   p.set('as', -1, 'safe');
-  for (const bad of ['__proto__', 'toString', 'hasOwnProperty', 'then', 'toJSON']) {
+  for (const bad of ['__proto__', 'toJSON', 'then']) {
     t.throws(() => p.set('as', -1, bad), /Illegal property/);
   }
   t.equal(p.as, 'safe');

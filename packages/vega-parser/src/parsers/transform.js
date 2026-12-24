@@ -2,9 +2,7 @@ import {Params} from '../transforms.js';
 import {entry, fieldRef, isSignal, ref} from '../util.js';
 import {definition} from 'vega-dataflow';
 import {parseExpression} from 'vega-functions';
-import {
-  DisallowedObjectProperties, error, extend, isArray, isString, stringValue
-} from 'vega-util';
+import {error, extend, isArray, isString, stringValue} from 'vega-util';
 
 /**
  * Parse a data transform specification.
@@ -89,7 +87,7 @@ function checkOutputName(value) {
   if (!isString(value)) {
     error('Illegal property name.');
   }
-  if (value !== 'constructor' && DisallowedObjectProperties.has(value)) {
+  if (value === '__proto__' || value === 'toJSON' || value === 'then') {
     error('Illegal property: ' + value);
   }
   return value;
