@@ -30,11 +30,8 @@ function createRegistry(): Register {
 }
 
 /**
- * Call once from a package's entry point if its consumers need to share a
- * registry or recognize objects created by the same copy of the package.
- * For example, one copy of vega-dataflow can reject a changeset from another
- * because each has its own changeset constructor. Registering lets Vega warn
- * when two copies load, even if their versions match.
+ * Call once from the package entry point when consumers rely on shared
+ * registries or constructors. Vega warns if another copy loads, even at the same version.
  */
 export default function registerPackageInstance(name: string, version: string): void {
   const key = Symbol.for('vega.packageInstances');
