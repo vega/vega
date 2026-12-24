@@ -137,12 +137,12 @@ Scope.prototype = Subscope.prototype = {
 
     // annotate signals
     for (name in this.signals) {
-      this.signals[name].signal = name;
+      if (hasOwnProperty(this.signals, name)) this.signals[name].signal = name;
     }
 
     // annotate scales
     for (name in this.scales) {
-      this.scales[name].scale = name;
+      if (hasOwnProperty(this.scales, name)) this.scales[name].scale = name;
     }
 
     // annotate data sets
@@ -155,12 +155,15 @@ Scope.prototype = Subscope.prototype = {
       }
     }
     for (name in this.data) {
+      if (!hasOwnProperty(this.data, name)) continue;
       ds = this.data[name];
       annotate(ds.input,  name, 'input');
       annotate(ds.output, name, 'output');
       annotate(ds.values, name, 'values');
       for (const field in ds.index) {
-        annotate(ds.index[field], name, 'index:' + field);
+        if (hasOwnProperty(ds.index, field)) {
+          annotate(ds.index[field], name, 'index:' + field);
+        }
       }
     }
 
@@ -432,6 +435,7 @@ function objectLambda(obj) {
       key, value;
 
   for (key in obj) {
+    if (!hasOwnProperty(obj, key)) continue;
     value = obj[key];
     code += (++i > 1 ? ',' : '')
       + stringValue(key) + ':'

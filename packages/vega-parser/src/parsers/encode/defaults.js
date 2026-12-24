@@ -1,6 +1,6 @@
 import {has} from './util.js';
 import {FrameRole, MarkRole} from '../marks/roles.js';
-import {array, extend} from 'vega-util';
+import {array, extend, hasOwnProperty} from 'vega-util';
 
 export default function(encode, type, role, style, config) {
   const defaults = {}, enter = {};
@@ -8,7 +8,7 @@ export default function(encode, type, role, style, config) {
 
   // if text mark, apply global lineBreak settings (#2370)
   key = 'lineBreak';
-  if (type === 'text' && config[key] != null && !has(key, encode)) {
+  if (type === 'text' && hasOwnProperty(config, key) && config[key] != null && !has(key, encode)) {
     applyDefault(defaults, key, config[key]);
   }
 
@@ -18,11 +18,15 @@ export default function(encode, type, role, style, config) {
   }
 
   // resolve mark config
-  props = role === FrameRole ? config.group
-    : (role === MarkRole) ? extend({}, config.mark, config[type])
+  props = role === FrameRole ? hasOwnProperty(config, 'group') && config.group
+    : role === MarkRole ? {
+      ...(hasOwnProperty(config, 'mark') && config.mark),
+      ...(hasOwnProperty(config, type) && config[type])
+    }
     : null;
 
   for (key in props) {
+    if (!hasOwnProperty(props, key)) continue;
     // do not apply defaults if relevant fields are defined
     skip = has(key, encode)
       || (key === 'fill' || key === 'stroke')
@@ -32,10 +36,11 @@ export default function(encode, type, role, style, config) {
   }
 
   // resolve styles, apply with increasing precedence
+  const styles = hasOwnProperty(config, 'style') && config.style;
   array(style).forEach(name => {
-    const props = config.style && config.style[name];
+    const props = styles && hasOwnProperty(styles, name) && styles[name];
     for (const key in props) {
-      if (!has(key, encode)) {
+      if (hasOwnProperty(props, key) && !has(key, encode)) {
         applyDefault(defaults, key, props[key]);
       }
     }
@@ -43,6 +48,7 @@ export default function(encode, type, role, style, config) {
 
   encode = extend({}, encode); // defensive copy
   for (key in defaults) {
+    if (!hasOwnProperty(defaults, key)) continue;
     props = defaults[key];
     if (props.signal) {
       (update = update || {})[key] = props;

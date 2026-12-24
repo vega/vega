@@ -1,17 +1,17 @@
-import {error, isArray, isObject, stringValue} from 'vega-util';
+import {error, hasOwnProperty, isArray, isObject, stringValue} from 'vega-util';
 
 export default function(proj, scope) {
   const config = scope.config.projection || {},
         params = {};
 
   for (const name in proj) {
-    if (name === 'name') continue;
+    if (name === 'name' || !hasOwnProperty(proj, name)) continue;
     params[name] = parseParameter(proj[name], name, scope);
   }
 
   // apply projection defaults from config
   for (const name in config) {
-    if (params[name] == null) {
+    if (hasOwnProperty(config, name) && params[name] == null) {
       params[name] = parseParameter(config[name], name, scope);
     }
   }

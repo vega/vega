@@ -1,4 +1,4 @@
-import {isObject} from 'vega-util';
+import {hasOwnProperty, isObject} from 'vega-util';
 
 export function Entry(type, value, params, parent) {
   this.id = -1;
@@ -88,7 +88,7 @@ export function isExpr(_) {
 export function hasSignal(_) {
   if (isSignal(_)) return true;
   if (isObject(_)) for (const key in _) {
-    if (hasSignal(_[key])) return true;
+    if (hasOwnProperty(_, key) && hasSignal(_[key])) return true;
   }
   return false;
 }

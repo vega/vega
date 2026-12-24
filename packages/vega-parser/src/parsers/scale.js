@@ -48,7 +48,7 @@ export function parseScale(spec, scope) {
   }
 
   for (key in spec) {
-    if (hasOwnProperty(params, key) || key === 'name') continue;
+    if (key === 'name' || !hasOwnProperty(spec, key) || hasOwnProperty(params, key)) continue;
     params[key] = parseLiteral(spec[key], scope);
   }
 }
