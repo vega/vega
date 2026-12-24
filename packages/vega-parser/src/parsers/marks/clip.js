@@ -5,7 +5,7 @@ export default function(clip, scope) {
 
   if (isObject(clip)) {
     if (clip.signal) {
-      expr = clip.signal;
+      expr = '!!(' + clip.signal + ')';
     } else if (clip.path) {
       expr = 'pathShape(' + param(clip.path) + ')';
     } else if (clip.sphere) {

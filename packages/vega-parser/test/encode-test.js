@@ -63,8 +63,28 @@ tape('Parser rejects disallowed keys across encode blocks', t => {
       width: 100,
       height: 100,
       encode: {enter: {fill: {value: 'white'}}},
-      marks: [{type: 'rect', encode: {enter: {fill: {value: 'red'}}}}]
-    }), 'benign spec parses cleanly');
+      marks: [{type: 'rect', encode: {enter: {fill: {value: 'red'}}, exit: {opacity: {value: 0}}}}]
+    }), 'benign spec with exit set');
   });
+  t.end();
+});
+
+tape('Parser rejects reserved internal item properties and underscore-prefixed encode channels', t => {
+  const reserved = [
+    'mark', 'bounds', 'items', 'datum',
+    'pathCache', 'dirty', 'exit', 'clip_id',
+    '_svg', '_update', '_bounds'
+  ];
+
+  for (const name of reserved) {
+    t.throws(() => parse({marks: [{type: 'rect', encode: {enter: {[name]: {value: 1}}}}]}), /Illegal property/, name);
+    t.throws(() => extendEncode({}, {enter: {[name]: {value: 1}}}), /Illegal property/, name);
+  }
+
+  t.ok(parse({
+    data: [{name: 'grid', values: []}],
+    marks: [{type: 'image', from: {data: 'grid'}, encode: {enter: {image: {field: 'image'}}}}]
+  }), 'image channel');
+
   t.end();
 });

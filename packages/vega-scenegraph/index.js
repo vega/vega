@@ -36,6 +36,7 @@ export {default as pathParse} from './src/path/parse.js';
 export {default as pathRender} from './src/path/render.js';
 
 export {default as point} from './src/util/point.js';
+export {isClipFunction, registerClip} from './src/util/clip.js';
 export {domCreate, domFind, domChild, domClear} from './src/util/dom.js';
 export {markup, serializeXML} from './src/util/markup.js';
 export {

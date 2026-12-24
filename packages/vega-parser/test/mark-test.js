@@ -46,3 +46,17 @@ tape('Parser parses Vega specs with marks', t => {
 
   t.end();
 });
+
+tape('Parser coerces signal mark clip to boolean while preserving path and sphere clip', t => {
+  const clipCode = (spec, pattern) =>
+    parse(spec).operators.find(op => op.update?.code?.includes(pattern))?.update.code;
+
+  t.equal(
+    clipCode({signals: [{name: 'fn', value: true}], marks: [{type: 'rect', clip: {signal: 'fn'}}]}, 'fn'),
+    '(!(!_["$fn"]))'
+  );
+  t.ok(clipCode({marks: [{type: 'rect', clip: {path: 'M0,0L10,10'}}]}, 'pathShape'));
+  t.ok(clipCode({projections: [{name: 'proj', type: 'mercator'}], marks: [{type: 'rect', clip: {sphere: 'proj'}}]}, 'geoShape'));
+
+  t.end();
+});

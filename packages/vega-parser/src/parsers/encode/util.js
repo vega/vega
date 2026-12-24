@@ -34,22 +34,35 @@ export function addEncoders(object, enter, update) {
   }
 }
 
-export function checkEncodeKey(key) {
+const ReservedEncodeChannels = new Set([
+  'mark', 'bounds', 'items', 'datum',
+  'pathCache', 'dirty', 'exit', 'clip_id'
+]);
+
+function checkEncodeSet(key) {
   if (DisallowedObjectProperties.has(key) || key === 'prototype') {
+    error('Illegal property: ' + key);
+  }
+}
+
+export function checkEncodeChannel(key) {
+  checkEncodeSet(key);
+  // _anchor is used internally for legend title encoding
+  if (ReservedEncodeChannels.has(key) || (key[0] === '_' && key !== '_anchor')) {
     error('Illegal property: ' + key);
   }
 }
 
 function checkEncodeBlock(block) {
   for (const name in block) {
-    if (hasOwnProperty(block, name)) checkEncodeKey(name);
+    if (hasOwnProperty(block, name)) checkEncodeChannel(name);
   }
 }
 
 export function checkEncode(encode) {
   for (const key in encode) {
     if (!hasOwnProperty(encode, key)) continue;
-    checkEncodeKey(key);
+    checkEncodeSet(key);
     checkEncodeBlock(encode[key]);
   }
 }
@@ -58,7 +71,7 @@ export function extendEncode(encode, extra, skip) {
   for (const name in extra) {
     if (!hasOwnProperty(extra, name)) continue;
     if (skip && hasOwnProperty(skip, name)) continue;
-    checkEncodeKey(name);
+    checkEncodeSet(name);
     checkEncodeBlock(extra[name]);
     encode[name] = extend(
       hasOwnProperty(encode, name) && isObject(encode[name]) && !isArray(encode[name])
