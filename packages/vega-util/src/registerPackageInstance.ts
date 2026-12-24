@@ -9,7 +9,9 @@ function createRegistry(): Register {
 
   function report() {
     const packages = pending.splice(0).join(', ');
-    logger(Warn).warn('Multiple copies loaded: ' + packages + '. If charts and extensions share Vega objects, configure them to use one copy of each package.');
+    if (typeof globalThis.console?.warn === 'function') {
+      logger(Warn).warn('Multiple copies loaded: ' + packages + '. If charts and extensions share Vega objects, configure them to use one copy of each package.');
+    }
   }
 
   return (name, version) => {
@@ -24,7 +26,7 @@ function createRegistry(): Register {
     const observed = first === version ? version : first + ', ' + version;
     pending.push(name + ' (' + observed + ')');
     if (pending.length === 1) {
-      Promise.resolve().then(report).catch(() => { /* Logging may be unavailable. */ });
+      Promise.resolve().then(report);
     }
   };
 }
@@ -44,8 +46,8 @@ export default function registerPackageInstance(name: string, version: string): 
     return;
   }
 
+  if (!Object.isExtensible(globalThis)) return;
   const register = createRegistry();
-  if (Reflect.defineProperty(globalThis, key, {value: register, configurable: true, writable: true})) {
-    register(name, version);
-  }
+  Object.defineProperty(globalThis, key, {value: register, configurable: true, writable: true});
+  register(name, version);
 }
