@@ -63,11 +63,12 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           check-latest: true
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      # Clones vega/editor, npm-links every local vega package into it, and
+      # Clones vega/editor, links every local Vega package into it, and
       # builds the editor site to editor/dist with the local Vega changes.
       - name: Build editor preview
         run: npm run build-editor-preview
