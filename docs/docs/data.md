@@ -21,6 +21,7 @@ Data sets can be specified directly by defining data inline or providing a URL f
 ## Documentation Overview
 
 - [Data Properties](#properties)
+- [Raster Grids](#raster-grids)
 - [Data Formats](#format)
 - [Examples](#examples)
 
@@ -45,6 +46,25 @@ Properties for specifying a data set. At most one of the _source_, _url_, or _va
 {% include tag ver="4.2" %} For Vega version 4.2 and higher, the data _url_ parameter and (when used with URL-loading) the _format_ parameter may include [signal references](../types/#Signal). This feature allows either the source url or one or more formatting parameters to be dynamically changed at runtime, causing the data to be reloaded. For example, a single spec might load a different dataset based on user input, or the data might be polled at a regular interval in conjunction with a `timer` event stream.
 
 If no signals are used (the traditional configuration), external data sources are loaded _immediately_ upon view construction and the first dataflow evaluation is delayed until data loading is complete. For dynamic loading, the dataflow must first be evaluated in order to determine the signal values, and then data can be loaded. As a result of this, downstream transforms and encodings may initially be evaluated with empty datasets: _be sure any signal expressions behave appropriately with empty data, including downstream concerns such as empty scale domains_.
+
+## <a name="raster-grids"></a>Raster Grids
+
+The [heatmap](../transforms/heatmap) and [isocontour](../transforms/isocontour) transforms can work with an input raster grid: a rectangular array of numerical values. To provide precomputed grid values directly, specify a data object with `width` and `height` (the numbers of columns and rows) and a flat `values` array containing `width * height` numbers in row-major order, starting at the top-left cell.
+
+For example, the following data set contains one grid with three columns and two rows. The first row contains 1, 2, 3 and the second row contains 4, 5, 6.
+
+```json
+{
+  "name": "raster",
+  "values": [
+    {"width": 3, "height": 2, "values": [1, 2, 3, 4, 5, 6]}
+  ]
+}
+```
+
+With this data, omit the transform's _field_ parameter to use the data object itself as the grid. If the grid is nested in a data object, use _field_ to specify the field containing the grid.
+
+See the [volcano contours example](../../examples/volcano-contours/) and [annual precipitation example](../../examples/annual-precipitation/) for examples that load raster grids from JSON files. If your input instead consists of individual points, the [kde2d](../transforms/kde2d) transform can estimate a density grid to pass on to heatmap or isocontour.
 
 ## <a name="format"></a>Format
 

@@ -6,7 +6,7 @@ permalink: /docs/transforms/heatmap/index.html
 
 The **heatmap** transform {% include tag ver="5.8" %} renders input raster grids (matrices) into output [heatmap images](https://en.wikipedia.org/wiki/Heat_map). This transform can be used to visualize 2D input raster data, density estimates, or mathematical functions as color grids.
 
-The heatmap transform take as an input a raster grid (matrix) of numerical values. The output value is a [Canvas bitmap](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/canvas) that can be drawn using an [image mark](../../marks/image). The Canvas bitmap dimensions will match those of the input raster grid. The actual rendered image dimensions are determined by the image mark width and height properties. For a complete example, see the [contour plot example visualization](../../../examples/contour-plot/).
+The heatmap transform takes as input a [raster grid](../../data/#raster-grids) of numerical values. The output value is a [Canvas bitmap](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/canvas) that can be drawn using an [image mark](../../marks/image). The Canvas bitmap dimensions will match those of the input raster grid. The actual rendered image dimensions are determined by the image mark width and height properties. For a complete example, see the [contour plot example visualization](../../../examples/contour-plot/).
 
 ## Transform Parameters
 
