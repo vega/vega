@@ -98,6 +98,6 @@ tape('regressionLoess averages fitted values for repeated x values', t => {
   t.equal(fit.length, 2);
   t.equal(fit[0][0], 0);
   // fitted values at x = 0 are [2, 6, 6]
-  t.ok(Math.abs(fit[0][1] - 14 / 3) < 1e-9);
+  closeTo(t, fit[0][1], 14 / 3);
   t.end();
 });
