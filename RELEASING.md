@@ -20,7 +20,7 @@
    npm run build
    ```
 
-   `npm ci` reinstalls `node_modules` from the lockfile, matching CI. A plain `npm install` on an existing `node_modules` can leave a command such as `tsc` missing from `node_modules/.bin` when a removed dependency provided a command with the same name, and the build then fails with `tsc: command not found`.
+   `npm ci` matches CI. `npm install` alone can drop `node_modules/.bin/tsc` when a removed dependency also provided `tsc` ([npm/cli#5091](https://github.com/npm/cli/issues/5091)).
 
    Confirm `docs/vega.min.js` contains the new version string. `git status --short` should contain only the changed `packages/*/package.json`, `package-lock.json`, `docs/_data/versions.yml`, `docs/vega.js`, `docs/vega.min.js`, `docs/vega-core.js`, `docs/vega-core.min.js`, `docs/vega-schema.json`, and any doc badge edits. If running scene tests locally, set `TZ=America/Los_Angeles`.
 5. Open a PR (`chore: vX.Y.Z`) labeled `release-candidate` with a changelog and package version table:
