@@ -54,6 +54,18 @@ jobs:
           TAPE_JUNIT_DIR: ${{ runner.temp }}/junit
           NODE_OPTIONS: --import=${{ github.workspace }}/scripts/tape-junit-reporter.js
 
+      # Tests regenerate tracked files (for example, the vega-typings spec fixtures).
+      # Fail if they drift so that releases, which require a clean tree, don't break.
+      - name: Check for uncommitted generated files
+        shell: bash
+        run: |
+          if [ -n "$(git status --porcelain --untracked-files=all)" ]; then
+            echo "::error::Running the tests changed tracked files or created untracked files. If packages/vega/test/specs-valid changed, run 'npm run build-tests' in packages/vega-typings and commit the result (the pre-commit hook does this automatically when hooks are installed). Otherwise, run 'npm test' locally and commit any regenerated files."
+            git status --short --untracked-files=all
+            git --no-pager diff --stat
+            exit 1
+          fi
+
       - name: Upload test results to Datadog
         if: ${{ !cancelled() }}
         # Upload problems are reported on this step but never fail the test job.

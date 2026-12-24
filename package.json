@@ -69,6 +69,7 @@
     "node": ">=22.0.0"
   },
   "lint-staged": {
-    "*.{js,ts,mjs,cjs}": "eslint --fix"
+    "*.{js,ts,mjs,cjs}": "eslint --fix",
+    "packages/vega/test/specs-valid/*.json": "bash -c \"npm run build-tests:spec -w vega-typings && git add -A packages/vega-typings/tests/spec/valid\""
   }
 }
