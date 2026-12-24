@@ -1,3 +1,5 @@
+import logger, {Warn} from './logger.js';
+
 interface PackageInstance {
   version: string;
   identity: WeakSet<object>;
@@ -13,8 +15,8 @@ interface Registry {
 export default function checkPackageInstance(name: string, version: string, token: object): void {
   try {
     const key = Symbol.for('vega.packageInstances');
-    const host = globalThis as typeof globalThis & { [key: symbol]: Registry };
-    const registry = host[key] ??= {packages: new Map(), pending: []};
+    const host: typeof globalThis & {[key]?: Registry} = globalThis;
+    const registry: Registry = host[key] ??= {packages: new Map(), pending: []};
     const first = registry.packages.get(name);
 
     if (!first) {
@@ -26,8 +28,7 @@ export default function checkPackageInstance(name: string, version: string, toke
       if (registry.pending.length === 1) {
         Promise.resolve().then(() => {
           const packages = registry.pending.splice(0).join(', ');
-          // eslint-disable-next-line no-console
-          console.warn('Multiple copies loaded: ' + packages + '. If charts and extensions share Vega objects, configure them to use one copy of each package.');
+          logger(Warn).warn('Multiple copies loaded: ' + packages + '. If charts and extensions share Vega objects, configure them to use one copy of each package.');
         }).catch(() => { /* Diagnostics may be unavailable in this environment. */ });
       }
     }

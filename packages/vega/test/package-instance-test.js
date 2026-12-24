@@ -14,7 +14,7 @@ tape('independent Vega bundles diagnose duplicate package instances together', a
     const {output} = await bundle.generate({format: 'iife', name: 'vega'});
     const script = new Script(output[0].code);
     const warnings = [];
-    const realm = createContext({console: {warn: msg => warnings.push(msg)}});
+    const realm = createContext({console: {warn: (...args) => warnings.push(args.join(' '))}});
     script.runInContext(realm);
     await Promise.resolve();
     t.deepEqual(warnings, []);

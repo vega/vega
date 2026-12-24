@@ -6,7 +6,7 @@ tape('checkPackageInstance reports distinct instances once per package', async t
   const token = {};
   const warn = console.warn; // eslint-disable-line no-console
   try {
-    console.warn = message => warnings.push(message); // eslint-disable-line no-console
+    console.warn = (...args) => warnings.push(args); // eslint-disable-line no-console
     checkPackageInstance('example', '1', token);
     checkPackageInstance('example', '1', token);
     await Promise.resolve();
@@ -15,7 +15,9 @@ tape('checkPackageInstance reports distinct instances once per package', async t
     checkPackageInstance('example', '2', {});
     await Promise.resolve();
     t.equal(warnings.length, 1);
-    t.ok(warnings[0].includes('example (1, 2)'));
+    const [level, message] = warnings[0];
+    t.equal(level, 'WARN');
+    t.ok(message.includes('example (1, 2)'));
 
     checkPackageInstance('example', '2', {});
     await Promise.resolve();

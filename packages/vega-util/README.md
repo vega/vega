@@ -506,8 +506,9 @@ Truncates an input *string* to a target *length*. The optional *align* argument 
 
 <a name="checkPackageInstance" href="#checkPackageInstance">#</a>
 vega.<b>checkPackageInstance</b>(<i>name</i>, <i>version</i>, <i>token</i>)
+[<>](src/checkPackageInstance.ts "Source")
 
-Packages that rely on shared state can call this helper during module initialization. Pass the package name, its version, and a fresh object as the instance token. A second token for the same package in the same realm triggers a console warning, even if both copies have the same version. Only copies that call the helper participate. If your chart and an extension exchange objects from a duplicated package, configure both to resolve to one copy.
+Warns once if multiple copies of the named package are loaded, even if their versions match. Call this method when the package loads, using its *name*, *version*, and a new object as the *token*.
 
 <a name="logger" href="#logger">#</a>
 vega.<b>logger</b>([<i>level</i>, <i>method</i>, <i>handler</i>])
