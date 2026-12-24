@@ -3,24 +3,28 @@ import logger, {Warn} from './logger.js';
 type Register = (name: string, version: string) => void;
 
 function createRegistry(): Register {
-  const versions = new Map<string, string>();
-  const warned = new Set<string>();
+  // Keep the first version until a warning is queued, then store null.
+  const versions = new Map<string, string | null>();
   const pending: string[] = [];
+
+  function report() {
+    const packages = pending.splice(0).join(', ');
+    logger(Warn).warn('Multiple copies loaded: ' + packages + '. If charts and extensions share Vega objects, configure them to use one copy of each package.');
+  }
 
   return (name, version) => {
     const first = versions.get(name);
     if (first === undefined) {
       versions.set(name, version);
-    } else if (!warned.has(name)) {
-      warned.add(name);
-      const observed = first === version ? version : first + ', ' + version;
-      pending.push(name + ' (' + observed + ')');
-      if (pending.length === 1) {
-        Promise.resolve().then(() => {
-          const packages = pending.splice(0).join(', ');
-          logger(Warn).warn('Multiple copies loaded: ' + packages + '. If charts and extensions share Vega objects, configure them to use one copy of each package.');
-        }).catch(() => { /* Logging may be unavailable. */ });
-      }
+      return;
+    }
+    if (first === null) return;
+
+    versions.set(name, null);
+    const observed = first === version ? version : first + ', ' + version;
+    pending.push(name + ' (' + observed + ')');
+    if (pending.length === 1) {
+      Promise.resolve().then(report).catch(() => { /* Logging may be unavailable. */ });
     }
   };
 }
