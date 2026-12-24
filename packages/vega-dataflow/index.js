@@ -1,3 +1,8 @@
+import pkg from './package.json' with { type: 'json' };
+import {registerPackageInstance} from 'vega-util';
+
+registerPackageInstance(pkg.name, pkg.version);
+
 // Utilities
 export {default as UniqueList} from './src/util/UniqueList.js';
 export {default as asyncCallback} from './src/util/asyncCallback.js';

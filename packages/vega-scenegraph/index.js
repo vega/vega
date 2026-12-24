@@ -1,5 +1,9 @@
+import pkg from './package.json' with { type: 'json' };
+import {registerPackageInstance} from 'vega-util';
 import {resetSVGGradientId} from './src/Gradient.js';
 import {resetSVGClipId} from './src/util/svg/clip.js';
+
+registerPackageInstance(pkg.name, pkg.version);
 
 export {default as Bounds} from './src/Bounds.js';
 export {default as Gradient} from './src/Gradient.js';
