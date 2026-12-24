@@ -1,6 +1,7 @@
 import {domCreate} from './util/dom.js';
 import resolveItem from './util/resolveItem.js';
 import {loader} from 'vega-loader';
+import {isString} from 'vega-util';
 
 export default class Handler {
   /**
@@ -134,6 +135,7 @@ export default class Handler {
    * @param {string} href - The URL to navigate to.
    */
   handleHref(event, item, href) {
+    if (!isString(href)) return;
     this._loader
       .sanitize(href, { context: 'href' })
       .then(opt => {
