@@ -9,9 +9,7 @@ function createRegistry(): Register {
 
   function report() {
     const packages = pending.splice(0).join(', ');
-    if (typeof globalThis.console?.warn === 'function') {
-      logger(Warn).warn('Multiple copies loaded: ' + packages + '. If charts and extensions share Vega objects, configure them to use one copy of each package.');
-    }
+    logger(Warn).warn('Multiple copies loaded: ' + packages + '. If charts and extensions share Vega objects, configure them to use one copy of each package.');
   }
 
   return (name, version) => {
