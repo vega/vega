@@ -9,7 +9,7 @@ export {default as EventStream} from './src/EventStream.js';
 export {default as Parameters} from './src/Parameters.js';
 export {default as Pulse} from './src/Pulse.js';
 export {default as MultiPulse} from './src/MultiPulse.js';
-export {default as Operator} from './src/Operator.js';
+export {default as Operator, isOperator} from './src/Operator.js';
 export {default as Transform} from './src/Transform.js';
 
 // Tuple Methods
