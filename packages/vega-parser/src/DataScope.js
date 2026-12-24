@@ -12,7 +12,7 @@ export default function DataScope(scope, input, output, values, aggr) {
   this.aggregate = aggr;
 
   // lookup table of field indices
-  this.index = {};
+  this.index = Object.create(null);
 }
 
 DataScope.fromEntries = function(scope, entries) {
@@ -64,7 +64,7 @@ function addSortField(scope, p, sort) {
 }
 
 function cache(scope, ds, name, optype, field, counts, index) {
-  const cache = ds[name] || (ds[name] = {}),
+  const cache = ds[name] || (ds[name] = Object.create(null)),
         sort = sortKey(counts);
 
   let k = fieldKey(field),
@@ -92,7 +92,7 @@ function cache(scope, ds, name, optype, field, counts, index) {
 DataScope.prototype = {
   countsRef(scope, field, sort) {
     const ds = this,
-          cache = ds.counts || (ds.counts = {}),
+          cache = ds.counts || (ds.counts = Object.create(null)),
           k = fieldKey(field);
 
     let v, a, p;

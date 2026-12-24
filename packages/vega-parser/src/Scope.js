@@ -17,6 +17,7 @@ import {
   isArray, isObject, isString, peek, stringValue
 } from 'vega-util';
 
+/** Expects configuration already merged by mergeConfig. */
 export default function Scope(config, options) {
   this.config = config || {};
   this.options = options || {};
@@ -137,12 +138,12 @@ Scope.prototype = Subscope.prototype = {
 
     // annotate signals
     for (name in this.signals) {
-      if (hasOwnProperty(this.signals, name)) this.signals[name].signal = name;
+      this.signals[name].signal = name;
     }
 
     // annotate scales
     for (name in this.scales) {
-      if (hasOwnProperty(this.scales, name)) this.scales[name].scale = name;
+      this.scales[name].scale = name;
     }
 
     // annotate data sets
@@ -155,15 +156,12 @@ Scope.prototype = Subscope.prototype = {
       }
     }
     for (name in this.data) {
-      if (!hasOwnProperty(this.data, name)) continue;
       ds = this.data[name];
       annotate(ds.input,  name, 'input');
       annotate(ds.output, name, 'output');
       annotate(ds.values, name, 'values');
       for (const field in ds.index) {
-        if (hasOwnProperty(ds.index, field)) {
-          annotate(ds.index[field], name, 'index:' + field);
-        }
+        annotate(ds.index[field], name, 'index:' + field);
       }
     }
 

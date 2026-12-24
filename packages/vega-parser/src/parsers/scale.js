@@ -27,7 +27,6 @@ export function initScale(spec, scope) {
 
 export function parseScale(spec, scope) {
   const params = scope.getScale(spec.name).params;
-  let key;
 
   params.domain = parseScaleDomain(spec.domain, spec, scope);
 
@@ -47,8 +46,8 @@ export function parseScale(spec, scope) {
     params.bins = parseScaleBins(spec.bins, scope);
   }
 
-  for (key in spec) {
-    if (key === 'name' || !hasOwnProperty(spec, key) || hasOwnProperty(params, key)) continue;
+  for (const key of Object.keys(spec)) {
+    if (hasOwnProperty(params, key) || key === 'name') continue;
     params[key] = parseLiteral(spec[key], scope);
   }
 }
