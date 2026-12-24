@@ -28,7 +28,7 @@ jobs:
     name: Node ${{ matrix.node }}
 
     env:
-      # Coverage collection slows the test run.
+      # Track coverage from main while keeping pull request checks fast.
       COLLECT_COVERAGE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.node == 22 }}
 
     steps:
