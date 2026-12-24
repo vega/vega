@@ -68,6 +68,79 @@ tape('Pivot pivots values', t => {
   t.end();
 });
 
+tape('Pivot aggregates dates with the same column name across groups', t => {
+  const date = new Date(2025, 3, 1),
+        next = new Date(2025, 3, 2),
+        item = {dept: 'B', date: new Date(+date), units: 8},
+        df = new Dataflow(),
+        input = df.add(Collect),
+        pivot = df.add(Pivot, {
+          groupby: [field('dept')],
+          field: field('date'),
+          value: field('units'),
+          pulse: input
+        }),
+        out = df.add(Collect, {pulse: pivot});
+
+  df.pulse(input, changeset().insert([
+    {dept: 'A', date, units: 3},
+    {dept: 'A', date: new Date(+date), units: 5},
+    {dept: 'B', date: next, units: 2},
+    item
+  ])).run();
+
+  t.equal(out.value[0][date], 8);
+  t.equal(out.value[1][date], 8);
+
+  df.pulse(input, changeset().modify(item, 'date', new Date(+next))).run();
+  t.equal(out.value[1][date], undefined);
+  t.equal(out.value[1][next], 10);
+  t.end();
+});
+
+tape('Pivot uses the first raw key to apply the limit', t => {
+  const df = new Dataflow(),
+        input = df.add(Collect),
+        pivot = df.add(Pivot, {
+          field: field('code'),
+          value: field('units'),
+          limit: 1,
+          pulse: input
+        }),
+        out = df.add(Collect, {pulse: pivot});
+
+  df.pulse(input, changeset().insert([
+    {code: 2, units: 3},
+    {code: '2', units: 5},
+    {code: '10', units: 1}
+  ])).run();
+
+  t.equal(out.value[0][2], 8);
+  t.equal(out.value[0][10], undefined);
+  t.end();
+});
+
+tape('Pivot finds columns by their output name', t => {
+  const code = value => ({valueOf: () => value, toString: () => 'code'}),
+        df = new Dataflow(),
+        input = df.add(Collect),
+        pivot = df.add(Pivot, {
+          field: field('code'),
+          value: field('units'),
+          pulse: input
+        }),
+        out = df.add(Collect, {pulse: pivot});
+
+  df.pulse(input, changeset().insert([
+    {code: code(1), units: 3},
+    {code: code(2), units: 5}
+  ])).run();
+
+  t.equal(out.value[0][1], 3);
+  t.equal(out.value[0][2], 5);
+  t.end();
+});
+
 tape('Pivot pivots values within limit', t => {
   const data = [
     {a:'A', b:'u', c:1},
