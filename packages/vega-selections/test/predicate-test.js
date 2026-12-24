@@ -199,3 +199,17 @@ tape('selectionTest TYPE_PRED_ONE_OF predicate type', t => {
 
   t.end();
 });
+
+tape('selectionTuples ignores own map properties on arrays and non-array fields', t => {
+  let called = 0;
+  const spy = () => { ++called; return []; };
+  const items = Object.assign([{datum: {a: 1}}], {map: spy});
+  const fields = Object.assign([{field: 'a'}], {map: spy});
+
+  const res = vega.selectionTuples(items, {unit: 'u', fields});
+  t.equal(res.length, 1);
+  t.deepEqual(res[0].values, [1]);
+  t.throws(() => vega.selectionTuples([{datum: {a: 1}}], {unit: 'u', fields: {map: spy}}));
+  t.equal(called, 0);
+  t.end();
+});
