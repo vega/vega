@@ -9,7 +9,7 @@ function createRegistry(): Register {
 
   function report() {
     const packages = pending.splice(0).join(', ');
-    logger(Warn).warn('Multiple copies loaded: ' + packages + '. If charts and extensions share Vega objects, configure them to use one copy of each package.');
+    logger(Warn).warn(`Multiple copies loaded: ${packages}. If charts and extensions share Vega objects, configure them to use one copy of each package.`);
   }
 
   return (name, version) => {
@@ -21,8 +21,8 @@ function createRegistry(): Register {
     if (first === null) return;
 
     versions.set(name, null);
-    const observed = first === version ? version : first + ', ' + version;
-    pending.push(name + ' (' + observed + ')');
+    const observed = first === version ? version : `${first}, ${version}`;
+    pending.push(`${name} (${observed})`);
     if (pending.length === 1) {
       Promise.resolve().then(report);
     }
