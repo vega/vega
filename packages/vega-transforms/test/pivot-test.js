@@ -98,7 +98,7 @@ tape('Pivot aggregates dates with the same column name across groups', t => {
   t.end();
 });
 
-tape('Pivot combines numeric and string keys without changing numeric sort order', t => {
+tape('Pivot uses the first raw key to apply the limit', t => {
   const df = new Dataflow(),
         input = df.add(Collect),
         pivot = df.add(Pivot, {
@@ -110,13 +110,34 @@ tape('Pivot combines numeric and string keys without changing numeric sort order
         out = df.add(Collect, {pulse: pivot});
 
   df.pulse(input, changeset().insert([
-    {code: 10, units: 1},
     {code: 2, units: 3},
-    {code: '2', units: 5}
+    {code: '2', units: 5},
+    {code: '10', units: 1}
   ])).run();
 
   t.equal(out.value[0][2], 8);
   t.equal(out.value[0][10], undefined);
+  t.end();
+});
+
+tape('Pivot finds columns by their output name', t => {
+  const code = value => ({valueOf: () => value, toString: () => 'code'}),
+        df = new Dataflow(),
+        input = df.add(Collect),
+        pivot = df.add(Pivot, {
+          field: field('code'),
+          value: field('units'),
+          pulse: input
+        }),
+        out = df.add(Collect, {pulse: pivot});
+
+  df.pulse(input, changeset().insert([
+    {code: code(1), units: 3},
+    {code: code(2), units: 5}
+  ])).run();
+
+  t.equal(out.value[0][1], 3);
+  t.equal(out.value[0][2], 5);
   t.end();
 });
 

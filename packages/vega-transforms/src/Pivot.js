@@ -50,7 +50,7 @@ function aggregateParams(_, pulse) {
         value  = _.value,
         op     = (_.op === 'count' ? '__count__' : _.op) || 'sum',
         fields = accessorFields(key).concat(accessorFields(value)),
-        names  = pivotKeys(key, _.limit || 0, pulse).map(k => k + '');
+        names  = pivotKeys(key, _.limit || 0, pulse).map(columnName);
 
   // if data stream content changes, pivot fields may change
   // flag parameter modification to ensure re-initialization
@@ -62,7 +62,7 @@ function aggregateParams(_, pulse) {
   function column(t) {
     if (t !== last) {
       last = t;
-      name = key(t) + '';
+      name = columnName(key(t));
     }
     return name;
   }
@@ -87,15 +87,22 @@ function get(name, column, value, fields) {
   );
 }
 
+// Get the output column name for a pivot value.
+// Values with the same name belong to the same column.
+function columnName(key) {
+  return key + '';
+}
+
 // Collect (and optionally limit) all unique pivot values.
 function pivotKeys(key, limit, pulse) {
   const map = {},
         list = [];
 
   pulse.visit(pulse.SOURCE, t => {
-    const k = key(t);
-    if (!map[k]) {
-      map[k] = 1;
+    const k = key(t),
+          name = columnName(k);
+    if (!map[name]) {
+      map[name] = 1;
       list.push(k);
     }
   });
