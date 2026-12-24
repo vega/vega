@@ -27,7 +27,7 @@ how to migrate in the Changes section.
 
 ## Type of change
 
-<!-- Check every area affected. If the PR spans several areas, explain how the changes support the same goal. -->
+<!-- Check every area affected and delete the checklist entries that don’t apply. If the PR spans several areas, explain how the changes support the same goal. -->
 
 - [ ] Runtime behavior (for example, rendering, dataflow, or performance)
 - [ ] Vega language or schema (spec syntax, semantics, or validation)
