@@ -1,17 +1,20 @@
 import applyDefaults from './encode/defaults.js';
 import entry from './encode/entry.js';
 import rule from './encode/rule.js';
+import {checkEncode, checkEncodeKey} from './encode/util.js';
 
 import {parseExpression} from 'vega-functions';
-import {extend, isArray} from 'vega-util';
+import {extend, hasOwnProperty, isArray} from 'vega-util';
 
 export default function(encode, type, role, style, scope, params) {
   const enc = {};
   params = params || {};
   params.encoders = {$encode: enc};
 
+  checkEncode(encode);
   encode = applyDefaults(encode, type, role, style, scope.config);
   for (const key in encode) {
+    if (!hasOwnProperty(encode, key)) continue;
     enc[key] = parseBlock(encode[key], type, params, scope);
   }
 
@@ -23,6 +26,8 @@ function parseBlock(block, marktype, params, scope) {
         fields = {};
 
   for (const name in block) {
+    if (!hasOwnProperty(block, name)) continue;
+    checkEncodeKey(name);
     if (block[name] != null) { // skip any null entries
       channels[name] = parse(expr(block[name]), scope, params, fields);
     }
