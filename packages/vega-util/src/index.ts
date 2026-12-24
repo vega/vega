@@ -49,6 +49,7 @@ export {
 } from './quarter.js';
 
 export {default as array} from './array.js';
+export {default as checkPackageInstance} from './checkPackageInstance.js';
 export {default as clampRange} from './clampRange.js';
 export {default as compare, ascending} from './compare.js';
 export {default as constant} from './constant.js';
