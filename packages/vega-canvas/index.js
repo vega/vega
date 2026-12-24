@@ -1,5 +1,5 @@
-import {domCanvas, domImage, isDomCanvas} from './src/domCanvas.js';
-import {isNodeCanvas, nodeCanvas, nodeImage} from './src/nodeCanvas.js';
+import {domCanvas, domImage} from './src/domCanvas.js';
+import {nodeCanvas, nodeImage} from './src/nodeCanvas.js';
 
 export {domCanvas} from './src/domCanvas.js';
 export {nodeCanvas} from './src/nodeCanvas.js';
@@ -10,8 +10,4 @@ export function canvas(w, h, type) {
 
 export function image() {
   return domImage() || nodeImage() || null;
-}
-
-export function isCanvas(value) {
-  return isDomCanvas(value) || isNodeCanvas(value);
 }

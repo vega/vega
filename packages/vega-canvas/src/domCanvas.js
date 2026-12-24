@@ -12,9 +12,3 @@ export function domCanvas(w, h) {
 
 export const domImage = () =>
   typeof Image !== 'undefined' ? Image : null;
-
-export function isDomCanvas(value) {
-  return typeof HTMLCanvasElement !== 'undefined'
-    && value instanceof HTMLCanvasElement
-    && value.toDataURL === HTMLCanvasElement.prototype.toDataURL;
-}

@@ -26,3 +26,5 @@ jobs:
     uses: ./.github/workflows/test.yml
     with:
       node_versions: '[24,26]'
+    secrets:
+      DD_API_KEY: ${{ secrets.DD_API_KEY }}
