@@ -1,7 +1,45 @@
-import { Expression, SequenceExpression } from 'estree';
+import {
+  ArrayExpression,
+  BinaryExpression,
+  CallExpression,
+  ConditionalExpression,
+  Expression,
+  Identifier,
+  Literal,
+  LogicalExpression,
+  MemberExpression,
+  ObjectExpression,
+  Property,
+  SequenceExpression,
+  UnaryExpression
+} from 'estree';
+
+/** Depth-first traversal available on every node produced by `parseExpression`. */
+export interface Visitable {
+  /** Visit this node and its descendants depth-first.
+   *  The visitor is invoked once per node; returning a truthy value stops the
+   *  traversal early. */
+  visit(visitor: (node: ExpressionNode) => unknown): 1 | undefined;
+}
+
+/** A node produced by the Vega expression parser, discriminated by `type`. */
+export type ExpressionNode = (
+  | ArrayExpression
+  | BinaryExpression
+  | CallExpression
+  | ConditionalExpression
+  | Identifier
+  | Literal
+  | LogicalExpression
+  | MemberExpression
+  | ObjectExpression
+  | Property
+  | UnaryExpression
+) &
+  Visitable;
 
 /** Parse a JavaScript *expression* string and return the resulting abstract syntax tree in the ESTree format */
-export function parseExpression(expression: string): Expression | SequenceExpression;
+export function parseExpression(expression: string): (Expression | SequenceExpression) & Visitable;
 
 export interface CodegenOptions {
   /** A hash of allowed top-level constant values */
@@ -52,13 +90,10 @@ export function functions(
 };
 
 /** A node in an expression abstract syntax tree (AST) */
-export class ASTNode {
+export class ASTNode implements Visitable {
   type: string;
 
   constructor(type: string);
 
-  /** Depth-first traversal of this node and its children.
-   *  The visitor is invoked once per node; returning a truthy value stops the
-   *  traversal early. */
-  visit(visitor: (node: ASTNode) => any): 1 | undefined;
+  visit(visitor: (node: ExpressionNode) => unknown): 1 | undefined;
 }
