@@ -42,6 +42,34 @@ jobs:
 
       - name: Run tests
         run: npm run test:no-lint
+        env:
+          # Write a JUnit XML report per package for Datadog Test Optimization.
+          TAPE_JUNIT_DIR: ${{ runner.temp }}/junit
+          NODE_OPTIONS: --import=${{ github.workspace }}/scripts/tape-junit-reporter.js
+
+      - name: Upload test results to Datadog
+        if: ${{ !cancelled() }}
+        # Upload problems are reported on this step but never fail the test job.
+        continue-on-error: true
+        shell: bash
+        run: |
+          if [ -z "$DD_API_KEY" ]; then
+            echo "::notice::Datadog upload skipped: DD_API_KEY is unavailable (for example, on fork pull requests)."
+            exit 0
+          fi
+          if ! compgen -G "$TAPE_JUNIT_DIR/*.xml" > /dev/null; then
+            echo "::error::Datadog upload failed: no JUnit reports were found in $TAPE_JUNIT_DIR."
+            exit 1
+          fi
+          npm install -g @datadog/datadog-ci
+          datadog-ci junit upload --service vega \
+            --tags runtime.name:node --tags "runtime.version:$(node --version)" \
+            "$TAPE_JUNIT_DIR"
+        env:
+          TAPE_JUNIT_DIR: ${{ runner.temp }}/junit
+          DD_API_KEY: ${{ secrets.DD_API_KEY }}
+          DD_SITE: datadoghq.com
+          DD_ENV: ci
 
       - name: Run typecheck
         run: npm run typecheck
