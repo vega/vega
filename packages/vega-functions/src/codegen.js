@@ -86,15 +86,12 @@ import {
 } from 'd3-array';
 
 import {
+  contrast,
   hcl,
   hsl,
   lab,
+  luminance,
   rgb
-} from 'd3-color';
-
-import {
-  contrast,
-  luminance
 } from './functions/luminance.js';
 
 import {

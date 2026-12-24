@@ -1,6 +1,8 @@
 import {Bounds, intersect} from 'vega-scenegraph';
 import {array} from 'vega-util';
 
+const some = Array.prototype.some;
+
 export default function(b, opt, group) {
   if (!b) return [];
 
@@ -17,8 +19,8 @@ function filter(opt) {
   if (opt) {
     const types = array(opt.marktype),
           names = array(opt.markname);
-    p = _ => (!types.length || types.some(t => _.marktype === t))
-          && (!names.length || names.some(s => _.name === s));
+    p = _ => (!types.length || some.call(types, t => _.marktype === t))
+          && (!names.length || some.call(names, s => _.name === s));
   }
 
   return p;
