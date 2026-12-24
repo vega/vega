@@ -41,7 +41,7 @@ jobs:
       - name: Build packages
         run: npx lerna run build
 
-      # Check that package tarballs include their declared public entry points.
+      # Check public entry points and TypeScript resolution from packed typings.
       - name: Check package contents
         run: node scripts/publish.js --check-pack
 
