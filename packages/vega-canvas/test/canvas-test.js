@@ -1,6 +1,7 @@
 import tape from 'tape';
 import * as vega from '../index.js';
 import * as canvas from 'canvas';
+import {nodeCanvas} from '../build/vega-canvas.browser.js';
 
 tape('Canvas loader loads node canvas', t => {
   let c = vega.canvas(10, 20);
@@ -14,5 +15,10 @@ tape('Canvas loader loads node canvas', t => {
   t.equal(c.width, 0);
   t.equal(c.height, 0);
 
+  t.end();
+});
+
+tape('Browser build returns null for Node canvas', t => {
+  t.equal(nodeCanvas(10, 20), null);
   t.end();
 });
