@@ -1,9 +1,9 @@
 import hasOwnProperty from './hasOwnProperty.js';
 import {isArray} from './isArray.js';
-import isLegalKey from './isLegalKey.js';
 import isString from './isString.js';
 
 
+const isLegalKey = (key: string) => key !== '__proto__' && key !== 'constructor' && key !== 'prototype';
 const isConfigObject = (v: unknown): v is ConfigObject =>
   typeof v === 'object' && v !== null && !isArray(v);
 
