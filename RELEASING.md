@@ -20,7 +20,11 @@
    ```
 
    Confirm `docs/vega.min.js` contains the new version string. `git status --short` should contain only the changed `packages/*/package.json`, `package-lock.json`, `docs/_data/versions.yml`, `docs/vega.js`, `docs/vega.min.js`, `docs/vega-core.js`, `docs/vega-core.min.js`, `docs/vega-schema.json`, and any doc badge edits. If running scene tests locally, set `TZ=America/Los_Angeles`.
-5. Open a PR (`chore: vX.Y.Z`) with a changelog grouped by Features, Fixes, and Maintenance plus a package version table. Verify every `thanks @handle` against `gh pr view <PR> --json author -q .author.login` rather than inferring from git log; when a PR supersedes an external contributor's PR, credit both authors and note `supersedes #<orig>`.
+5. Open a PR (`chore: vX.Y.Z`) labeled `release-candidate` with a changelog and package version table:
+   - Lead with a short **Highlights** TL;DR of user-facing changes.
+   - Group entries under **Features**, **Fixes**, and **Maintenance** with one bullet per item. When **Maintenance** has many entries, split it into semantic subsections (e.g. Documentation, Release & dependencies, Tests, CI & build) instead of comma-separated lists.
+   - Verify every `thanks @handle` against `gh pr view <PR> --json author -q .author.login` rather than inferring from git log; when a PR supersedes an external contributor's PR, credit both authors and note `supersedes #<orig>`.
+   - End with a brief note pointing readers to [vega.github.io/sponsor](https://vega.github.io/sponsor/).
 
 ## 2. Tag and publish
 

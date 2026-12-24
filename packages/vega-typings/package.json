@@ -1,6 +1,6 @@
 {
   "name": "vega-typings",
-  "version": "2.3.2",
+  "version": "2.3.3",
   "description": "Typings for Vega.",
   "types": "types",
   "repository": {
@@ -32,8 +32,8 @@
   "dependencies": {
     "@types/geojson": "7946.0.16",
     "vega-event-selector": "^4.0.0",
-    "vega-expression": "^6.2.3",
-    "vega-util": "^2.1.4"
+    "vega-expression": "^6.2.4",
+    "vega-util": "^2.1.5"
   },
   "devDependencies": {
     "ts-json-schema-generator": "^2.9.0",

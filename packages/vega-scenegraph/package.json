@@ -1,6 +1,6 @@
 {
   "name": "vega-scenegraph",
-  "version": "5.3.2",
+  "version": "5.3.3",
   "description": "Vega scenegraph and renderers.",
   "license": "BSD-3-Clause",
   "type": "module",
@@ -32,8 +32,8 @@
     "d3-path": "^3.1.0",
     "d3-shape": "^3.2.0",
     "vega-canvas": "^2.0.0",
-    "vega-loader": "^5.1.4",
-    "vega-scale": "^8.1.4",
-    "vega-util": "^2.1.4"
+    "vega-loader": "^5.1.5",
+    "vega-scale": "^8.1.5",
+    "vega-util": "^2.1.5"
   }
 }
