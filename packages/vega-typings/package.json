@@ -26,6 +26,7 @@
     "format": "prettier $([ \"$CI\" = true ] && echo --check || echo --write) './**/*.{ts,tsx,js,json,css}'",
     "format-tests": "prettier --write 'tests/**/*.ts'",
     "build-tests": "./build-tests.sh",
+    "build-tests:spec": "./build-tests.sh --spec-only",
     "pretest": "npm run build-tests",
     "test": "npm run format && npx tsd . && ts-json-schema-generator -p types/index.d.ts --type Spec > /dev/null"
   },
