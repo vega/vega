@@ -1,5 +1,5 @@
 import pkg from '../package.json' with { type: 'json' };
-import { array, checkPackageInstance, toSet } from 'vega-util';
+import { array, registerPackageInstance, toSet } from 'vega-util';
 import invertRange from './scales/invertRange.js';
 import invertRangeExtent from './scales/invertRangeExtent.js';
 
@@ -27,7 +27,7 @@ import {
 
 import * as $ from 'd3-scale';
 
-checkPackageInstance(pkg.name, pkg.version, {});
+registerPackageInstance(pkg.name, pkg.version);
 
 /** Private scale registry: should not be exported */
 const scales = new Map();

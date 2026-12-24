@@ -1,4 +1,5 @@
 import tape from 'tape';
+import {setImmediate} from 'node:timers/promises';
 import {rollup} from 'rollup';
 import {nodeResolve} from '@rollup/plugin-node-resolve';
 import {fileURLToPath} from 'node:url';
@@ -16,11 +17,11 @@ tape('independent Vega bundles diagnose duplicate package instances together', a
     const warnings = [];
     const realm = createContext({console: {warn: (...args) => warnings.push(args.join(' '))}});
     script.runInContext(realm);
-    await Promise.resolve();
+    await setImmediate();
     t.deepEqual(warnings, []);
 
     script.runInContext(realm);
-    await Promise.resolve();
+    await setImmediate();
     t.equal(warnings.length, 1);
     for (const name of ['vega-dataflow', 'vega-scale', 'vega-scenegraph']) {
       t.ok(warnings[0]?.includes(name), name);

@@ -504,11 +504,11 @@ Truncates an input *string* to a target *length*. The optional *align* argument 
 
 ### Logging
 
-<a name="checkPackageInstance" href="#checkPackageInstance">#</a>
-vega.<b>checkPackageInstance</b>(<i>name</i>, <i>version</i>, <i>token</i>)
-[<>](src/checkPackageInstance.ts "Source")
+<a name="registerPackageInstance" href="#registerPackageInstance">#</a>
+vega.<b>registerPackageInstance</b>(<i>name</i>, <i>version</i>)
+[<>](src/registerPackageInstance.ts "Source")
 
-Warns once if multiple copies of the named package are loaded, even if their versions match. Call this method when the package loads, using its *name*, *version*, and a new object as the *token*.
+Registers a package by name and version. Call once when the package loads. A second registration with the same name logs a warning, even if the versions match.
 
 <a name="logger" href="#logger">#</a>
 vega.<b>logger</b>([<i>level</i>, <i>method</i>, <i>handler</i>])
