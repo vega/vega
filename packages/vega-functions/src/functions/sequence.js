@@ -1,5 +1,8 @@
 import { ascending, error, isArray, isFunction, isString } from 'vega-util';
 
+const ArrayProto = Array.prototype;
+const StringProto = String.prototype;
+const TypedArrayProto = Object.getPrototypeOf(Uint8Array.prototype);
 const regexpExec = RegExp.prototype.exec;
 const regexpSource = Object.getOwnPropertyDescriptor(RegExp.prototype, 'source').get;
 
@@ -19,28 +22,30 @@ function assertRegExp(v, name) {
   return v;
 }
 
-function array(seq) {
-  return isArray(seq) || ArrayBuffer.isView(seq) ? seq : null;
+function arrayProto(seq) {
+  if (isArray(seq)) return ArrayProto;
+  if (ArrayBuffer.isView(seq) && !(seq instanceof DataView)) return TypedArrayProto;
+  error('Expected an array or typed array argument.');
 }
 
-function sequence(seq) {
-  return array(seq) || (isString(seq) ? seq : null);
+function sequenceProto(seq) {
+  return isString(seq) ? StringProto : arrayProto(seq);
 }
 
 export function join(seq, ...args) {
-  return array(seq).join(...args);
+  return arrayProto(seq).join.apply(seq, args);
 }
 
 export function indexof(seq, ...args) {
-  return sequence(seq).indexOf(...args);
+  return sequenceProto(seq).indexOf.apply(seq, args);
 }
 
 export function lastindexof(seq, ...args) {
-  return sequence(seq).lastIndexOf(...args);
+  return sequenceProto(seq).lastIndexOf.apply(seq, args);
 }
 
 export function slice(seq, ...args) {
-  return sequence(seq).slice(...args);
+  return sequenceProto(seq).slice.apply(seq, args);
 }
 
 export function replace(str, pattern, repl) {
@@ -75,8 +80,11 @@ export function test(pattern, str) {
 }
 
 export function reverse(seq) {
-  return array(seq).slice().reverse();
+  const proto = arrayProto(seq);
+  return proto.reverse.call(proto.slice.call(seq));
 }
+
 export function sort(seq) {
-  return array(seq).slice().sort(ascending);
+  const proto = arrayProto(seq);
+  return proto.sort.call(proto.slice.call(seq), ascending);
 }

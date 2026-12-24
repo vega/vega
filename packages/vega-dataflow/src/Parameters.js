@@ -7,7 +7,7 @@ function checkOutputName(value) {
   if (!isString(value)) {
     error('Illegal property name.');
   }
-  if (DisallowedObjectProperties.has(value) || value === 'prototype') {
+  if (value !== 'constructor' && DisallowedObjectProperties.has(value)) {
     error('Illegal property: ' + value);
   }
 }

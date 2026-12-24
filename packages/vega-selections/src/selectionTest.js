@@ -15,6 +15,8 @@ const TYPE_ENUM = 'E',
     TYPE_PRED_ONE_OF = 'E-ONE',
     UNIT_INDEX = 'index:unit';
 
+const { includes, indexOf, map } = Array.prototype;
+
 // TODO: revisit date coercion?
 function testPoint(datum, entry) {
   var fields = entry.fields,
@@ -28,12 +30,12 @@ function testPoint(datum, entry) {
 
     if (isDate(dval)) dval = toNumber(dval);
     if (isDate(values[i])) values[i] = toNumber(values[i]);
-    if (isArray(values[i]) && isDate(values[i][0])) values[i] = values[i].map(toNumber);
+    if (isArray(values[i]) && isDate(values[i][0])) values[i] = map.call(values[i], toNumber);
 
     if (f.type === TYPE_ENUM) {
       // Enumerated fields can either specify individual values (single/multi selections)
       // or an array of values (interval selections).
-      if(isArray(values[i]) ? !values[i].includes(dval) : dval !== values[i]) {
+      if(isArray(values[i]) ? !includes.call(values[i], dval) : dval !== values[i]) {
         return false;
       }
     } else {
@@ -57,7 +59,7 @@ function testPoint(datum, entry) {
       } else if (f.type === TYPE_PRED_VALID) {
         if (dval === null || isNaN(dval)) return false;
       } else if (f.type === TYPE_PRED_ONE_OF) {
-        if (values[i].indexOf(dval) === -1) return false;
+        if (!isArray(values[i]) || indexOf.call(values[i], dval) === -1) return false;
       }
     }
   }
