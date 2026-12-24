@@ -28,6 +28,7 @@ jobs:
     name: Node ${{ matrix.node }}
 
     env:
+      # Coverage collection slows the test run.
       COLLECT_COVERAGE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.node == 22 }}
 
     steps:
@@ -47,8 +48,6 @@ jobs:
         run: npm ci
 
       - name: Run tests
-        # Collect code coverage only on pushes to main, once (Node 22 leg).
-        # Collecting coverage slows the test run, so pull requests skip it.
         run: npm run ${{ env.COLLECT_COVERAGE == 'true' && 'test:coverage' || 'test:no-lint' }}
         env:
           # Write a JUnit XML report per package for Datadog Test Optimization.
@@ -81,7 +80,6 @@ jobs:
 
       - name: Upload code coverage to Datadog
         if: ${{ env.COLLECT_COVERAGE == 'true' }}
-        # Upload problems are reported on this step but never fail the test job.
         continue-on-error: true
         shell: bash
         run: |
