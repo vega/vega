@@ -22,3 +22,9 @@ export function nodeCanvas(w, h, type) {
 
 export const nodeImage = () =>
   (NodeCanvas && NodeCanvas.Image) || null;
+
+export function isNodeCanvas(value) {
+  const Canvas = NodeCanvas?.Canvas;
+  return !!Canvas && value instanceof Canvas
+    && value.toDataURL === Canvas.prototype.toDataURL;
+}

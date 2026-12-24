@@ -3,24 +3,8 @@ import blend from '../util/canvas/blend.js';
 import {pick} from '../util/canvas/pick.js';
 import metadata from '../util/svg/metadata.js';
 import {translate} from '../util/svg/transform.js';
-import {nodeCanvas} from 'vega-canvas';
+import {isCanvas} from 'vega-canvas';
 import {isNumber, isString, truthy} from 'vega-util';
-
-let NodeCanvas;
-
-function isCanvas(img) {
-  if (typeof HTMLCanvasElement !== 'undefined' &&
-      img instanceof HTMLCanvasElement &&
-      img.toDataURL === HTMLCanvasElement.prototype.toDataURL) {
-    return true;
-  }
-  if (NodeCanvas === undefined) {
-    NodeCanvas = nodeCanvas(1, 1)?.constructor || null;
-  }
-  return !!(NodeCanvas &&
-    img instanceof NodeCanvas &&
-    img.toDataURL === NodeCanvas.prototype.toDataURL);
-}
 
 function getImage(item, renderer) {
   var image = item.image;

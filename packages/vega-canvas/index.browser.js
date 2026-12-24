@@ -1,9 +1,6 @@
 export {
   domCanvas as domCanvas,
   domCanvas as canvas,
-  domImage as image
+  domImage as image,
+  isDomCanvas as isCanvas
 } from './src/domCanvas.js';
-
-export function nodeCanvas() {
-  return null;
-}
