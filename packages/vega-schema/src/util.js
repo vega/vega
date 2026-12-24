@@ -6,7 +6,7 @@ const fontWeightEnum = [
 
 const alignEnum = ['left', 'right', 'center'];
 
-export const baselineEnum = ['top', 'middle', 'bottom', 'alphabetic', 'line-top', 'line-bottom'];
+const baselineEnum = ['top', 'middle', 'bottom', 'alphabetic', 'line-top', 'line-bottom'];
 
 const anchorEnum = [null, 'start', 'middle', 'end'];
 

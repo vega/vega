@@ -1,6 +1,6 @@
 import {
-  allOf, anyOf, array, baselineEnum, booleanType, def, enums, nullType,
-  numberType, numberValue, object, oneOf, pattern, required, signalRef,
+  allOf, anyOf, array, booleanType, def, enums, nullType, numberType, numberValue,
+  object, oneOf, pattern, required, signalRef,
   stringType, textType, type
 } from './util.js';
 
@@ -17,6 +17,7 @@ export const fontWeightEnum = [
 ];
 
 export const alignEnum = ['left', 'right', 'center'];
+export const baselineEnum = ['top', 'middle', 'bottom', 'alphabetic', 'line-top', 'line-bottom'];
 export const anchorEnum = ['start', 'middle', 'end'];
 export const orientEnum = ['left', 'right', 'top', 'bottom'];
 export const directionEnum = ['horizontal', 'vertical'];
