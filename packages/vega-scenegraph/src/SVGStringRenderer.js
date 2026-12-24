@@ -3,21 +3,21 @@ import {gradientRef, isGradient, patternPrefix} from './Gradient.js';
 import Marks from './marks/index.js';
 import {ariaItemAttributes, ariaMarkAttributes} from './util/aria.js';
 import {cssClass} from './util/dom.js';
-import {markup} from './util/markup.js';
+import {markup, svgValue} from './util/markup.js';
 import {fontFamily, fontSize, lineHeight, textLines, textValue} from './util/text.js';
 import {visit} from './util/visit.js';
 import clip from './util/svg/clip.js';
 import metadata from './util/svg/metadata.js';
 import {rootAttributes, stylesAttr, stylesCss} from './util/svg/styles.js';
-import {extend, isArray} from 'vega-util';
+import {extend, isArray, isString} from 'vega-util';
 
 export default class SVGStringRenderer extends Renderer {
   constructor(loader) {
     super(loader);
     this._text = null;
     this._defs = {
-      gradient: {},
-      clipping: {}
+      gradient: Object.create(null),
+      clipping: Object.create(null)
     };
   }
 
@@ -175,15 +175,17 @@ export default class SVGStringRenderer extends Renderer {
     const href = item.href;
     let attr;
 
-    if (href) {
-      if (attr = this._hrefs && this._hrefs[href]) {
+    if (href && isString(href)) {
+      const hrefs = this._hrefs || (this._hrefs = Object.create(null));
+      if (attr = hrefs[href]) {
         return attr;
       } else {
         this.sanitizeURL(href).then(attr => {
+          if (!attr) return;
           // rewrite to use xlink namespace
           attr['xlink:href'] = attr.href;
           attr.href = null;
-          (this._hrefs || (this._hrefs = {}))[href] = attr;
+          hrefs[href] = attr;
         });
       }
     }
@@ -359,8 +361,8 @@ function style(s, item, scene, tag, defs) {
   }
 
   for (const prop in stylesCss) {
-    const value = item[prop];
-    if (value != null) {
+    const value = svgValue(item[prop]);
+    if (value !== null) {
       styleList = styleList || [];
       styleList.push(`${stylesCss[prop]}: ${value};`);
     }

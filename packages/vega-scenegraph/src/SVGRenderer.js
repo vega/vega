@@ -3,7 +3,7 @@ import {gradientRef, isGradient, patternPrefix} from './Gradient.js';
 import marks from './marks/index.js';
 import {ariaItemAttributes, ariaMarkAttributes} from './util/aria.js';
 import {cssClass, domChild, domClear, domCreate} from './util/dom.js';
-import {serializeXML} from './util/markup.js';
+import {serializeXML, svgValue} from './util/markup.js';
 import {fontFamily, fontSize, lineHeight, textLines, textValue} from './util/text.js';
 import {visit} from './util/visit.js';
 import clip from './util/svg/clip.js';
@@ -71,7 +71,7 @@ export default class SVGRenderer extends Renderer {
    */
   background(bgcolor) {
     if (arguments.length && this._svg) {
-      this._svg.style.setProperty('background-color', bgcolor);
+      this._svg.style.setProperty('background-color', svgValue(bgcolor) ?? '');
     }
     return super.background(...arguments);
   }
@@ -349,14 +349,10 @@ export default class SVGRenderer extends Renderer {
       if (value === values[prop]) continue;
 
       const name = stylesAttr[prop];
-      if (value == null) {
-        el.removeAttribute(name);
-      } else {
-        if (isGradient(value)) {
-          value = gradientRef(value, this._defs.gradient, href());
-        }
-        el.setAttribute(name, value + '');
+      if (isGradient(value)) {
+        value = gradientRef(value, this._defs.gradient, href());
       }
+      setAttribute(el, name, value);
 
       values[prop] = value;
     }
@@ -401,8 +397,8 @@ export default class SVGRenderer extends Renderer {
    */
   _clearDefs() {
     const def = this._defs;
-    def.gradient = {};
-    def.clipping = {};
+    def.gradient = Object.create(null);
+    def.clipping = Object.create(null);
   }
 }
 
@@ -669,10 +665,11 @@ function emit(name, value, ns) {
 
 function setStyle(el, name, value) {
   if (value !== values[name]) {
-    if (value == null) {
+    const str = svgValue(value);
+    if (str === null) {
       el.style.removeProperty(name);
     } else {
-      el.style.setProperty(name, value + '');
+      el.style.setProperty(name, str);
     }
     values[name] = value;
   }
@@ -685,9 +682,10 @@ function setAttributes(el, attrs) {
 }
 
 function setAttribute(el, name, value) {
-  if (value != null) {
+  const str = svgValue(value);
+  if (str !== null) {
     // if value is provided, update DOM attribute
-    el.setAttribute(name, value);
+    el.setAttribute(name, str);
   } else {
     // else remove DOM attribute
     el.removeAttribute(name);
@@ -695,9 +693,10 @@ function setAttribute(el, name, value) {
 }
 
 function setAttributeNS(el, name, value, ns) {
-  if (value != null) {
+  const str = svgValue(value);
+  if (str !== null) {
     // if value is provided, update DOM attribute
-    el.setAttributeNS(ns, name, value);
+    el.setAttributeNS(ns, name, str);
   } else {
     // else remove DOM attribute
     el.removeAttributeNS(ns, name);

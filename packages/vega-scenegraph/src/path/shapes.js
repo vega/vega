@@ -1,5 +1,6 @@
 import curves from './curves.js';
 import symbols from './symbols.js';
+import {isFunction} from 'vega-util';
 
 import {default as vg_rect} from './rectangle.js';
 import {default as vg_trail} from './trail.js';
@@ -80,8 +81,10 @@ export function rectangle(context, item, x, y) {
 }
 
 export function shape(context, item) {
-  return (item.mark.shape || item.shape)
-    .context(context)(item);
+  const s = item.mark.shape || item.shape;
+  return isFunction(s) && isFunction(s.context)
+    ? s.context(context)(item)
+    : null;
 }
 
 export function symbol(context, item) {
