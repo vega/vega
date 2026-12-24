@@ -1,18 +1,20 @@
 import {getScale} from '../scales.js';
-import {pathParse, pathRender} from 'vega-scenegraph';
+import {pathParse, pathRender, registerClip} from 'vega-scenegraph';
+import {isString} from 'vega-util';
 
 export function geoShape(projection, geojson, group) {
   const p = getScale(projection, (group || this).context);
-  return function(context) {
+  return registerClip(function(context) {
     return p ? p.path.context(context)(geojson) : '';
-  };
+  });
 }
 
 export function pathShape(path) {
+  path = isString(path) ? path : '';
   let p = null;
-  return function(context) {
+  return registerClip(function(context) {
     return context
       ? pathRender(context, (p = p || pathParse(path)))
       : path;
-  };
+  });
 }

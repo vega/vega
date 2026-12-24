@@ -1,9 +1,11 @@
 import {field, isArray} from 'vega-util';
 
+const map = Array.prototype.map;
+
 // memoize accessor functions
-const accessors = {};
+const accessors = Object.create(null);
 
 export default function(data, name) {
   const accessor = accessors[name] || (accessors[name] = field(name));
-  return isArray(data) ? data.map(accessor) : accessor(data);
+  return isArray(data) ? map.call(data, accessor) : accessor(data);
 }

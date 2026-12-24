@@ -5,6 +5,14 @@ on:
     branches:
       - main
   pull_request:
+  workflow_call:
+    inputs:
+      node_versions:
+        type: string
+        required: true
+    secrets:
+      DD_API_KEY:
+        required: false
 
 permissions:
   contents: read
@@ -15,29 +23,98 @@ jobs:
 
     strategy:
       matrix:
-        node: [22, 24, 26]
+        node: ${{ fromJSON(inputs.node_versions || (github.event_name == 'pull_request' && '[22]' || '[22,24,26]')) }}
 
     name: Node ${{ matrix.node }}
 
+    env:
+      # Track coverage from main while keeping pull request checks fast.
+      COLLECT_COVERAGE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.node == 22 }}
+
     steps:
       - uses: actions/checkout@v7
-
-      - name: Ensure apt-get is updated
-        run: sudo apt-get update
-
-      - name: Install xmllint
-        run: sudo apt-get install -y libxml2-utils
+        with:
+          persist-credentials: false
 
       - name: Setup Node ${{ matrix.node }}
         uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
+          cache: npm
 
       - name: Install Node dependencies
+        env:
+          DISABLE_POSTINSTALL_SCRIPT: 1
         run: npm ci
 
       - name: Run tests
-        run: npm run test:no-lint
+        run: npm run ${{ env.COLLECT_COVERAGE == 'true' && 'test:coverage' || 'test:no-lint' }}
+        env:
+          # Write a JUnit XML report per package for Datadog Test Optimization.
+          TAPE_JUNIT_DIR: ${{ runner.temp }}/junit
+          NODE_OPTIONS: --import=${{ github.workspace }}/scripts/tape-junit-reporter.js
+
+      # Tests regenerate tracked files (for example, the vega-typings spec fixtures).
+      # Fail if they drift so that releases, which require a clean tree, don't break.
+      - name: Check for uncommitted generated files
+        shell: bash
+        run: |
+          if [ -n "$(git status --porcelain --untracked-files=all)" ]; then
+            echo "::error::Running the tests changed tracked files or created untracked files. If packages/vega/test/specs-valid changed, run 'npm run build-tests' in packages/vega-typings and commit the result (the pre-commit hook does this automatically when hooks are installed). Otherwise, run 'npm test' locally and commit any regenerated files."
+            git status --short --untracked-files=all
+            git --no-pager diff --stat
+            exit 1
+          fi
+
+      - name: Upload test results to Datadog
+        if: ${{ !cancelled() }}
+        # Upload problems are reported on this step but never fail the test job.
+        continue-on-error: true
+        shell: bash
+        run: |
+          if [ -z "$DD_API_KEY" ]; then
+            echo "::notice::Datadog upload skipped: DD_API_KEY is unavailable (for example, on fork pull requests)."
+            exit 0
+          fi
+          if ! compgen -G "$TAPE_JUNIT_DIR/*.xml" > /dev/null; then
+            echo "::error::Datadog upload failed: no JUnit reports were found in $TAPE_JUNIT_DIR."
+            exit 1
+          fi
+          npm install -g @datadog/datadog-ci
+          datadog-ci junit upload --service vega \
+            --tags runtime.name:node --tags "runtime.version:$(node --version)" \
+            "$TAPE_JUNIT_DIR"
+        env:
+          TAPE_JUNIT_DIR: ${{ runner.temp }}/junit
+          DD_API_KEY: ${{ secrets.DD_API_KEY }}
+          DD_SITE: datadoghq.com
+          DD_ENV: ci
+
+      - name: Upload code coverage to Datadog
+        if: ${{ env.COLLECT_COVERAGE == 'true' }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          if [ -z "$DD_API_KEY" ]; then
+            echo "::notice::Datadog coverage upload skipped: DD_API_KEY is unavailable."
+            exit 0
+          fi
+          if [ ! -s coverage/lcov.info ]; then
+            echo "::error::Datadog coverage upload failed: coverage/lcov.info was not found."
+            exit 1
+          fi
+          command -v datadog-ci > /dev/null || npm install -g @datadog/datadog-ci
+          datadog-ci coverage upload coverage/lcov.info
+        env:
+          DD_API_KEY: ${{ secrets.DD_API_KEY }}
+          DD_SITE: datadoghq.com
+
+      - name: Build packages
+        run: npx lerna run build
+
+      # Check public entry points and TypeScript resolution from packed typings.
+      - name: Check package contents
+        run: node scripts/publish.js --check-pack
 
       - name: Run typecheck
         run: npm run typecheck

@@ -31,6 +31,16 @@ tape('normal generates normal samples', t => {
   t.end();
 });
 
+tape('normal discards a cached sample when the random source is reset', t => {
+  const previous = stats.random;
+  stats.setRandom(stats.randomLCG(42));
+  const first = stats.sampleNormal();
+  stats.setRandom(stats.randomLCG(42));
+  t.equal(stats.sampleNormal(), first);
+  stats.setRandom(previous);
+  t.end();
+});
+
 tape('normal evaluates the pdf', t => {
   const n1 = normal();
   closeTo(t, 0.40, n1.pdf(0), 1e-2);

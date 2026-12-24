@@ -1,3 +1,8 @@
+import pkg from './package.json' with { type: 'json' };
+import {registerPackageInstance} from 'vega-util';
+
+registerPackageInstance(pkg.name, pkg.version);
+
 export {
   default as bandSpace
 } from './src/scales/bandSpace.js';

@@ -1,5 +1,50 @@
 import {isTuple} from 'vega-dataflow';
-import {isArray, isFunction, isObject, truthy} from 'vega-util';
+import {
+  DisallowedObjectProperties,
+  error, hasOwnProperty, isArray, isFunction, isObject, truthy
+} from 'vega-util';
+
+const SCENEGRAPH_ITEM = Symbol.for('vega_scenegraph_item');
+
+// Keep in sync with ReservedEncodeChannels in packages/vega-parser/src/parsers/encode/util.js
+const RESERVED_ITEM_KEYS = new Set([
+  'mark', 'bounds', 'items', 'datum', 'context',
+  'pathCache', 'dirty', 'exit', 'clip_id'
+]);
+
+function isScenegraphItem(v) {
+  return !!(v && typeof v === 'object' && v[SCENEGRAPH_ITEM]);
+}
+
+function hasScenegraphItem(v) {
+  return isArray(v) ? v.some(isScenegraphItem) : isScenegraphItem(v);
+}
+
+const BUILTIN_PROTOTYPES = new Set([
+  Object.prototype, Array.prototype, Function.prototype,
+  Map.prototype, Set.prototype, WeakMap.prototype, WeakSet.prototype,
+  RegExp.prototype, Date.prototype, Error.prototype, Promise.prototype
+]);
+
+function isPrototypeOrBuiltin(v) {
+  if (!v || typeof v !== 'object') return false;
+  if (BUILTIN_PROTOTYPES.has(v)) return true;
+  // Built-in namespaces like Math, JSON, and Reflect inherit directly from Object.prototype.
+  if (hasOwnProperty(v, Symbol.toStringTag)) return true;
+  return hasOwnProperty(v, 'constructor') && isFunction(v.constructor) && v.constructor.prototype === v;
+}
+
+function isPlainData(v) {
+  if (v == null || typeof v !== 'object') return true;
+  const proto = Object.getPrototypeOf(v);
+  if (proto === Object.prototype || proto === null) return true;
+  if (proto === Array.prototype) return isArray(v);
+  if (isArray(v)) {
+    const base = Object.getPrototypeOf(proto);
+    return base !== null && Object.getPrototypeOf(base) === null;
+  }
+  return Object.getPrototypeOf(proto) === null;
+}
 
 function equal(a, b) {
   return a === b || a !== a && b !== b ? true
@@ -19,6 +64,7 @@ function equalArray(a, b) {
 
 function equalObject(a, b) {
   for (const key in a) {
+    if (!hasOwnProperty(a, key)) continue;
     if (!equal(a[key], b[key])) return false;
   }
   return true;
@@ -26,6 +72,31 @@ function equalObject(a, b) {
 
 function removePredicate(props) {
   return _ => equalObject(props, _);
+}
+
+// remove() calls a function argument with each tuple, and a function inserted
+// as data can be passed to a later remove(). Functions nested inside data
+// are not called, so checking the argument values is enough.
+// mode: 'plain' (default, plain data only), 'target' (plain data or scenegraph item), 'any' (values).
+function checkValue(v, label, mode) {
+  if (isFunction(v)) {
+    error('modify ' + label + ' must be data, not a function');
+  }
+  if (isPrototypeOrBuiltin(v)) {
+    error('modify ' + label + ' cannot reference built-in or prototype objects');
+  }
+  if (mode !== 'any' && (!isPlainData(v) || (mode === 'plain' && isScenegraphItem(v)))) {
+    error('modify ' + label + ' must be plain data');
+  }
+}
+
+function checkData(value, label, mode = 'plain') {
+  if (isArray(value)) {
+    checkValue(value, label, mode);
+    for (let i = 0, n = value.length; i < n; ++i) checkValue(value[i], label, mode);
+  } else {
+    checkValue(value, label, mode);
+  }
 }
 
 /**
@@ -43,8 +114,25 @@ export default function(name, insert, remove, toggle, modify, values) {
         input = data.input,
         stamp = df.stamp();
 
+  checkData(insert, 'insert argument');
+  checkData(remove, 'remove argument');
+  checkData(toggle, 'toggle argument');
+
   let changes = data.changes,
       predicate, key;
+
+  if (modify) {
+    checkData(modify, 'parameter', 'target');
+    const hasItem = hasScenegraphItem(modify);
+    for (key in values) {
+      if (!hasOwnProperty(values, key)) continue;
+      if (DisallowedObjectProperties.has(key) || key === 'prototype'
+          || (hasItem && (RESERVED_ITEM_KEYS.has(key) || key[0] === '_'))) {
+        error('modify values contain invalid property name');
+      }
+      checkData(values[key], 'values', 'any');
+    }
+  }
 
   if (df._trigger === false || !(input.value.length || insert || toggle)) {
     // nothing to do!
@@ -81,15 +169,9 @@ export default function(name, insert, remove, toggle, modify, values) {
   }
 
   if (modify) {
-    if (isFunction(modify)) {
-      throw Error('modify parameter must be a data tuple, not a function');
-    }
     for (key in values) {
-      const value = values[key];
-      if (isFunction(value)) {
-        throw Error('modify values must be data values, not functions');
-      }
-      changes.modify(modify, key, value);
+      if (!hasOwnProperty(values, key)) continue;
+      changes.modify(modify, key, values[key]);
     }
   }
 

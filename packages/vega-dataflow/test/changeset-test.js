@@ -247,6 +247,25 @@ tape('ChangeSet adds new values when removing non-tuple values', t => {
   t.end();
 });
 
+tape('ChangeSet does not ingest inserted tuples already in the dataset', t => {
+  const item = vega.ingest({});
+  item[Symbol.for('vega_scenegraph_item')] = true;
+
+  const pulse = vega.changeset()
+    .remove(item)
+    .insert(item)
+    .pulse(new vega.Pulse(), [item]);
+  t.deepEqual(pulse.add, []);
+  t.deepEqual(pulse.rem, []);
+
+  t.throws(
+    () => vega.changeset().insert(item).pulse(new vega.Pulse(), []),
+    /Data tuples must be plain objects or arrays/
+  );
+
+  t.end();
+});
+
 tape('ChangeSet ignores non-tuple values to remove or modify', t => {
   const data = [{key: 'a', value: 1}, {key: 'b', value: 2}].map(vega.ingest);
 

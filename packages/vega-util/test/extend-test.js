@@ -32,3 +32,22 @@ tape('extend extends objects with other object properties', t => {
 
   t.end();
 });
+
+tape('extend ignores __proto__ while preserving constructor and prototype data keys', t => {
+  const target = {a: 1};
+  const src = JSON.parse('{"__proto__":{"x":1},"constructor":2,"prototype":3,"b":4}');
+  const out = vega.extend(target, src);
+
+  t.equal(out, target);
+  t.equal(out.a, 1);
+  t.equal(out.b, 4);
+  t.equal(Object.getPrototypeOf(out), Object.prototype);
+  t.equal(Object.hasOwn(out, '__proto__'), false);
+  t.equal(Object.hasOwn(out, 'constructor'), true);
+  t.equal(out.constructor, 2);
+  t.equal(Object.hasOwn(out, 'prototype'), true);
+  t.equal(out.prototype, 3);
+  t.equal(out.x, undefined);
+
+  t.end();
+});

@@ -15,10 +15,13 @@
     "docs": "cd docs && bundle exec jekyll serve -I -l",
     "docsbuild": "cd packages/vega/build && cp vega.js* vega.min.js* vega-core.js vega-core.min.js* vega-schema.json ../../../docs/",
     "license": "lerna exec -- cp ../../LICENSE .",
-    "release": "npm run license && lerna publish from-package",
+    "release": "node scripts/publish.js",
+    "release:lerna": "npm run license && lerna publish from-package",
+    "release:schema": "node scripts/publish-schema.js",
     "serve": "serve packages/vega/ -l 8080",
     "test": "npm run test:no-lint && npm run lint",
     "test:no-lint": "lerna run test --ignore vega-typings && lerna run test --scope vega-typings",
+    "test:coverage": "c8 npm run test:no-lint",
     "typecheck": "tsc",
     "lint": "eslint -c eslint.config.js .",
     "format": "npm run lint -- --fix",
@@ -26,12 +29,10 @@
     "prepare": "husky"
   },
   "devDependencies": {
-    "@babel/cli": "^7.29.7",
     "@babel/core": "^7.29.7",
     "@babel/plugin-transform-runtime": "^7.29.7",
     "@babel/preset-env": "^7.29.7",
     "@blazediff/core": "^1.9.3",
-    "@definitelytyped/dtslint": "0.2.46",
     "@eslint/js": "^10.0.1",
     "@rollup/plugin-babel": "^6.1.0",
     "@rollup/plugin-json": "^6.1.0",
@@ -41,6 +42,7 @@
     "@typescript/native": "npm:typescript@^7.0.2",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
+    "c8": "^12.0.0",
     "canvas": "^3.2.3",
     "del-cli": "^7.0.0",
     "eslint": "^10.7.0",
@@ -49,6 +51,7 @@
     "jsdom": "^30.1.1",
     "lerna": "^10.0.1",
     "lint-staged": "^16.4.0",
+    "monocart-coverage-reports": "^2.13.2",
     "pngjs": "^7.0.0",
     "prettier": "^3.9.5",
     "rollup": "^4.62.2",
@@ -66,6 +69,7 @@
     "node": ">=22.0.0"
   },
   "lint-staged": {
-    "*.{js,ts,mjs,cjs}": "eslint --fix"
+    "*.{js,ts,mjs,cjs}": "eslint --fix",
+    "packages/vega/test/specs-valid/*.json": "bash -c \"npm run build-tests:spec -w vega-typings && git add -A packages/vega-typings/tests/spec/valid\""
   }
 }

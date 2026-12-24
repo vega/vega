@@ -24,23 +24,23 @@ on:
   workflow_run:
     workflows: ["Editor preview (forked PRs) - Build"]
     types: [completed]
-  pull_request_target:
-    types: [closed]
 
 permissions:
   contents: read
-  pull-requests: write
-  issues: write
 
 jobs:
   deploy:
     name: Deploy preview to Cloudflare Pages
     # Only run when the build succeeded and the PR came from a fork (not same repo).
     if: |
-      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name != github.repository
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
     steps:
       - name: Check required variables and secrets
         env:
@@ -153,8 +153,10 @@ jobs:
 
   closed-note:
     name: Note on PR close
-    # pull_request_target is safe here: no code from the fork is checked out or executed.
-    if: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.fork == true && github.event.action == 'closed' }}
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name != github.repository &&
+      endsWith(github.event.workflow_run.display_title, ' (closed)')
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -162,9 +164,32 @@ jobs:
       - uses: actions/github-script@v9
         with:
           script: |
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              body: 'PR closed. The editor preview is no longer updated.',
+            // The fork controls the run name. Verify the PR against GitHub before writing.
+            const run = context.payload.workflow_run;
+            const match = /^Editor preview for PR #(\d+) \(closed\)$/.exec(run.display_title);
+            if (!match || !run.head_repository) return;
+
+            const number = Number(match[1]);
+            const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: number });
+            if (
+              pr.state !== 'closed' ||
+              !pr.head.repo?.fork ||
+              pr.head.repo.id !== run.head_repository.id ||
+              pr.head.ref !== run.head_branch ||
+              pr.head.sha !== run.head_sha
+            ) return;
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo, issue_number: number, per_page: 100,
             });
+            const preview = comments.find(c =>
+              c.user?.login === 'github-actions[bot]' &&
+              c.body?.startsWith(`🌐 **Editor Preview for PR #${number}**\n\n`)
+            );
+            if (!preview) return;
+
+            const [heading, url] = preview.body.split('\n\n');
+            const body = `${heading}\n\n${url}\n\n*PR closed. The editor preview is no longer updated.*`;
+            if (preview.body !== body) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: preview.id, body });
+            }

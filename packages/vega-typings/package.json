@@ -1,8 +1,12 @@
 {
   "name": "vega-typings",
-  "version": "2.3.0",
+  "version": "2.3.3",
   "description": "Typings for Vega.",
-  "types": "types",
+  "types": "types/index.d.ts",
+  "files": [
+    "index.d.ts",
+    "types"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/vega/vega.git"
@@ -26,17 +30,21 @@
     "format": "prettier $([ \"$CI\" = true ] && echo --check || echo --write) './**/*.{ts,tsx,js,json,css}'",
     "format-tests": "prettier --write 'tests/**/*.ts'",
     "build-tests": "./build-tests.sh",
+    "build-tests:spec": "./build-tests.sh --spec-only",
     "pretest": "npm run build-tests",
     "test": "npm run format && npx tsd . && ts-json-schema-generator -p types/index.d.ts --type Spec > /dev/null"
   },
   "dependencies": {
     "@types/geojson": "7946.0.16",
     "vega-event-selector": "^4.0.0",
-    "vega-expression": "^6.2.2",
-    "vega-util": "^2.1.3"
+    "vega-expression": "^6.2.4",
+    "vega-util": "^2.1.5"
   },
   "devDependencies": {
     "ts-json-schema-generator": "^2.9.0",
     "tsd": "^0.33.0"
+  },
+  "tsd": {
+    "directory": "tests"
   }
 }

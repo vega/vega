@@ -5,6 +5,7 @@ import {
   DataType,
   EncodeEntryName,
   Format,
+  Locale,
   Padding,
   SignalValue,
   Spec
@@ -111,7 +112,7 @@ export interface ViewOptions {
   logLevel?: number;
   renderer?: Renderers;
   tooltip?: TooltipHandler;
-  locale?: LocaleFormatters;
+  locale?: Locale;
   expr?: any;
   watchPixelRatio?: boolean;
 }

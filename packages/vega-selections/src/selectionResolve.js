@@ -1,6 +1,8 @@
 import {intersection, union} from 'd3-array';
-import {array, toNumber} from 'vega-util';
+import {array, isString, toNumber} from 'vega-util';
 import {$selectionId, And, Or, SelectionId, Union, VlMulti, VlPoint} from './util.js';
+
+const { filter, includes, push, reduce } = Array.prototype;
 
 /**
  * Resolves selection for use as a scale domain or reads via the API.
@@ -34,7 +36,7 @@ export function selectionResolve(name, op, isMulti, vl5) {
         field = fields[j];
         res = resolved[field.field] || (resolved[field.field] = {});
         resUnit = res[unit] || (res[unit] = []);
-        types[field.field] = type = field.type.charAt(0);
+        types[field.field] = type = isString(field.type) ? field.type.charAt(0) : '';
         union = ops[`${type}_union`];
         res[unit] = union(resUnit, array(values[j]));
       }
@@ -47,7 +49,7 @@ export function selectionResolve(name, op, isMulti, vl5) {
       // a more human-friendly one.
       if (isMulti) {
         resUnit = multiRes[unit] || (multiRes[unit] = []);
-        resUnit.push(array(values).reduce((obj, curr, j) => (obj[fields[j].field] = curr, obj), {}));
+        resUnit.push(reduce.call(array(values), (obj, curr, j) => (obj[fields[j].field] = curr, obj), {}));
       }
     } else {  // Short circuit extensional selectionId stores which hold sorted IDs unique to each unit.
       field = SelectionId;
@@ -94,13 +96,13 @@ var ops = {
     if (!base.length) return value;
 
     var i = 0, n = value.length;
-    for (; i<n; ++i) if (!base.includes(value[i])) base.push(value[i]);
+    for (; i<n; ++i) if (!includes.call(base, value[i])) push.call(base, value[i]);
     return base;
   },
 
   E_intersect: function(base, value) {
     return !base.length ? value :
-      base.filter(v => value.includes(v));
+      filter.call(base, v => includes.call(value, v));
   },
 
   R_union: function(base, value) {

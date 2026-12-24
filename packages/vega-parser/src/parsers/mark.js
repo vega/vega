@@ -65,7 +65,7 @@ export default function(spec, scope) {
   // add post-encoding transforms, if defined
   if (spec.transform) {
     spec.transform.forEach(_ => {
-      const tx = parseTransform(_, scope),
+      const tx = parseTransform(_, scope, true),
             md = tx.metadata;
       if (md.generates || md.changes) {
         error('Mark transforms should not generate new data.');

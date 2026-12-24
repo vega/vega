@@ -86,15 +86,12 @@ import {
 } from 'd3-array';
 
 import {
+  contrast,
   hcl,
   hsl,
   lab,
+  luminance,
   rgb
-} from 'd3-color';
-
-import {
-  contrast,
-  luminance
 } from './functions/luminance.js';
 
 import {
@@ -154,10 +151,13 @@ import {
   indexof,
   join,
   lastindexof,
+  regexp,
   replace,
   reverse,
   slice,
-  sort
+  sort,
+  split,
+  test
 } from './functions/sequence.js';
 
 import {
@@ -240,10 +240,13 @@ export const functionContext = {
   indexof,
   join,
   lastindexof,
+  regexp,
   replace,
   reverse,
   sort,
   slice,
+  split,
+  test,
   flush,
   lerp,
   interpolateLinear,

@@ -1,4 +1,5 @@
 import tape from 'tape';
+import vm from 'vm';
 import * as vega from '../index.js';
 
 tape('ingest wraps primitive values and dates', t => {
@@ -6,16 +7,48 @@ tape('ingest wraps primitive values and dates', t => {
   const tuple = vega.ingest(date);
   t.notEqual(tuple, date);
   t.equal(tuple.data, date);
-  t.equal(vega.ingest(5).data, 5);
-  t.equal(vega.ingest('a').data, 'a');
-  t.equal(vega.ingest(null).data, null);
-  t.ok(vega.tupleid(vega.ingest(null)));
+  for (const val of [5, 'a', null, undefined, true, Symbol('s')]) {
+    t.equal(vega.ingest(val).data, val);
+  }
   t.end();
 });
 
-tape('ingest keeps objects as tuples', t => {
-  const object = {value: 1};
-  t.equal(vega.ingest(object), object);
-  t.ok(vega.tupleid(object));
+tape('ingest keeps plain objects and arrays as tuples', t => {
+  for (const valid of [
+    {value: 1},
+    Object.assign(Object.create(null), {value: 2}),
+    [1, 2, 3],
+    vm.runInNewContext('({a: 1})'),
+    vm.runInNewContext('[1, 2]')
+  ]) {
+    t.equal(vega.ingest(valid), valid);
+    t.ok(vega.tupleid(valid));
+  }
+  t.end();
+});
+
+tape('ingest rejects non-plain objects, functions, prototypes, built-ins, operators, and scenegraph items', t => {
+  class CustomRow {}
+  class SubArray extends Array {}
+
+  const op = new vega.Operator(0);
+  const sgItem = vega.ingest({});
+  sgItem[Symbol.for('vega_scenegraph_item')] = true;
+
+  for (const bad of [
+    () => {},
+    Object.prototype,
+    Array.prototype,
+    vm.runInNewContext('Object.prototype'),
+    JSON,
+    CustomRow.prototype,
+    new CustomRow(),
+    new SubArray(),
+    Object.create(Array.prototype),
+    op,
+    sgItem
+  ]) {
+    t.throws(() => vega.ingest(bad), /Data tuples must be plain objects or arrays/);
+  }
   t.end();
 });

@@ -10,6 +10,28 @@ For [documentation](https://vega.github.io/vega/docs/), [tutorials](https://vega
 
 Try using Vega in the online [Vega Editor](https://vega.github.io/editor/#/examples/vega/bar-chart).
 
+## Install
+
+Import Vega from a CDN in a browser:
+
+```html
+<script type="module">
+  import * as vega from 'https://cdn.jsdelivr.net/npm/vega@6/+esm';
+</script>
+```
+
+Or install it with npm:
+
+```sh
+npm install vega
+```
+
+```js
+import * as vega from 'vega';
+```
+
+For more ways to use Vega, see the [usage guide](https://vega.github.io/vega/usage/).
+
 ## Contributions, Development, and Support
 
 Interested in contributing to Vega? Please see our [contribution and development guidelines](CONTRIBUTING.md), subject to our [code of conduct](https://github.com/vega/.github/blob/master/CODE_OF_CONDUCT.md).

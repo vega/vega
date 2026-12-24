@@ -1,0 +1,3 @@
+# The root .gitignore excludes /packages/*/build; npm applies it when publishing
+# from inside the monorepo, so build output must be re-included here.
+!build/

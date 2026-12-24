@@ -54,3 +54,89 @@ tape('Parser parses expressions', t => {
 
   t.end();
 });
+
+tape('Runtime parameter parsing and encode ignore inherited prototype properties', t => {
+  let executed = false;
+  globalThis.__vegaRuntimeProtoGuardTest = () => { executed = true; };
+
+  Object.defineProperty(Object.prototype, '__vegaRuntimeInherited', {
+    value: ['input'],
+    enumerable: true,
+    configurable: true,
+    writable: true
+  });
+  Object.defineProperty(Array.prototype, '$expr', {
+    value: {marktype: 'rect', channels: {}},
+    enumerable: true,
+    configurable: true,
+    writable: true
+  });
+  Object.defineProperty(Array.prototype, 'code', {
+    value: '(globalThis.__vegaRuntimeProtoGuardTest())',
+    enumerable: true,
+    configurable: true,
+    writable: true
+  });
+
+  try {
+    const spec = {
+      operators: [
+        {id: 0, type: 'Operator', value: 1},
+        {
+          id: 1,
+          type: 'Encode',
+          params: {
+            encoders: {
+              $encode: {
+                enter: {
+                  $expr: {
+                    marktype: 'rect',
+                    channels: {
+                      x: {code: '10'}
+                    }
+                  },
+                  $fields: []
+                }
+              }
+            }
+          }
+        }
+      ]
+    };
+
+    const df = new Dataflow();
+    const ctx = runtime.context(df, {
+      ...transforms,
+      encode: class DummyEncode {
+        constructor(params) {
+          this.params = params;
+        }
+      }
+    });
+    const parsedParams = ctx.parseParameters(spec.operators[1].params);
+    t.equal(Object.prototype.hasOwnProperty.call(parsedParams, '__vegaRuntimeInherited'), false);
+    t.equal(Object.prototype.hasOwnProperty.call(parsedParams.encoders, '__vegaRuntimeInherited'), false);
+
+    const item = {datum: {}};
+    parsedParams.encoders.enter(item, {});
+    t.equal(item.x, 10);
+    t.equal(executed, false);
+
+    // Context.add must also ignore inherited keys on spec.data
+    ctx.parse({
+      operators: [
+        {id: 0, type: 'Collect', data: {src: ['input']}}
+      ]
+    });
+    t.equal(Object.prototype.hasOwnProperty.call(ctx.data, 'src'), true);
+    t.equal(Object.prototype.hasOwnProperty.call(ctx.data, '__vegaRuntimeInherited'), false);
+    t.equal(Object.prototype.__vegaRuntimeInherited.input, undefined);
+  } finally {
+    delete Object.prototype.__vegaRuntimeInherited;
+    delete Array.prototype.$expr;
+    delete Array.prototype.code;
+    delete globalThis.__vegaRuntimeProtoGuardTest;
+  }
+
+  t.end();
+});

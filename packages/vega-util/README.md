@@ -504,6 +504,12 @@ Truncates an input *string* to a target *length*. The optional *align* argument 
 
 ### Logging
 
+<a name="registerPackageInstance" href="#registerPackageInstance">#</a>
+vega.<b>registerPackageInstance</b>(<i>name</i>, <i>version</i>)
+[<>](src/registerPackageInstance.ts "Source")
+
+Registers a package by name and version. Call once when the package loads. Vega warns if a second copy registers even if both copies have the same version.
+
 <a name="logger" href="#logger">#</a>
 vega.<b>logger</b>([<i>level</i>, <i>method</i>, <i>handler</i>])
 [<>](https://github.com/vega/vega/blob/master/packages/vega-util/src/logger.js "Source")

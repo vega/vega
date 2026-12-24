@@ -1,18 +1,28 @@
 import tape from 'tape';
 import * as vega from '../index.js';
-import { readFileSync } from 'fs';
+import { once } from 'node:events';
+import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 
 const loader = vega.loader();
 
-const host = 'vega.github.io';
+const host = '127.0.0.1';
 const dir = '/datalib/';
-const base = 'http://' + host + dir;
 const uri = 'data/flare.json';
-const url = base + uri;
-const rel = '//' + host + dir + uri;
 const file = './test/' + uri;
-const fake = 'https://vega.github.io/vega/dne.html';
-const text = { readFileSync }.readFileSync(file, 'utf8');
+const text = readFileSync(file, 'utf8');
+
+let base, url, rel, userAgent;
+const server = createServer((req, res) => {
+  if (req.url === dir + uri) {
+    userAgent = req.headers['user-agent'];
+    res.setHeader('Content-Type', 'application/json');
+    res.end(text);
+  } else {
+    res.writeHead(404);
+    res.end();
+  }
+});
 
 function testSanitize(t, uri, options, result) {
   if (result != null) {
@@ -80,6 +90,20 @@ tape('loader should load from file url', t => {
     .catch(e => { t.fail(e); t.end(); });
 });
 
+tape('start the HTTP fixture server', async t => {
+  try {
+    await once(server.listen(0, host), 'listening');
+    const port = server.address().port;
+    base = `http://${host}:${port}${dir}`;
+    url = base + uri;
+    rel = `//${host}:${port}${dir}${uri}`;
+  } catch (e) {
+    t.fail(e);
+  } finally {
+    t.end();
+  }
+});
+
 tape('loader should load from http url', t => {
   loader.load(url)
     .then(data => {
@@ -90,18 +114,35 @@ tape('loader should load from http url', t => {
 });
 
 tape('loader should load from http with headers', t => {
-  loader.load(url, {headers: {'User-Agent': 'vega'}})
+  loader.load(url, {http: {headers: {'User-Agent': 'vega'}}})
     .then(data => {
       t.equal(data, text);
+      t.equal(userAgent, 'vega');
       t.end();
     })
     .catch(e => { t.fail(e); t.end(); });
 });
 
+tape('loader should pass the response type to http', async t => {
+  const fetch = globalThis.fetch;
+  const bytes = new Uint8Array([1, 2, 3]);
+  globalThis.fetch = async () => new Response(bytes);
+  try {
+    const data = await loader.load(url, {context: 'dataflow', response: 'arrayBuffer'});
+    t.ok(data instanceof ArrayBuffer);
+    t.deepEqual(new Uint8Array(data), bytes);
+  } catch (e) {
+    t.fail(e);
+  } finally {
+    globalThis.fetch = fetch;
+    t.end();
+  }
+});
+
 tape('loader should resolve error with invalid url', t => {
   loader.load(url + '.invalid')
-    .then(() => { t.fail(); t.end(); })
-    .catch(() => { t.pass('fails appropriately'); t.end(); });
+    .then(() => { t.fail('expected a 404 rejection'); t.end(); })
+    .catch(e => { t.equal(e.message, '404Not Found'); t.end(); });
 });
 
 tape('loader should load from http base url + uri', t => {
@@ -114,12 +155,26 @@ tape('loader should load from http base url + uri', t => {
 });
 
 tape('loader should load from relative protocol http url', t => {
-  loader.load(rel)
+  loader.load(rel, {defaultProtocol: 'http'})
     .then(data => {
       t.equal(data+'', text);
       t.end();
     })
     .catch(e => { t.fail(e); t.end(); });
+});
+
+tape('loader should resolve error on failed request', t => {
+  // Sending HTTPS to the HTTP fixture server causes a transport error.
+  loader.load('https:' + rel)
+    .then(() => { t.fail(); t.end(); })
+    .catch(e => { t.ok(e instanceof TypeError, 'fetch rejects the request'); t.end(); });
+});
+
+tape('stop the HTTP fixture server', t => {
+  server.close(e => {
+    t.error(e);
+    t.end();
+  });
 });
 
 tape('loader should load from relative protocol file url', t => {
@@ -133,12 +188,6 @@ tape('loader should load from relative protocol file url', t => {
 
 tape('loader should resolve error for invalid protocol', t => {
   loader.load('htsp://globalhost/invalid.dne')
-    .then(() => { t.fail(); t.end(); })
-    .catch(() => { t.pass('fails appropriately'); t.end(); });
-});
-
-tape('loader should resolve error on failed request', t => {
-  loader.load(fake)
     .then(() => { t.fail(); t.end(); })
     .catch(() => { t.pass('fails appropriately'); t.end(); });
 });

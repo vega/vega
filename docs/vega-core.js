@@ -135,10 +135,10 @@
     /** Utilities common to vega-interpreter and vega-expression for evaluating expresions */
     /**
      * Properties JSON authors may not set. Most are function-valued members of
-     * Object.prototype; `__proto__` and `then` are listed explicitly because they
-     * are not, but the language still treats them specially.
+     * Object.prototype; `__proto__`, `then` and `toJSON` are listed explicitly
+     * because they are not, but the language still treats them specially.
      */
-    const DisallowedObjectProperties = new Set([...Object.getOwnPropertyNames(Object.prototype).filter(name => typeof Object.prototype[name] === 'function'), '__proto__', 'then']);
+    const DisallowedObjectProperties = new Set([...Object.getOwnPropertyNames(Object.prototype).filter(name => typeof Object.prototype[name] === 'function'), '__proto__', 'then', 'toJSON']);
 
     function log$3(method, level, input) {
       const args = [level, ...input];
@@ -179,19 +179,25 @@
       };
     }
 
+    function hasOwnProperty(object, property) {
+      return Object.hasOwn(object, property);
+    }
+
     /**
      * Return whether the provided value is an array.
      */
     const isArray = Array.isArray;
 
-    function isObject(_) {
-      return _ === Object(_);
+    function isString(_) {
+      return typeof _ === 'string';
     }
 
     const isLegalKey = key => key !== '__proto__' && key !== 'constructor' && key !== 'prototype';
+    const isConfigObject = v => typeof v === 'object' && v !== null && !isArray(v);
     function mergeConfig(...configs) {
       return configs.reduce((out, source) => {
         for (const key in source) {
+          if (!hasOwnProperty(source, key)) continue;
           if (key === 'signals') {
             // for signals, we merge the signals arrays
             // source signals take precedence over
@@ -213,17 +219,17 @@
     }
     /** Writes config value to output with optional recursion, rejecting illegal keys that could be used to modify the prototype chain */
     function writeConfig(output, key, value, recurse) {
-      if (!isLegalKey(key)) return;
+      if (!isString(key) || !isLegalKey(key)) return;
       const out = output;
       let k, o;
-      if (isObject(value) && !isArray(value)) {
-        const valueObj = value;
-        o = isObject(out[key]) ? out[key] : out[key] = {};
-        for (k in valueObj) {
-          if (recurse && (recurse === true || recurse[k])) {
-            writeConfig(o, k, valueObj[k]);
+      if (isConfigObject(value)) {
+        o = hasOwnProperty(out, key) && isConfigObject(out[key]) ? out[key] : out[key] = {};
+        for (k in value) {
+          if (!hasOwnProperty(value, k)) continue;
+          if (recurse === true || isConfigObject(recurse) && hasOwnProperty(recurse, k) && recurse[k]) {
+            writeConfig(o, k, value[k]);
           } else if (isLegalKey(k)) {
-            o[k] = valueObj[k];
+            o[k] = value[k];
           }
         }
       } else {
@@ -234,7 +240,7 @@
     function mergeNamed(a, b) {
       if (a == null) return b;
       if (b == null) return a;
-      const map = {};
+      const map = Object.create(null);
       const out = [];
       function add(item) {
         if (!map[item.name]) {
@@ -318,7 +324,7 @@
       return 1 + ~~(new Date(date).getUTCMonth() / 3);
     }
 
-    function array$2 (_) {
+    function array$1 (_) {
       return _ != null ? isArray(_) ? _ : [_] : [];
     }
 
@@ -352,12 +358,12 @@
     const DESCENDING = 'descending';
     function compare$1(inputFields, inputOrders, inputOpt) {
       const opt = inputOpt || {};
-      const orders = array$2(inputOrders) || [];
+      const orders = array$1(inputOrders) || [];
       const ord = [],
         get = [],
         fmap = {},
         gen = opt.comparator || comparator;
-      array$2(inputFields).forEach((f, i) => {
+      array$1(inputFields).forEach((f, i) => {
         if (f == null) return;
         ord.push(orders[i] === DESCENDING ? -1 : 1);
         const accessor = isFunction(f) ? f : field$1(f, undefined, opt);
@@ -404,7 +410,9 @@
     function extend(_, ...args) {
       for (const arg of args) {
         for (const k in arg) {
-          _[k] = arg[k];
+          if (k !== '__proto__') {
+            _[k] = arg[k];
+          }
         }
       }
       return _;
@@ -435,8 +443,9 @@
             }
           }
         } else {
-          // find first valid value
-          for (v = f(array[i]); i < n && (v == null || v !== v); v = f(array[++i]));
+          // find first valid value, without calling f past the end of the array
+          for (v = f(array[i]); (v == null || v !== v) && ++i < n; v = f(array[i]));
+          if (i === n) return [undefined, undefined];
           min = max = v;
           // visit all other values
           for (; i < n; ++i) {
@@ -521,13 +530,9 @@
       return [u, v];
     }
 
-    function hasOwnProperty(object, property) {
-      return Object.hasOwn(object, property);
-    }
-
     const NULL = {};
     function fastmap(input) {
-      let obj = {},
+      let obj = Object.create(null),
         test;
       function has(key) {
         return hasOwnProperty(obj, key) && obj[key] !== NULL;
@@ -558,7 +563,7 @@
         },
         clear() {
           map.size = map.empty = 0;
-          map.object = obj = {};
+          map.object = obj = Object.create(null);
         },
         /** See the FastMap interface for the expected return type, which depends on whether a function is provided */
         test(fn) {
@@ -570,7 +575,7 @@
           }
         },
         clean() {
-          const next = {};
+          const next = Object.create(null);
           let size = 0;
           for (const key in obj) {
             const value = obj[key];
@@ -673,6 +678,10 @@
       return typeof value === 'number';
     }
 
+    function isObject(_) {
+      return _ === Object(_);
+    }
+
     /**
      * Confirm whether the value is a `RegExp` object.
      */
@@ -680,12 +689,8 @@
       return Object.prototype.toString.call(value) === '[object RegExp]';
     }
 
-    function isString(_) {
-      return typeof _ === 'string';
-    }
-
     function key(fields, flat, opt) {
-      const processedFields = fields ? flat ? array$2(fields).map(f => f.replace(/\\(.)/g, '$1')) : array$2(fields) : undefined;
+      const processedFields = fields ? flat ? array$1(fields).map(f => f.replace(/\\(.)/g, '$1')) : array$1(fields) : undefined;
       const len = processedFields?.length,
         gen = opt && opt.get || getter$1,
         map = f => gen(flat ? [f] : splitAccessPath(f));
@@ -895,7 +900,7 @@
     const TIME_UNITS = [YEAR, QUARTER, MONTH, WEEK, ISOWEEK, DATE, DAY, DAYOFYEAR, HOURS, MINUTES, SECONDS, MILLISECONDS];
     const UNITS = TIME_UNITS.reduce((o, u, i) => (o[u] = 1 + i, o), {});
     function timeUnits(units) {
-      const u = array$2(units).slice(),
+      const u = array$1(units).slice(),
         m = {};
 
       // check validity
@@ -955,6 +960,20 @@
       return fmt.trim();
     }
     const t0 = new Date();
+
+    // The multi-argument Date constructor and Date.UTC both map years 0-99 to
+    // 1900-1999. The Gregorian calendar repeats every 400 years, so a date built
+    // CALENDAR_CYCLE years ahead has the same calendar (leap days and weekdays);
+    // shifting the year back afterwards gives the intended date while keeping
+    // day/month roll-over into the previous year.
+    const CALENDAR_CYCLE = 400;
+
+    // See CALENDAR_CYCLE: Date.UTC maps years 0-99, so set the year again after it.
+    function utcYear(y) {
+      t0.setTime(Date.UTC(y, 0, 1));
+      t0.setUTCFullYear(y);
+      return t0;
+    }
     function localYear(y) {
       t0.setFullYear(y);
       t0.setMonth(0);
@@ -1000,8 +1019,9 @@
     }
     function localDate(y, m, d, H, M, S, L) {
       if (0 <= y && y < 100) {
-        const date = new Date(-1, m, d, H, M, S, L);
-        date.setFullYear(y);
+        // See CALENDAR_CYCLE above.
+        const date = new Date(y + CALENDAR_CYCLE, m, d, H, M, S, L);
+        date.setFullYear(date.getFullYear() - CALENDAR_CYCLE);
         return date;
       }
       return new Date(y, m, d, H, M, S, L);
@@ -1016,12 +1036,10 @@
       return utcISOWeekNum(new Date(d));
     }
     function utcDayOfYear(d) {
-      const y = Date.UTC(d.getUTCFullYear(), 0, 1);
-      return d3Time.utcDay.count(y - 1, d);
+      return d3Time.utcDay.count(utcYear(d.getUTCFullYear()) - 1, d);
     }
     function utcWeekNum(d) {
-      const y = Date.UTC(d.getUTCFullYear(), 0, 1);
-      return d3Time.utcWeek.count(y - 1, d);
+      return d3Time.utcWeek.count(utcYear(d.getUTCFullYear()) - 1, d);
     }
     function utcISOWeekYear(d) {
       return d3Time.utcDay.offset(d3Time.utcMonday.floor(d), 3).getUTCFullYear();
@@ -1030,20 +1048,20 @@
       return 1 + d3Time.utcMonday.count(utcISOWeekOne(utcISOWeekYear(d)), d);
     }
     function utcISOWeekOne(y) {
-      return d3Time.utcMonday.floor(d3Time.utcDay.offset(Date.UTC(y, 0, 1), 3));
+      return d3Time.utcMonday.floor(d3Time.utcDay.offset(utcYear(y), 3));
     }
     function utcISOWeekOneDate(y) {
       const d = utcISOWeekOne(y);
       return d.getUTCMonth() ? d.getUTCDate() - 31 : d.getUTCDate();
     }
     function utcFirst(y) {
-      t0.setTime(Date.UTC(y, 0, 1));
-      return t0.getUTCDay();
+      return utcYear(y).getUTCDay();
     }
     function utcDate(y, m, d, H, M, S, L) {
       if (0 <= y && y < 100) {
-        const date = new Date(Date.UTC(-1, m, d, H, M, S, L));
-        date.setUTCFullYear(d.y);
+        // See CALENDAR_CYCLE above.
+        const date = new Date(Date.UTC(y + CALENDAR_CYCLE, m, d, H, M, S, L));
+        date.setUTCFullYear(date.getUTCFullYear() - CALENDAR_CYCLE);
         return date;
       }
       return new Date(Date.UTC(y, m, d, H, M, S, L));
@@ -1200,14 +1218,14 @@
     function utcOffset(unit, date, step) {
       return offset$3(utcInterval(unit), date, step);
     }
-    function sequence$1(ival, start, stop, step) {
+    function sequence(ival, start, stop, step) {
       return ival ? ival.range(start, stop, step) : undefined;
     }
     function timeSequence(unit, start, stop, step) {
-      return sequence$1(timeInterval(unit), start, stop, step);
+      return sequence(timeInterval(unit), start, stop, step);
     }
     function utcSequence(unit, start, stop, step) {
-      return sequence$1(utcInterval(unit), start, stop, step);
+      return sequence(utcInterval(unit), start, stop, step);
     }
     const durationSecond = 1000,
       durationMinute = durationSecond * 60,
@@ -1561,7 +1579,10 @@
     async function load$1(uri, options) {
       const opt = await this.sanitize(uri, options),
         url = opt.href;
-      return opt.localFile ? this.file(url) : this.http(url, options?.http);
+      return opt.localFile ? this.file(url) : this.http(url, {
+        ...options?.http,
+        response: options?.response
+      });
     }
 
     /**
@@ -1917,7 +1938,7 @@
      * @return {object} The ingested data tuple.
      */
     function ingest$1(datum) {
-      const t = datum === Object(datum) ? datum : {
+      const t = datum === Object(datum) && !isDate$1(datum) ? datum : {
         data: datum
       };
       return tupleid(t) ? t : setid(t, TUPLE_ID++);
@@ -1981,14 +2002,14 @@
       return {
         constructor: changeset,
         insert(t) {
-          const d = array$2(t),
+          const d = array$1(t),
             n = d.length;
           for (let i = 0; i < n; ++i) add.push(d[i]);
           return this;
         },
         remove(t) {
           const a = isFunction(t) ? remp : rem,
-            d = array$2(t),
+            d = array$1(t),
             n = d.length;
           for (let i = 0; i < n; ++i) a.push(d[i]);
           return this;
@@ -2120,6 +2141,26 @@
       };
     }
     const CACHE = '_:mod:_';
+    function checkOutputName$1(value) {
+      if (value == null) return;
+      if (!isString(value)) {
+        error('Illegal property name.');
+      }
+      if (value !== 'constructor' && DisallowedObjectProperties.has(value)) {
+        error('Illegal property: ' + value);
+      }
+    }
+    function checkAs(value, index) {
+      if (index != null && index >= 0) {
+        checkOutputName$1(value);
+      } else if (isArray(value)) {
+        for (let i = 0, n = value.length; i < n; ++i) {
+          checkOutputName$1(value[i]);
+        }
+      } else {
+        checkOutputName$1(value);
+      }
+    }
 
     /**
      * Hash that tracks modifications to assigned values.
@@ -2128,7 +2169,7 @@
     function Parameters() {
       Object.defineProperty(this, CACHE, {
         writable: true,
-        value: {}
+        value: Object.create(null)
       });
     }
     Parameters.prototype = {
@@ -2144,6 +2185,7 @@
        * @return {Parameters} - This parameter object.
        */
       set(name, index, value, force) {
+        if (name === 'as') checkAs(value, index);
         const o = this,
           v = o[name],
           mod = o[CACHE];
@@ -2189,11 +2231,12 @@
        * all parameters are considered unmodified.
        */
       clear() {
-        this[CACHE] = {};
+        this[CACHE] = Object.create(null);
         return this;
       }
     };
     let OP_ID = 0;
+    const OPERATORS = new WeakSet();
     const PULSE = 'pulse',
       NO_PARAMS = new Parameters();
 
@@ -2219,6 +2262,7 @@
      * @see parameters
      */
     function Operator(init, update, params, react) {
+      if (this instanceof Operator) OPERATORS.add(this);
       this.id = ++OP_ID;
       this.value = init;
       this.stamp = -1;
@@ -2229,6 +2273,11 @@
         this._update = update;
       }
       if (params) this.parameters(params, react);
+    }
+
+    /** Checks Operator identity, not just prototype inheritance. */
+    function isOperator$1(value) {
+      return OPERATORS.has(value);
     }
     function flag(bit) {
       return function (state) {
@@ -2318,7 +2367,7 @@
         for (name in params) {
           value = params[name];
           if (name === PULSE) {
-            array$2(value).forEach(op => {
+            array$1(value).forEach(op => {
               if (!(op instanceof Operator)) {
                 error('Pulse parameters must be operator instances.');
               } else if (op !== this) {
@@ -2628,7 +2677,7 @@
       if (typeof source === 'string' && typeof document !== 'undefined') {
         sources = document.querySelectorAll(source);
       } else {
-        sources = array$2(source);
+        sources = array$1(source);
       }
       const n = sources.length;
       for (let i = 0; i < n; ++i) {
@@ -2879,7 +2928,7 @@
       visitArray(data, filter, _ => out.push(_));
       return out;
     }
-    function filter$1(pulse, flags) {
+    function filter$2(pulse, flags) {
       const map = {};
       pulse.visit(flags, t => {
         map[tupleid(t)] = 1;
@@ -3072,7 +3121,7 @@
           src = this.source && this.source.length;
         if (src && src !== len) {
           this.mod = this.source;
-          if (len) this.filter(MOD$1, filter$1(this, ADD));
+          if (len) this.filter(MOD$1, filter$2(this, ADD));
         }
         return this;
       },
@@ -3189,7 +3238,7 @@
         if (flags & REFLOW && src) {
           const sum = p.add.length + p.mod.length;
           if (sum === src.length) ;else if (sum) {
-            visitArray(src, filter$1(p, ADD_MOD), v);
+            visitArray(src, filter$2(p, ADD_MOD), v);
           } else {
             // if no add/rem/mod tuples, visit source
             visitArray(src, p.srcF, v);
@@ -3997,8 +4046,10 @@
       };
     }
     exports.random = Math.random;
+    let randomVersion = 0;
     function setRandom(r) {
       exports.random = r;
+      ++randomVersion;
     }
     function bootstrapCI(array, samples, alpha, f) {
       if (!array.length) return [undefined, undefined];
@@ -4023,6 +4074,7 @@
       f = f || (_ => _);
       const n = array.length,
         v = new Float64Array(n);
+      if (!n) return v;
       let i = 0,
         j = 1,
         a = f(array[0]),
@@ -4083,6 +4135,9 @@
         return seed / 2147483647;
       };
     }
+    const Sqrt2Pi = Math.sqrt(2 * Math.PI);
+    const Sqrt2 = Math.SQRT2;
+    const Epsilon$2 = 1e-12;
     function integer(min, max) {
       if (max == null) {
         max = min;
@@ -4119,14 +4174,15 @@
           return v < a ? 0 : v >= b ? 1 : (v - a + 1) / d;
         },
         icdf(p) {
-          return p >= 0 && p <= 1 ? a - 1 + Math.floor(p * d) : NaN;
+          return p >= 0 && p <= 1 ? a - 1 + Math.ceil(p * d - Epsilon$2) : NaN;
         }
       };
       return dist.min(min).max(max);
     }
-    const SQRT2PI = Math.sqrt(2 * Math.PI);
-    const SQRT2 = Math.SQRT2;
-    let nextSample = NaN;
+
+    // The second Box-Muller sample is valid only until the next setRandom call.
+    let nextSample,
+      sampleVersion = -1;
     function sampleNormal(mean, stdev) {
       mean = mean || 0;
       stdev = stdev == null ? 1 : stdev;
@@ -4134,9 +4190,9 @@
         y = 0,
         rds,
         c;
-      if (nextSample === nextSample) {
+      if (sampleVersion === randomVersion) {
         x = nextSample;
-        nextSample = NaN;
+        sampleVersion = -1;
       } else {
         do {
           x = exports.random() * 2 - 1;
@@ -4146,13 +4202,14 @@
         c = Math.sqrt(-2 * Math.log(rds) / rds); // Box-Muller transform
         x *= c;
         nextSample = y * c;
+        sampleVersion = randomVersion;
       }
       return mean + x * stdev;
     }
     function densityNormal(value, mean, stdev) {
       stdev = stdev == null ? 1 : stdev;
       const z = (value - (mean || 0)) / stdev;
-      return Math.exp(-0.5 * z * z) / (stdev * SQRT2PI);
+      return Math.exp(-0.5 * z * z) / (stdev * Sqrt2Pi);
     }
 
     // Approximation from West (2009)
@@ -4199,7 +4256,7 @@
     // Approximation of Probit function using inverse error function.
     function quantileNormal(p, mean, stdev) {
       if (p < 0 || p > 1) return NaN;
-      return (mean || 0) + (stdev == null ? 1 : stdev) * SQRT2 * erfinv(2 * p - 1);
+      return (mean || 0) + (stdev == null ? 1 : stdev) * Sqrt2 * erfinv(2 * p - 1);
     }
 
     // Approximate inverse error function. Implementation from "Approximating
@@ -4362,9 +4419,10 @@
       mean = mean || 0;
       stdev = stdev == null ? 1 : stdev;
       const z = (Math.log(value) - mean) / stdev;
-      return Math.exp(-0.5 * z * z) / (stdev * SQRT2PI * value);
+      return Math.exp(-0.5 * z * z) / (stdev * Sqrt2Pi * value);
     }
     function cumulativeLogNormal(value, mean, stdev) {
+      if (value <= 0) return 0;
       return cumulativeNormal(Math.log(value), mean, stdev);
     }
     function quantileLogNormal(p, mean, stdev) {
@@ -4856,8 +4914,7 @@
       }
       return coef;
     }
-    const maxiters = 2,
-      epsilon$1 = 1e-12;
+    const maxiters = 2;
 
     // Adapted from science.js by Jason Davies
     // Source: https://github.com/jasondavies/science.js/blob/master/src/stats/loess.js
@@ -4906,12 +4963,12 @@
           break;
         }
         const medianResidual = d3Array.median(residuals);
-        if (Math.abs(medianResidual) < epsilon$1) break;
+        if (Math.abs(medianResidual) < Epsilon$2) break;
         for (let i = 0, arg, w; i < n; ++i) {
           arg = residuals[i] / (6 * medianResidual);
-          // default to epsilon (rather than zero) for large deviations
+          // default to Epsilon (rather than zero) for large deviations
           // keeping weights tiny but non-zero prevents singularites
-          robustWeights[i] = arg >= 1 ? epsilon$1 : (w = 1 - arg * arg) * w;
+          robustWeights[i] = arg >= 1 ? Epsilon$2 : (w = 1 - arg * arg) * w;
         }
       }
       return output$1(xv, yhat, ux, uy);
@@ -5559,7 +5616,7 @@
           outputs = this._outputs = [],
           inputMap = {};
         function inputVisit(get) {
-          const fields = array$2(accessorFields(get)),
+          const fields = array$1(accessorFields(get)),
             n = fields.length;
           let i = 0,
             f;
@@ -5572,7 +5629,7 @@
         }
 
         // initialize group-by dimensions
-        this._dims = array$2(_.groupby);
+        this._dims = array$1(_.groupby);
         this._dnames = this._dims.map(d => {
           const dname = accessorName(d);
           inputVisit(d);
@@ -5753,7 +5810,7 @@
     });
 
     // epsilon bias to offset floating point error (#1737)
-    const EPSILON$1 = 1e-14;
+    const Epsilon$1 = 1e-14;
 
     /**
      * Generates a binning function for discretizing data.
@@ -5873,9 +5930,13 @@
           start += d;
           stop += d;
         }
+
+        // start + n * step can round a few ulps below the extent maximum,
+        // so values within that error still go into the last bin
+        const eps = Epsilon$1 * Math.max(Math.abs(start), Math.abs(stop));
         const f = function (t) {
           let v = toNumber(field(t));
-          return v == null ? null : v < start ? -Infinity : v > stop ? +Infinity : (v = Math.max(start, Math.min(v, stop - step)), start + step * Math.floor(EPSILON$1 + (v - start) / step));
+          return v == null ? null : v < start ? -Infinity : v > stop + eps ? +Infinity : (v = Math.max(start, Math.min(v, stop - step)), start + step * Math.floor(Epsilon$1 + (v - start) / step));
         };
         f.start = start;
         f.stop = stop;
@@ -6360,8 +6421,9 @@
               return ingest$1(tuple);
             });
           if (this.value) out.rem = this.value;
-          this.value = out.add = out.source = values;
+          this.value = out.add = values;
         }
+        out.source = this.value;
         return out;
       }
     });
@@ -6764,7 +6826,7 @@
     }
     inherits(Field$1, Operator);
     function update$3(_) {
-      return this.value && !_.modified() ? this.value : isArray(_.name) ? array$2(_.name).map(f => field$1(f)) : field$1(_.name, _.as);
+      return this.value && !_.modified() ? this.value : isArray(_.name) ? array$1(_.name).map(f => field$1(f)) : field$1(_.name, _.as);
     }
 
     /**
@@ -7119,6 +7181,20 @@
       const f = _.field;
       return t => t ? f(t) : NaN;
     }
+
+    // Preserve __proto__ as data rather than changing the tuple's prototype.
+    function setField(t, key, value) {
+      if (key === '__proto__') {
+        Object.defineProperty(t, key, {
+          value,
+          enumerable: true,
+          writable: true,
+          configurable: true
+        });
+      } else {
+        t[key] = value;
+      }
+    }
     inherits(Impute, Transform, {
       transform(_, pulse) {
         var out = pulse.fork(pulse.ALL),
@@ -7153,9 +7229,9 @@
             t = {
               _impute: true
             };
-            for (i = 0, n = gVals.length; i < n; ++i) t[gNames[i]] = gVals[i];
-            t[kName] = kVal;
-            t[fName] = Number.isNaN(value) ? value = impute(group, field) : value;
+            for (i = 0, n = gVals.length; i < n; ++i) setField(t, gNames[i], gVals[i]);
+            setField(t, kName, kVal);
+            setField(t, fName, Number.isNaN(value) ? value = impute(group, field) : value);
             curr.push(ingest$1(t));
           }
         }
@@ -7171,8 +7247,9 @@
       var get = f => f(t),
         groups = [],
         domain = keyvals ? keyvals.slice() : [],
-        kMap = {},
-        gMap = {},
+        // Data keys must not resolve inherited properties.
+        kMap = Object.create(null),
+        gMap = Object.create(null),
         gVals,
         gKey,
         group,
@@ -7399,8 +7476,9 @@
             });
           });
           if (this.value) out.rem = this.value;
-          this.value = out.add = out.source = values;
+          this.value = out.add = values;
         }
+        out.source = this.value;
         return out;
       }
     });
@@ -7448,7 +7526,7 @@
         } else if (_.async) {
           // return promise for non-blocking async loading
           const p = df.request(_.url, _.format).then(res => {
-            this._pending = array$2(res.data);
+            this._pending = array$1(res.data);
             return df => df.touch(this);
           });
           return {
@@ -7456,7 +7534,7 @@
           };
         } else {
           // return promise for synchronous loading
-          return df.request(_.url, _.format).then(res => output(this, pulse, array$2(res.data)));
+          return df.request(_.url, _.format).then(res => output(this, pulse, array$1(res.data)));
         }
       }
     });
@@ -7912,7 +7990,6 @@
         'default': ['prob', 'value']
       }]
     };
-    const EPSILON = 1e-14;
     inherits(Quantile$1, Transform, {
       transform(_, pulse) {
         const out = pulse.fork(pulse.NO_SOURCE | pulse.NO_FIELDS),
@@ -7926,7 +8003,7 @@
           names = (_.groupby || []).map(accessorName),
           values = [],
           step = _.step || 0.01,
-          p = _.probs || d3Array.range(step / 2, 1 - EPSILON, step),
+          p = _.probs || d3Array.range(step / 2, 1 - Epsilon$1, step),
           n = p.length;
         groups.forEach(g => {
           const q = quantiles(g, p);
@@ -8385,7 +8462,7 @@
       cume_dist: function () {
         let cume;
         return {
-          init: () => cume = 0,
+          init: () => cume = -1,
           next: w => {
             const d = w.data,
               c = w.compare;
@@ -8477,11 +8554,11 @@
     }
     const ValidWindowOps = Object.keys(WindowOps);
     function WindowState(_) {
-      const ops = array$2(_.ops),
-        fields = array$2(_.fields),
-        params = array$2(_.params),
-        aggregate_params = array$2(_.aggregate_params),
-        as = array$2(_.as),
+      const ops = array$1(_.ops),
+        fields = array$1(_.fields),
+        params = array$1(_.params),
+        aggregate_params = array$1(_.aggregate_params),
+        as = array$1(_.as),
         outputs = this.outputs = [],
         windows = this.windows = [],
         inputs = {},
@@ -8490,7 +8567,7 @@
         measures = [];
       let countOnly = true;
       function visitInputs(f) {
-        array$2(accessorFields(f)).forEach(_ => inputs[_] = 1);
+        array$1(accessorFields(f)).forEach(_ => inputs[_] = 1);
       }
       visitInputs(_.sort);
       ops.forEach((op, i) => {
@@ -8768,8 +8845,8 @@
         c = w.compare,
         d = w.data,
         n = d.length - 1;
-      if (r0 > 0 && !c(d[r0], d[r0 - 1])) w.i0 = bisect.left(d, d[r0]);
-      if (r1 < n && !c(d[r1], d[r1 + 1])) w.i1 = bisect.right(d, d[r1]);
+      if (r0 > 0 && r0 <= n && !c(d[r0], d[r0 - 1])) w.i0 = bisect.left(d, d[r0]);
+      if (r1 >= 0 && r1 < n && !c(d[r1], d[r1 + 1])) w.i1 = bisect.right(d, d[r1]);
     }
 
     var tx = /*#__PURE__*/Object.freeze({
@@ -9082,11 +9159,11 @@
     function point$1() {
       return pointish(band().paddingInner(1));
     }
-    var map = Array.prototype.map;
+    var map$3 = Array.prototype.map;
     function numbers(_) {
-      return map.call(_, toNumber);
+      return map$3.call(_, toNumber);
     }
-    const slice$1 = Array.prototype.slice;
+    const slice$2 = Array.prototype.slice;
     function scaleBinOrdinal() {
       let domain = [],
         range = [];
@@ -9103,7 +9180,7 @@
       };
       scale.range = function (_) {
         if (arguments.length) {
-          range = slice$1.call(_);
+          range = slice$2.call(_);
           return scale;
         } else {
           return range.slice();
@@ -9145,7 +9222,7 @@
         s.type = type;
         return registerScale(s);
       };
-      ctr.metadata = toSet(array$2(metadata));
+      ctr.metadata = toSet(array$1(metadata));
       return ctr;
     }
 
@@ -9630,7 +9707,7 @@
         prefix = type === 'radial' ? patternPrefix : '';
 
       // check id, assign default values as needed
-      if (!id) {
+      if (!id || !isString(id)) {
         id = g.id = 'gradient_' + gradient_id++;
         if (type === 'radial') {
           g.x1 = get$1(g.x1, 0.5);
@@ -9773,7 +9850,7 @@
     const flagPattern = /^[01]/;
     function parse$3(path) {
       const commands = [];
-      const matches = path.match(commandPattern) || [];
+      const matches = isString(path) && path.match(commandPattern) || [];
       matches.forEach(str => {
         let cmd = str[0];
         const type = cmd.toLowerCase();
@@ -9920,6 +9997,8 @@
       return bezierCache[key] = [a00 * x1 + a01 * y1, a10 * x1 + a11 * y1, a00 * x2 + a01 * y2, a10 * x2 + a11 * y2, a00 * x3 + a01 * y3, a10 * x3 + a11 * y3];
     }
     const temp = ['l', 0, 0, 0, 0, 0, 0, 0];
+    const SMOOTH_CUBIC_KINDS = /[CcSs]/;
+    const SMOOTH_QUADRATIC_KINDS = /[QqTt]/;
     function scale$1$1(current, sX, sY) {
       const c = temp[0] = current[0];
       if (c === 'a' || c === 'A') {
@@ -9955,14 +10034,28 @@
         // current control point y
         tempX,
         tempY,
-        tempControlX,
-        tempControlY,
         anchorX = 0,
         anchorY = 0;
       if (l == null) l = 0;
       if (t == null) t = 0;
       if (sX == null) sX = 1;
       if (sY == null) sY = sX;
+
+      /**
+       * The first control point of a smooth curve (S, s, T, t) is the reflection
+       * of the last control point, if the previous command was a curve of the
+       * same kind (matched by `kind`), and the current point otherwise.
+       * @param {RegExp} kind - regex matching the previous commands of the same curve type
+       */
+      function reflectControl(kind) {
+        if (previous && kind.test(previous[0])) {
+          controlX = 2 * x - controlX;
+          controlY = 2 * y - controlY;
+        } else {
+          controlX = x;
+          controlY = y;
+        }
+      }
       if (context.beginPath) context.beginPath();
       for (var i = 0, len = path.length; i < len; ++i) {
         current = path[i];
@@ -10052,8 +10145,7 @@
             tempX = x + current[3];
             tempY = y + current[4];
             // calculate reflection of previous control points
-            controlX = 2 * x - controlX;
-            controlY = 2 * y - controlY;
+            reflectControl(SMOOTH_CUBIC_KINDS);
             context.bezierCurveTo(controlX + l, controlY + t, x + current[1] + l, y + current[2] + t, tempX + l, tempY + t);
 
             // set control point to 2nd one of this command
@@ -10070,8 +10162,7 @@
             tempX = current[3];
             tempY = current[4];
             // calculate reflection of previous control points
-            controlX = 2 * x - controlX;
-            controlY = 2 * y - controlY;
+            reflectControl(SMOOTH_CUBIC_KINDS);
             context.bezierCurveTo(controlX + l, controlY + t, current[1] + l, current[2] + t, tempX + l, tempY + t);
             x = tempX;
             y = tempY;
@@ -10109,35 +10200,19 @@
             // transform to absolute x,y
             tempX = x + current[1];
             tempY = y + current[2];
-            if (previous[0].match(/[QqTt]/) === null) {
-              // If there is no previous command or if the previous command was not a Q, q, T or t,
-              // assume the control point is coincident with the current point
-              controlX = x;
-              controlY = y;
-            } else if (previous[0] === 't') {
-              // calculate reflection of previous control points for t
-              controlX = 2 * x - tempControlX;
-              controlY = 2 * y - tempControlY;
-            } else if (previous[0] === 'q') {
-              // calculate reflection of previous control points for q
-              controlX = 2 * x - controlX;
-              controlY = 2 * y - controlY;
-            }
-            tempControlX = controlX;
-            tempControlY = controlY;
+
+            // calculate reflection of previous control points
+            reflectControl(SMOOTH_QUADRATIC_KINDS);
             context.quadraticCurveTo(controlX + l, controlY + t, tempX + l, tempY + t);
             x = tempX;
             y = tempY;
-            controlX = x + current[1];
-            controlY = y + current[2];
             break;
           case 'T':
             tempX = current[1];
             tempY = current[2];
 
             // calculate reflection of previous control points
-            controlX = 2 * x - controlX;
-            controlY = 2 * y - controlY;
+            reflectControl(SMOOTH_QUADRATIC_KINDS);
             context.quadraticCurveTo(controlX + l, controlY + t, tempX + l, tempY + t);
             x = tempX;
             y = tempY;
@@ -10162,22 +10237,15 @@
         previous = current;
       }
     }
-    function drawArc(context, x, y, coords) {
-      const seg = segments(coords[5],
-      // end x
-      coords[6],
-      // end y
-      coords[0],
-      // radius x
-      coords[1],
-      // radius y
-      coords[3],
-      // large flag
-      coords[4],
-      // sweep flag
-      coords[2],
-      // rotation
-      x, y);
+    function drawArc(context, x, y, [radiusX, radiusY, rotation, largeArcFlag, sweepFlag, endX, endY]) {
+      // https://www.w3.org/TR/SVG2/paths.html#ArcOutOfRangeParameters
+      // SVG omits arcs with coincident endpoints, even when a radius is zero.
+      if (x === endX && y === endY) return;
+      if (radiusX === 0 || radiusY === 0) {
+        context.lineTo(endX, endY);
+        return;
+      }
+      const seg = segments(endX, endY, radiusX, radiusY, largeArcFlag, sweepFlag, rotation, x, y);
       for (let i = 0; i < seg.length; ++i) {
         const bez = bezier(seg[i]);
         context.bezierCurveTo(bez[0], bez[1], bez[2], bez[3], bez[4], bez[5]);
@@ -10316,9 +10384,9 @@
       }
     };
     function symbols(_) {
-      return hasOwnProperty(builtins, _) ? builtins[_] : customSymbol(_);
+      return !_ || !isString(_) ? builtins.circle : hasOwnProperty(builtins, _) ? builtins[_] : customSymbol(_);
     }
-    var custom = {};
+    var custom = Object.create(null);
     function customSymbol(path) {
       if (!hasOwnProperty(custom, path)) {
         const parsed = parse$3(path);
@@ -10551,6 +10619,7 @@
       };
       return trail;
     }
+    const DefaultSymbolSize = 64;
     function value$1(a, b) {
       return a != null ? a : b;
     }
@@ -10570,7 +10639,7 @@
       tr = item => value$1(item.cornerRadiusTopRight, item.cornerRadius) || 0,
       br = item => value$1(item.cornerRadiusBottomRight, item.cornerRadius) || 0,
       bl = item => value$1(item.cornerRadiusBottomLeft, item.cornerRadius) || 0,
-      sz = item => value$1(item.size, 64),
+      sz = item => value$1(item.size, DefaultSymbolSize),
       ts = item => item.size || 1,
       def = item => !(item.defined === false),
       type = item => symbols(item.shape || 'circle');
@@ -10601,7 +10670,8 @@
       return rectShape.context(context)(item, x, y);
     }
     function shape$1(context, item) {
-      return (item.mark.shape || item.shape).context(context)(item);
+      const s = item.mark.shape || item.shape;
+      return isFunction(s) && isFunction(s.context) ? s.context(context)(item) : null;
     }
     function symbol$1(context, item) {
       return symbolShape.context(context)(item);
@@ -10609,18 +10679,32 @@
     function trail$1(context, items) {
       return trailShape.context(context)(items);
     }
+    const clipFunctions = new WeakSet();
+    function registerClip(fn) {
+      if (typeof fn === 'function') clipFunctions.add(fn);
+      return fn;
+    }
+    function isClipFunction(fn) {
+      return typeof fn === 'function' && clipFunctions.has(fn);
+    }
     var clip_id = 1;
+    var clipIds = new WeakMap();
     function resetSVGClipId() {
       clip_id = 1;
+      clipIds = new WeakMap();
     }
     function clip$1(renderer, item, size) {
       var clip = item.clip,
         defs = renderer._defs,
-        id = item.clip_id || (item.clip_id = 'clip' + clip_id++),
-        c = defs.clipping[id] || (defs.clipping[id] = {
-          id: id
-        });
-      if (isFunction(clip)) {
+        id = clipIds.get(item);
+      if (!id) {
+        id = 'clip' + clip_id++;
+        clipIds.set(item, id);
+      }
+      var c = defs.clipping[id] || (defs.clipping[id] = {
+        id: id
+      });
+      if (isClipFunction(clip)) {
         c.path = clip(null);
       } else if (hasCornerRadius(size)) {
         c.path = rectangle(null, size, 0, 0);
@@ -10772,6 +10856,7 @@
       }
       sanitizeURL(uri) {
         const loader = this;
+        if (!isString(uri)) return Promise.resolve(null);
         increment(loader);
         return loader._loader.sanitize(uri, {
           context: 'href'
@@ -10786,6 +10871,14 @@
       loadImage(uri) {
         const loader = this,
           Image = domImage();
+        if (!isString(uri)) {
+          return Promise.resolve({
+            complete: false,
+            width: 0,
+            height: 0,
+            src: ''
+          });
+        }
         increment(loader);
         return loader._loader.sanitize(uri, {
           context: 'image'
@@ -11286,12 +11379,12 @@
     function transformItem(item) {
       return translate$1(item.x || 0, item.y || 0) + (item.angle ? ' ' + rotate(item.angle) : '') + (item.scaleX || item.scaleY ? ' ' + scale$3(item.scaleX || 1, item.scaleY || 1) : '');
     }
-    function markItemPath(type, shape, isect) {
+    function markItemPath(type, shape, isect, bound) {
       function attr(emit, item) {
         emit('transform', rotateItem(item));
         emit('d', shape(null, item));
       }
-      function bound(bounds, item) {
+      function defaultBound(bounds, item) {
         shape(boundContext(bounds, item.angle), item);
         return boundStroke(bounds, item, true).translate(item.x || 0, item.y || 0);
       }
@@ -11311,7 +11404,7 @@
         tag: 'path',
         nested: false,
         attr: attr,
-        bound: bound,
+        bound: bound || defaultBound,
         draw: drawAll(draw),
         pick: pickPath(draw),
         isect: isect || intersectPath(draw)
@@ -11410,7 +11503,7 @@
     function clip$2(context, scene) {
       var clip = scene.clip;
       context.save();
-      if (isFunction(clip)) {
+      if (isClipFunction(clip)) {
         context.beginPath();
         clip(context);
         context.clip();
@@ -11452,7 +11545,7 @@
       const url = item.clip ? clip$1(renderer, item, item) : null;
       emit('clip-path', url);
     }
-    function bound$5(bounds, group) {
+    function bound$6(bounds, group) {
       if (!group.clip && group.items) {
         const items = group.items,
           m = items.length;
@@ -11582,7 +11675,7 @@
       tag: 'g',
       nested: false,
       attr: attr$5,
-      bound: bound$5,
+      bound: bound$6,
       draw: draw$4,
       pick: pick,
       isect: intersectRect,
@@ -11595,6 +11688,16 @@
       'xmlns:xlink': 'http://www.w3.org/1999/xlink',
       'version': '1.1'
     };
+    let NodeCanvas;
+    function isCanvas(img) {
+      if (typeof HTMLCanvasElement !== 'undefined' && img instanceof HTMLCanvasElement && img.toDataURL === HTMLCanvasElement.prototype.toDataURL) {
+        return true;
+      }
+      if (NodeCanvas === undefined && typeof document === 'undefined') {
+        NodeCanvas = domCanvas(1, 1)?.constructor || null;
+      }
+      return !!(NodeCanvas && img instanceof NodeCanvas && img.toDataURL === NodeCanvas.prototype.toDataURL);
+    }
     function getImage(item, renderer) {
       var image = item.image;
       if (!image || item.url && item.url !== image.url) {
@@ -11610,11 +11713,18 @@
       }
       return image;
     }
+    const dimension = value => isNumber$1(value) ? value : 0;
     function imageWidth(item, image) {
-      return item.width != null ? item.width : !image || !image.width ? 0 : item.aspect !== false && item.height ? item.height * image.width / image.height : image.width;
+      if (item.width != null) return item.width;
+      const width = image ? dimension(image.width) : 0,
+        height = image ? dimension(image.height) : 0;
+      return !width ? 0 : item.aspect !== false && item.height && height ? item.height * width / height : width;
     }
     function imageHeight(item, image) {
-      return item.height != null ? item.height : !image || !image.height ? 0 : item.aspect !== false && item.width ? item.width * image.height / image.width : image.height;
+      if (item.height != null) return item.height;
+      const width = image ? dimension(image.width) : 0,
+        height = image ? dimension(image.height) : 0;
+      return !height ? 0 : item.aspect !== false && item.width && width ? item.width * height / width : height;
     }
     function imageXOffset(align, w) {
       return align === 'center' ? w / 2 : align === 'right' ? w : 0;
@@ -11628,14 +11738,14 @@
         h = imageHeight(item, img),
         x = (item.x || 0) - imageXOffset(item.align, w),
         y = (item.y || 0) - imageYOffset(item.baseline, h),
-        i = !img.src && img.toDataURL ? img.toDataURL() : img.src || '';
+        i = !img.src && isCanvas(img) ? img.toDataURL() : isString(img.src) ? img.src : '';
       emit('href', i, metadata['xmlns:xlink'], 'xlink:href');
       emit('transform', translate$1(x, y));
       emit('width', w);
       emit('height', h);
       emit('preserveAspectRatio', item.aspect === false ? 'none' : 'xMidYMid');
     }
-    function bound$4(bounds, item) {
+    function bound$5(bounds, item) {
       const img = item.image,
         w = imageWidth(item, img),
         h = imageHeight(item, img),
@@ -11658,8 +11768,10 @@
           ar0,
           ar1,
           t;
-        if (item.aspect !== false) {
-          ar0 = img.width / img.height;
+        const imgWidth = dimension(img.width),
+          imgHeight = dimension(img.height);
+        if (item.aspect !== false && imgWidth && imgHeight) {
+          ar0 = imgWidth / imgHeight;
           ar1 = item.width / item.height;
           if (ar0 === ar0 && ar1 === ar1 && ar0 !== ar1) {
             if (ar1 < ar0) {
@@ -11673,7 +11785,8 @@
             }
           }
         }
-        if (img.complete || img.toDataURL) {
+        const isValidImage = img.complete === true && (dimension(img.naturalWidth) || imgWidth);
+        if (isValidImage || isCanvas(img)) {
           blend(context, item);
           context.globalAlpha = (opacity = item.opacity) != null ? opacity : 1;
           context.imageSmoothingEnabled = item.smooth !== false;
@@ -11686,7 +11799,7 @@
       tag: 'image',
       nested: false,
       attr: attr$4,
-      bound: bound$4,
+      bound: bound$5,
       draw: draw$3,
       pick: pick$1(),
       isect: truthy,
@@ -11727,7 +11840,7 @@
         pathRender(context, cache, x, y, sx, sy);
       }
     }
-    function bound$3(bounds, item) {
+    function bound$4(bounds, item) {
       return path$1(boundContext(bounds, item.angle), item) ? bounds.set(0, 0, 0, 0) : boundStroke(bounds, item, true);
     }
     var path$2 = {
@@ -11735,7 +11848,7 @@
       tag: 'path',
       nested: false,
       attr: attr$3,
-      bound: bound$3,
+      bound: bound$4,
       draw: drawAll(path$1),
       pick: pickPath(path$1),
       isect: intersectPath(path$1)
@@ -11743,7 +11856,7 @@
     function attr$2(emit, item) {
       emit('d', rectangle(null, item));
     }
-    function bound$2(bounds, item) {
+    function bound$3(bounds, item) {
       var x, y;
       return boundStroke(bounds.set(x = item.x || 0, y = item.y || 0, x + item.width || 0, y + item.height || 0), item);
     }
@@ -11756,7 +11869,7 @@
       tag: 'path',
       nested: false,
       attr: attr$2,
-      bound: bound$2,
+      bound: bound$3,
       draw: drawAll(draw$2),
       pick: pickPath(draw$2),
       isect: intersectRect
@@ -11766,7 +11879,7 @@
       emit('x2', item.x2 != null ? item.x2 - (item.x || 0) : 0);
       emit('y2', item.y2 != null ? item.y2 - (item.y || 0) : 0);
     }
-    function bound$1(bounds, item) {
+    function bound$2(bounds, item) {
       var x1, y1;
       return boundStroke(bounds.set(x1 = item.x || 0, y1 = item.y || 0, item.x2 != null ? item.x2 : x1, item.y2 != null ? item.y2 : y1), item);
     }
@@ -11803,13 +11916,41 @@
       tag: 'line',
       nested: false,
       attr: attr$1,
-      bound: bound$1,
+      bound: bound$2,
       draw: draw$1,
       pick: pick$1(hit$1),
       isect: intersectRule
     };
     var shape = markItemPath('shape', shape$1);
-    var symbol = markItemPath('symbol', symbol$1, intersectPoint);
+    const unitBounds = Object.create(null);
+    function unitBox(shape) {
+      let box = unitBounds[shape];
+      if (box === undefined) {
+        const b = new Bounds$1();
+        symbol$1(boundContext(b, 0), {
+          shape,
+          size: 4
+        }); // sqrt(4) / 2 = 1, a unit box
+        box = unitBounds[shape] = [b.x1, b.y1, b.x2, b.y2];
+      }
+      return box;
+    }
+    function bound$1(bounds, item) {
+      const shape = item.shape || 'circle';
+      if (item.angle && shape !== 'circle') {
+        symbol$1(boundContext(bounds, item.angle), item);
+      } else {
+        const u = unitBox(shape);
+        const r = Math.sqrt(item.size ?? DefaultSymbolSize) / 2;
+        if (r >= 0) {
+          bounds.set(u[0] * r, u[1] * r, u[2] * r, u[3] * r);
+        } else {
+          bounds.clear();
+        }
+      }
+      return boundStroke(bounds, item, true).translate(item.x || 0, item.y || 0);
+    }
+    var symbol = markItemPath('symbol', symbol$1, intersectPoint, bound$1);
 
     // memoize text width measurement
     const widthCache = lruCache();
@@ -11856,15 +11997,40 @@
     function lineArray(_) {
       return isArray(_) ? _.length > 1 ? _ : _[0] : _;
     }
+    const regexpSource$1 = Object.getOwnPropertyDescriptor(RegExp.prototype, 'source').get;
+
+    // verify RegExp internal slot and clone to ignore own properties
+    function toRegExp(v) {
+      if (!v || typeof v !== 'object' || v === RegExp.prototype) return null;
+      try {
+        regexpSource$1.call(v);
+        return new RegExp(v);
+      } catch {
+        return null;
+      }
+    }
     function textLines(item) {
-      return lineArray(item.lineBreak && item.text && !isArray(item.text) ? item.text.split(item.lineBreak) : item.text);
+      const text = item.text,
+        lb = item.lineBreak;
+      if (text && isString(text) && lb) {
+        const sep = isString(lb) ? lb : toRegExp(lb);
+        if (sep) return lineArray(text.split(sep));
+      }
+      return lineArray(text);
     }
     function multiLineOffset(item) {
       const tl = textLines(item);
       return (isArray(tl) ? tl.length - 1 : 0) * lineHeight(item);
     }
+    function dateString(value) {
+      try {
+        return Date.prototype.toString.call(value).trim();
+      } catch {
+        return '';
+      }
+    }
     function textValue(item, line) {
-      const text = line == null ? '' : (line + '').trim();
+      const text = isString(line) ? line.trim() : isNumber$1(line) || isBoolean$1(line) ? (line + '').trim() : isDate$1(line) ? dateString(line) : '';
       return item.limit > 0 && text.length ? truncate(item, text) : text;
     }
     function widthGetter(item) {
@@ -11885,7 +12051,7 @@
       var limit = +item.limit,
         width = widthGetter(item);
       if (width(text) < limit) return text;
-      var ellipsis = item.ellipsis || '\u2026',
+      var ellipsis = isString(item.ellipsis) && item.ellipsis || '\u2026',
         rtl = item.dir === 'rtl',
         lo = 0,
         hi = text.length,
@@ -11906,11 +12072,14 @@
       }
     }
     function fontFamily(item, quote) {
-      var font = item.font;
-      return (quote && font ? String(font).replace(/"/g, '\'') : font) || 'sans-serif';
+      var font = isString(item.font) ? item.font : null;
+      return (quote && font ? font.replace(/"/g, '\'') : font) || 'sans-serif';
     }
     function font(item, quote) {
-      return '' + (item.fontStyle ? item.fontStyle + ' ' : '') + (item.fontVariant ? item.fontVariant + ' ' : '') + (item.fontWeight ? item.fontWeight + ' ' : '') + fontSize(item) + 'px ' + fontFamily(item, quote);
+      const style = isString(item.fontStyle) && item.fontStyle,
+        variant = isString(item.fontVariant) && item.fontVariant,
+        weight = (isString(item.fontWeight) || isNumber$1(item.fontWeight)) && item.fontWeight;
+      return '' + (style ? style + ' ' : '') + (variant ? variant + ' ' : '') + (weight ? weight + ' ' : '') + fontSize(item) + 'px ' + fontFamily(item, quote);
     }
     function offset$2(item) {
       // perform our own font baseline calculation
@@ -11948,7 +12117,7 @@
         y = p.y1,
         a = item.angle || 0,
         t;
-      emit('text-anchor', textAlign[item.align] || 'start');
+      emit('text-anchor', hasOwnProperty(textAlign, item.align) ? textAlign[item.align] : 'start');
       if (a) {
         t = translate$1(x, y) + ' ' + rotate(a);
         if (dx || dy) t += ' ' + translate$1(dx, dy);
@@ -12452,6 +12621,7 @@
        * @param {string} href - The URL to navigate to.
        */
       handleHref(event, item, href) {
+        if (!isString(href)) return;
         this._loader.sanitize(href, {
           context: 'href'
         }).then(opt => {
@@ -13185,7 +13355,7 @@
       }
     }
     function titleCaption(item) {
-      return array$2(item.text).join(' ');
+      return array$1(item.text).join(' ');
     }
     function axisCaption(item) {
       const datum = item.datum,
@@ -13211,7 +13381,7 @@
     }
     function extractTitle(item) {
       try {
-        return array$2(peek$1(item.items).items[0].text).join(' ');
+        return array$1(peek$1(item.items).items[0].text).join(' ');
       } catch (err) {
         return null;
       }
@@ -13223,7 +13393,28 @@
     function capitalize(s) {
       return s.length ? s[0].toUpperCase() + s.slice(1) : s;
     }
-    const innerText = val => (val + '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    function isPrimitive(val) {
+      const t = typeof val;
+      return t === 'string' || t === 'number' || t === 'boolean';
+    }
+    function svgValue(val) {
+      if (isPrimitive(val)) return val + '';
+      if (isArray(val)) return val.every(isPrimitive) ? val.join(',') : null;
+      if (!val || typeof val !== 'object') return null;
+      for (const k of Reflect.ownKeys(val)) {
+        if (typeof k === 'symbol') return null;
+        const d = Object.getOwnPropertyDescriptor(val, k);
+        if (!('value' in d) || !isPrimitive(d.value)) return null;
+      }
+      if (!isFunction(val.toString) || val.toString === Object.prototype.toString) return null;
+      try {
+        const str = val.toString();
+        return isString(str) ? str : null;
+      } catch {
+        return null;
+      }
+    }
+    const innerText = val => val.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const attrText = val => innerText(val).replace(/"/g, '&quot;').replace(/\t/g, '&#x9;').replace(/\n/g, '&#xA;').replace(/\r/g, '&#xD;');
     function markup() {
       let buf = '',
@@ -13239,7 +13430,8 @@
           stack.push(tag);
         },
         attr = (name, value) => {
-          if (value != null) outer += ` ${name}="${attrText(value)}"`;
+          const str = svgValue(value);
+          if (str !== null) outer += ` ${name}="${attrText(str)}"`;
           return m;
         },
         m = {
@@ -13262,7 +13454,7 @@
             return m;
           },
           attr,
-          text: t => (inner += innerText(t), m),
+          text: t => (inner += innerText(svgValue(t) ?? ''), m),
           toString: () => buf
         };
       return m;
@@ -13366,7 +13558,7 @@
        */
       background(bgcolor) {
         if (arguments.length && this._svg) {
-          this._svg.style.setProperty('background-color', bgcolor);
+          this._svg.style.setProperty('background-color', svgValue(bgcolor) ?? '');
         }
         return super.background(...arguments);
       }
@@ -13619,14 +13811,10 @@
           let value = prop === 'font' ? fontFamily(item) : item[prop];
           if (value === values[prop]) continue;
           const name = stylesAttr[prop];
-          if (value == null) {
-            el.removeAttribute(name);
-          } else {
-            if (isGradient(value)) {
-              value = gradientRef(value, this._defs.gradient, href());
-            }
-            el.setAttribute(name, value + '');
+          if (isGradient(value)) {
+            value = gradientRef(value, this._defs.gradient, href());
           }
+          setAttribute(el, name, value);
           values[prop] = value;
         }
         for (const prop in stylesCss) {
@@ -13664,8 +13852,8 @@
        */
       _clearDefs() {
         const def = this._defs;
-        def.gradient = {};
-        def.clipping = {};
+        def.gradient = Object.create(null);
+        def.clipping = Object.create(null);
       }
     }
 
@@ -13921,10 +14109,11 @@
     }
     function setStyle(el, name, value) {
       if (value !== values[name]) {
-        if (value == null) {
+        const str = svgValue(value);
+        if (str === null) {
           el.style.removeProperty(name);
         } else {
-          el.style.setProperty(name, value + '');
+          el.style.setProperty(name, str);
         }
         values[name] = value;
       }
@@ -13935,18 +14124,20 @@
       }
     }
     function setAttribute(el, name, value) {
-      if (value != null) {
+      const str = svgValue(value);
+      if (str !== null) {
         // if value is provided, update DOM attribute
-        el.setAttribute(name, value);
+        el.setAttribute(name, str);
       } else {
         // else remove DOM attribute
         el.removeAttribute(name);
       }
     }
     function setAttributeNS(el, name, value, ns) {
-      if (value != null) {
+      const str = svgValue(value);
+      if (str !== null) {
         // if value is provided, update DOM attribute
-        el.setAttributeNS(ns, name, value);
+        el.setAttributeNS(ns, name, str);
       } else {
         // else remove DOM attribute
         el.removeAttributeNS(ns, name);
@@ -13961,8 +14152,8 @@
         super(loader);
         this._text = null;
         this._defs = {
-          gradient: {},
-          clipping: {}
+          gradient: Object.create(null),
+          clipping: Object.create(null)
         };
       }
 
@@ -14094,15 +14285,17 @@
       href(item) {
         const href = item.href;
         let attr;
-        if (href) {
-          if (attr = this._hrefs && this._hrefs[href]) {
+        if (href && isString(href)) {
+          const hrefs = this._hrefs || (this._hrefs = Object.create(null));
+          if (attr = hrefs[href]) {
             return attr;
           } else {
             this.sanitizeURL(href).then(attr => {
+              if (!attr) return;
               // rewrite to use xlink namespace
               attr['xlink:href'] = attr.href;
               attr.href = null;
-              (this._hrefs || (this._hrefs = {}))[href] = attr;
+              hrefs[href] = attr;
             });
           }
         }
@@ -14256,8 +14449,8 @@
         }
       }
       for (const prop in stylesCss) {
-        const value = item[prop];
-        if (value != null) {
+        const value = svgValue(item[prop]);
+        if (value !== null) {
           styleList = styleList || [];
           styleList.push(`${stylesCss[prop]}: ${value};`);
         }
@@ -14502,7 +14695,7 @@
     const clipBounds = new Bounds$1();
     function boundClip(mark) {
       const clip = mark.clip;
-      if (isFunction(clip)) {
+      if (isClipFunction(clip)) {
         clip(boundContext(clipBounds.clear()));
       } else if (clip) {
         clipBounds.set(0, 0, mark.group.width, mark.group.height);
@@ -14883,7 +15076,9 @@
       // ticks index
       datum.labels ? index++ : -1,
       // labels index
-      index + +datum.domain // title index
+      datum.domain ? index++ : -1,
+      // domain index
+      index // title index
       ];
     }
     function axisLayout(view, axis, width, height) {
@@ -14897,7 +15092,7 @@
         position = item.position,
         minExtent = item.minExtent,
         maxExtent = item.maxExtent,
-        title = datum.title && item.items[indices[2]].items[0],
+        title = datum.title && item.items[indices[3]].items[0],
         titlePadding = item.titlePadding,
         bounds = item.bounds,
         dl = title && multiLineOffset(title),
@@ -14907,6 +15102,8 @@
         s;
       tempBounds.clear().union(bounds);
       bounds.clear();
+      // Account for the pixel offset of the domain stroke at the plot edge.
+      if ((i = indices[2]) > -1) bounds.union(item.items[i].bounds).translate(delta, delta);
       if ((i = indices[0]) > -1) bounds.union(item.items[i].bounds);
       if ((i = indices[1]) > -1) bounds.union(item.items[i].bounds);
 
@@ -15037,7 +15234,7 @@
     function offsetValue$1(v) {
       return v < 0 ? Math.ceil(-v) : 0;
     }
-    function gridLayout(view, groups, opt) {
+    function gridLayout(view, groups, opt, shouldRoundMaxValues = true) {
       var dirty = !opt.nodirty,
         bbox = opt.bounds === Flush ? bboxFlush : bboxFull,
         bounds = tempBounds.set(0, 0, 0, 0),
@@ -15081,8 +15278,10 @@
         dy[i] = 0;
         c = i % ncols;
         r = ~~(i / ncols);
-        xMax = Math.max(xMax, px = Math.ceil(b.x2));
-        yMax = Math.max(yMax, py = Math.ceil(b.y2));
+        px = shouldRoundMaxValues ? Math.ceil(b.x2) : b.x2;
+        py = shouldRoundMaxValues ? Math.ceil(b.y2) : b.y2;
+        xMax = Math.max(xMax, px);
+        yMax = Math.max(yMax, py);
         xExtent[c] = Math.max(xExtent[c], px);
         yExtent[r] = Math.max(yExtent[r], py);
         xOffset[i] = padCol + offsetValue$1(b.x1);
@@ -15232,7 +15431,8 @@
         offset;
 
       // -- initial grid layout
-      const bounds = gridLayout(view, groups, opt);
+      const shouldRoundMaxValues = group.mark.role === 'legend-entry';
+      const bounds = gridLayout(view, groups, opt, shouldRoundMaxValues);
       if (bounds.empty()) bounds.set(0, 0, 0, 0); // empty grid
 
       // -- layout grid headers and footers --
@@ -17377,7 +17577,7 @@
       };
       density.bandwidth = function (_) {
         if (!arguments.length) return bandwidth;
-        _ = array$2(_);
+        _ = array$1(_);
         if (_.length === 1) _ = [+_[0], +_[0]];
         if (_.length !== 2) error('invalid bandwidth');
         return bandwidth = _, density;
@@ -18203,14 +18403,14 @@
       if (isFunction(proj[key])) proj[key](value);
     }
     function collectGeoJSON(data) {
-      data = array$2(data);
+      data = array$1(data);
       return data.length === 1 ? data[0] : {
         type: FeatureCollection,
         features: data.reduce((a, f) => a.concat(featurize(f)), [])
       };
     }
     function featurize(f) {
-      return f.type === FeatureCollection ? f.features : array$2(f).filter(d => d != null).map(d => d.type === Feature ? d : {
+      return f.type === FeatureCollection ? f.features : array$1(f).filter(d => d != null).map(d => d.type === Feature ? d : {
         type: Feature,
         geometry: d
       });
@@ -18470,7 +18670,7 @@
       return setup(sim, _, true).on('end', () => stopped = true);
     }
     function setup(sim, _, init, pulse) {
-      var f = array$2(_.forces),
+      var f = array$1(_.forces),
         i,
         n,
         p,
@@ -18578,7 +18778,7 @@
 
           // generate new tree structure
           this.value = tree = d3Hierarchy.hierarchy({
-            values: array$2(_.keys).reduce((n, k) => {
+            values: array$1(_.keys).reduce((n, k) => {
               n.key(k);
               return n;
             }, nest()).entries(out.source)
@@ -19607,6 +19807,12 @@
         }
       };
     }
+    function rotatedSize(width, height, angle) {
+      const radians = angle * Math.PI / 180,
+        sin = Math.abs(Math.sin(radians)),
+        cos = Math.abs(Math.cos(radians));
+      return [width * cos + height * sin, width * sin + height * cos];
+    }
     const Aligns = ['right', 'center', 'left'],
       Baselines = ['bottom', 'middle', 'top'];
     function placeMarkLabel($, bitmaps, anchors, offsets) {
@@ -19617,13 +19823,15 @@
         n = offsets.length;
       return function (d) {
         const boundary = d.boundary,
-          textHeight = d.datum.fontSize;
+          angle = d.datum.angle % 360 || 0;
 
         // can not be placed if the mark is not visible in the graph bound
         if (boundary[2] < 0 || boundary[5] < 0 || boundary[0] > width || boundary[3] > height) {
           return false;
         }
-        let textWidth = d.textWidth ?? 0,
+        const rawHeight = d.datum.fontSize;
+        let boxHeight = rawHeight,
+          boxWidth = d.textWidth ?? 0,
           dx,
           dy,
           isInside,
@@ -19639,6 +19847,10 @@
           _x2,
           _y1,
           _y2;
+        if (angle) {
+          const rawWidth = d.textWidth ?? textMetrics.width(d.datum, d.datum.text);
+          [boxWidth, boxHeight] = rotatedSize(rawWidth, rawHeight, angle);
+        }
 
         // for each anchor and offset
         for (let i = 0; i < n; ++i) {
@@ -19648,34 +19860,44 @@
           sizeFactor = dx && dy ? Math.SQRT1_2 : 1;
           insideFactor = offsets[i] < 0 ? -1 : 1;
           x1 = boundary[1 + dx] + offsets[i] * dx * sizeFactor;
-          yc = boundary[4 + dy] + insideFactor * textHeight * dy / 2 + offsets[i] * dy * sizeFactor;
-          y1 = yc - textHeight / 2;
-          y2 = yc + textHeight / 2;
+          yc = boundary[4 + dy] + insideFactor * boxHeight * dy / 2 + offsets[i] * dy * sizeFactor;
+          y1 = yc - boxHeight / 2;
+          y2 = yc + boxHeight / 2;
           _x1 = $(x1);
           _y1 = $(y1);
           _y2 = $(y2);
-          if (!textWidth) {
+          if (!angle && !boxWidth) {
             // to avoid finding width of text label,
-            if (!test(_x1, _x1, _y1, _y2, bm0, bm1, x1, x1, y1, y2, boundary, isInside)) {
+            if (!test$1(_x1, _x1, _y1, _y2, bm0, bm1, x1, x1, y1, y2, boundary, isInside)) {
               // skip this anchor/offset option if we fail to place a label with 1px width
               continue;
             } else {
               // Otherwise, find the label width
-              textWidth = textMetrics.width(d.datum, d.datum.text);
+              boxWidth = textMetrics.width(d.datum, d.datum.text);
             }
           }
-          xc = x1 + insideFactor * textWidth * dx / 2;
-          x1 = xc - textWidth / 2;
-          x2 = xc + textWidth / 2;
+          xc = x1 + insideFactor * boxWidth * dx / 2;
+          x1 = xc - boxWidth / 2;
+          x2 = xc + boxWidth / 2;
           _x1 = $(x1);
           _x2 = $(x2);
-          if (test(_x1, _x2, _y1, _y2, bm0, bm1, x1, x2, y1, y2, boundary, isInside)) {
+          if (test$1(_x1, _x2, _y1, _y2, bm0, bm1, x1, x2, y1, y2, boundary, isInside)) {
             // place label if the position is placeable
-            d.x = !dx ? xc : dx * insideFactor < 0 ? x2 : x1;
-            d.y = !dy ? yc : dy * insideFactor < 0 ? y2 : y1;
-            d.align = Aligns[dx * insideFactor + 1];
-            d.baseline = Baselines[dy * insideFactor + 1];
+            if (angle) {
+              // Rotating around the label center keeps the tested bounds in place.
+              d.x = xc;
+              d.y = yc;
+              d.align = 'center';
+              d.baseline = 'middle';
+            } else {
+              d.x = !dx ? xc : dx * insideFactor < 0 ? x2 : x1;
+              d.y = !dy ? yc : dy * insideFactor < 0 ? y2 : y1;
+              d.align = Aligns[dx * insideFactor + 1];
+              d.baseline = Baselines[dy * insideFactor + 1];
+            }
             bm0.setRange(_x1, _y1, _x2, _y2);
+            // inside anchors test bm1, so placed labels must be marked there too
+            if (bm1) bm1.setRange(_x1, _y1, _x2, _y2);
             return true;
           }
         }
@@ -19684,7 +19906,7 @@
     }
 
     // Test if a label with the given dimensions can be added without overlap
-    function test(_x1, _x2, _y1, _y2, bm0, bm1, x1, x2, y1, y2, boundary, isInside) {
+    function test$1(_x1, _x2, _y1, _y2, bm0, bm1, x1, x2, y1, y2, boundary, isInside) {
       return !(bm0.outOfBounds(_x1, _y1, _x2, _y2) || (isInside && bm1 || bm0).getRange(_x1, _y1, _x2, _y2));
     }
 
@@ -19725,26 +19947,37 @@
         boundary = markBoundary(marktype, grouptype, lineAnchor, markIndex),
         infPadding = padding === null || padding === Infinity,
         isNaiveGroupArea = isGroupArea && method === 'naive';
-      let maxTextWidth = -1,
-        maxTextHeight = -1;
 
       // prepare text mark data for placing
       const data = texts.map(d => {
-        const textWidth = infPadding ? textMetrics.width(d, d.text) : undefined;
-        maxTextWidth = Math.max(maxTextWidth, textWidth);
-        maxTextHeight = Math.max(maxTextHeight, d.fontSize);
+        // boundary is [x1, xc, x2, y1, yc, y2]: the base mark's bounds and center,
+        // or the data point for line/area marks
+        const b = boundary(d),
+          [, xc,,, yc] = b;
         return {
           datum: d,
           opacity: 0,
-          x: undefined,
-          y: undefined,
-          align: undefined,
-          baseline: undefined,
-          boundary: boundary(d),
-          textWidth
+          // fallback anchor for labels that cannot be placed; overwritten on
+          // success so hidden items do not add layout bounds at the group origin
+          x: xc,
+          y: yc,
+          align: 'center',
+          baseline: 'middle',
+          boundary: b
         };
       });
-      padding = padding === null || padding === Infinity ? Math.max(maxTextWidth, maxTextHeight) + Math.max(...offset) : padding;
+      if (infPadding) {
+        let maxExtent = 0;
+        for (const d of data) {
+          const rawWidth = textMetrics.width(d.datum, d.datum.text),
+            rawHeight = d.datum.fontSize,
+            angle = isGroupArea ? 0 : d.datum.angle % 360 || 0;
+          d.textWidth = rawWidth;
+          const [boxWidth, boxHeight] = angle ? rotatedSize(rawWidth, rawHeight, angle) : [rawWidth, rawHeight];
+          maxExtent = Math.max(maxExtent, boxWidth, boxHeight);
+        }
+        padding = maxExtent + Math.max(...offset);
+      }
       const $ = scaler(size[0], size[1], padding);
       let bitmaps;
       if (!isNaiveGroupArea) {
@@ -19927,7 +20160,7 @@
         const as = _.as || Output$1;
 
         // run label layout
-        labelLayout(pulse.materialize(pulse.SOURCE).source || [], _.size, _.sort, array$2(_.offset == null ? 1 : _.offset), array$2(_.anchor || Anchors), _.avoidMarks || [], _.avoidBaseMark !== false, _.lineAnchor || 'end', _.markIndex || 0, _.padding === undefined ? 0 : _.padding, _.method || 'naive').forEach(l => {
+        labelLayout(pulse.materialize(pulse.SOURCE).source || [], _.size, _.sort, array$1(_.offset == null ? 1 : _.offset), array$1(_.anchor || Anchors), _.avoidMarks || [], _.avoidBaseMark !== false, _.lineAnchor || 'end', _.markIndex || 0, _.padding === undefined ? 0 : _.padding, _.method || 'naive').forEach(l => {
           // write layout results to data stream
           const t = l.datum;
           t[as[0]] = l.x;
@@ -20037,8 +20270,9 @@
             });
           });
           if (this.value) out.rem = this.value;
-          this.value = out.add = out.source = values;
+          this.value = out.add = values;
         }
+        out.source = this.value;
         return out;
       }
     });
@@ -20166,8 +20400,9 @@
             }
           });
           if (this.value) out.rem = this.value;
-          this.value = out.add = out.source = values;
+          this.value = out.add = values;
         }
+        out.source = this.value;
         return out;
       }
     });
@@ -20802,8 +21037,8 @@
       let width = 8,
         data = [],
         seen = array32(0),
-        curr = array$1(0, width),
-        prev = array$1(0, width);
+        curr = array(0, width),
+        prev = array(0, width);
       return {
         data: () => data,
         seen: () => seen = lengthen(seen, data.length),
@@ -20859,8 +21094,8 @@
           const k = curr.length;
           if (n > k || m > width) {
             width = Math.max(m, width);
-            curr = array$1(n, width, curr);
-            prev = array$1(n, width);
+            curr = array(n, width, curr);
+            prev = array(n, width);
           }
         }
       };
@@ -20871,7 +21106,7 @@
       copy.set(array);
       return copy;
     }
-    function array$1(n, m, array) {
+    function array(n, m, array) {
       const copy = (m < 0x101 ? array8 : m < 0x10001 ? array16 : array32)(n);
       if (array) copy.set(array);
       return copy;
@@ -20899,6 +21134,7 @@
         }
       };
     }
+    const bisectLeft$1 = d3Array.bisector(ascending$1).left;
 
     /**
      * Maintains a list of values, sorted by key.
@@ -20971,7 +21207,7 @@
           array = value;
           n = size;
         }
-        return [d3Array.bisectLeft(array, range[0], 0, n), d3Array.bisectLeft(array, range[1], 0, n)];
+        return [bisectLeft$1(array, range[0], 0, n), bisectLeft$1(array, range[1], 0, n)];
       }
       return {
         insert: insert,
@@ -20983,11 +21219,7 @@
       };
     }
     function sort$1(values, index) {
-      values.sort.call(index, (a, b) => {
-        const x = values[a],
-          y = values[b];
-        return x < y ? -1 : x > y ? 1 : 0;
-      });
+      values.sort.call(index, (a, b) => ascending$1(values[a], values[b]));
       return d3Array.permute(values, index);
     }
     function merge$1(base, value0, index0, n0, value1, index1, n1, value, index) {
@@ -20995,7 +21227,7 @@
         i1 = 0,
         i;
       for (i = 0; i0 < n0 && i1 < n1; ++i) {
-        if (value0[i0] < value1[i1]) {
+        if (ascending$1(value0[i0], value1[i1]) < 0) {
           value[i] = value0[i0];
           index[i] = index0[i0++];
         } else {
@@ -21463,7 +21695,7 @@
         resolvefilter: ResolveFilter
     });
 
-    var version$1 = "6.4.0";
+    var version$1 = "6.4.4";
 
     const RawCode = 'RawCode';
     const Literal = 'Literal';
@@ -22879,7 +23111,19 @@
       }
       const DATE = 'new Date',
         STRING = 'String',
-        REGEXP = 'RegExp';
+        IS_REGEXP = `(v => {
+          if (!v || typeof v !== "object" || v === RegExp.prototype) return false;
+          try {
+            Object.getOwnPropertyDescriptor(RegExp.prototype, "source").get.call(v);
+            return true;
+          } catch {
+            return false;
+          }
+        })`;
+      function regexpGuard(name, params, body) {
+        const err = `throw Error("Please pass a string or RegExp argument to ${name}.")`;
+        return args => `((${params}) => {` + `const isRe = ${IS_REGEXP};` + body(err) + `})(${args.map(codegen).join(',')})`;
+      }
       return {
         // MATH functions
         isNaN: 'Number.isNaN',
@@ -22939,7 +23183,11 @@
         upper: fn('toUpperCase', STRING, 0),
         lower: fn('toLowerCase', STRING, 0),
         substring: fn('substring', STRING),
-        split: fn('split', STRING),
+        split: regexpGuard('split', 's, p, l', err => `
+      if (p === undefined || typeof p === "string") return String(s).split(p, l);
+      if (!isRe(p)) ${err};
+      return String(s).split(new RegExp(p), l);
+    `),
         trim: fn('trim', STRING, 0),
         // base64 encode/decode
         btoa: 'btoa',
@@ -22947,8 +23195,17 @@
         // URI encoding
         encodeURIComponent: 'encodeURIComponent',
         // REGEXP functions
-        regexp: REGEXP,
-        test: fn('test', REGEXP),
+        regexp: regexpGuard('regexp', 'p, f', err => `
+      if (typeof p !== "string" && !isRe(p)) ${err};
+      if (f !== undefined && typeof f !== "string") {
+        throw Error("Please pass a string flags argument to regexp.");
+      }
+      return new RegExp(p, f);
+    `),
+        test: regexpGuard('test', 'r, t', err => `
+      if (typeof r !== "string" && !isRe(r)) ${err};
+      return new RegExp(r).test(t);
+    `),
         // Control Flow functions
         if: function (args) {
           if (args.length < 3) error('Missing arguments to if function.');
@@ -23085,6 +23342,11 @@
       TYPE_PRED_VALID = 'E-VALID',
       TYPE_PRED_ONE_OF = 'E-ONE',
       UNIT_INDEX = 'index:unit';
+    const {
+      includes: includes$1,
+      indexOf,
+      map: map$1
+    } = Array.prototype;
 
     // TODO: revisit date coercion?
     function testPoint(datum, entry) {
@@ -23099,11 +23361,11 @@
         dval = getter(f)(datum);
         if (isDate$1(dval)) dval = toNumber(dval);
         if (isDate$1(values[i])) values[i] = toNumber(values[i]);
-        if (isArray(values[i]) && isDate$1(values[i][0])) values[i] = values[i].map(toNumber);
+        if (isArray(values[i]) && isDate$1(values[i][0])) values[i] = map$1.call(values[i], toNumber);
         if (f.type === TYPE_ENUM) {
           // Enumerated fields can either specify individual values (single/multi selections)
           // or an array of values (interval selections).
-          if (isArray(values[i]) ? !values[i].includes(dval) : dval !== values[i]) {
+          if (isArray(values[i]) ? !includes$1.call(values[i], dval) : dval !== values[i]) {
             return false;
           }
         } else {
@@ -23128,7 +23390,7 @@
           } else if (f.type === TYPE_PRED_VALID) {
             if (dval === null || isNaN(dval)) return false;
           } else if (f.type === TYPE_PRED_ONE_OF) {
-            if (values[i].indexOf(dval) === -1) return false;
+            if (!isArray(values[i]) || indexOf.call(values[i], dval) === -1) return false;
           }
         }
       }
@@ -23209,6 +23471,7 @@
       }
       return true;
     }
+    const map$2 = Array.prototype.map;
 
     /**
      * Maps an array of scene graph items to an array of selection tuples.
@@ -23224,12 +23487,21 @@
       if (!isObject(base)) {
         error('Second argument to selectionTuples must be an object.');
       }
-      return array.map(x => extend(base.fields ? {
-        values: base.fields.map(f => getter(f)(x.datum))
+      if (base.fields && !isArray(base.fields)) {
+        error('Selection base fields must be an array.');
+      }
+      return map$2.call(array, x => extend(base.fields ? {
+        values: map$2.call(base.fields, f => getter(f)(x.datum))
       } : {
         [SelectionId]: $selectionId(x.datum)
       }, base));
     }
+    const {
+      filter: filter$1,
+      includes,
+      push,
+      reduce
+    } = Array.prototype;
 
     /**
      * Resolves selection for use as a scale domain or reads via the API.
@@ -23277,9 +23549,9 @@
             field = fields[j];
             res = resolved[field.field] || (resolved[field.field] = {});
             resUnit = res[unit] || (res[unit] = []);
-            types[field.field] = type = field.type.charAt(0);
+            types[field.field] = type = isString(field.type) ? field.type.charAt(0) : '';
             union = ops[`${type}_union`];
-            res[unit] = union(resUnit, array$2(values[j]));
+            res[unit] = union(resUnit, array$1(values[j]));
           }
 
           // If the same multi-selection is repeated over views and projected over
@@ -23290,7 +23562,7 @@
           // a more human-friendly one.
           if (isMulti) {
             resUnit = multiRes[unit] || (multiRes[unit] = []);
-            resUnit.push(array$2(values).reduce((obj, curr, j) => (obj[fields[j].field] = curr, obj), {}));
+            resUnit.push(reduce.call(array$1(values), (obj, curr, j) => (obj[fields[j].field] = curr, obj), {}));
           }
         } else {
           // Short circuit extensional selectionId stores which hold sorted IDs unique to each unit.
@@ -23337,11 +23609,11 @@
         if (!base.length) return value;
         var i = 0,
           n = value.length;
-        for (; i < n; ++i) if (!base.includes(value[i])) base.push(value[i]);
+        for (; i < n; ++i) if (!includes.call(base, value[i])) push.call(base, value[i]);
         return base;
       },
       E_intersect: function (base, value) {
-        return !base.length ? value : base.filter(v => value.includes(v));
+        return !base.length ? value : filter$1.call(base, v => includes.call(value, v));
       },
       R_union: function (base, value) {
         var lo = toNumber(value[0]),
@@ -23457,7 +23729,10 @@
     function encode(item, name, retval) {
       if (item) {
         const df = this.context.dataflow,
-          target = item.mark.source;
+          target = item.mark && item.mark.source;
+        if (!isOperator$1(target)) {
+          error('encode item argument must be a scenegraph item');
+        }
         df.pulse(target, df.changeset().encode(item, name));
       }
       return retval !== undefined ? retval : item;
@@ -23652,6 +23927,36 @@
     function debug() {
       return log(this.context.dataflow, 'debug', arguments);
     }
+    function isSafeColor(v) {
+      if (!(v instanceof d3Color.color) || v === d3Color.color.prototype) return false;
+      for (const k of Object.getOwnPropertyNames(v)) {
+        const d = Object.getOwnPropertyDescriptor(v, k);
+        if (!('value' in d) || typeof d.value !== 'number') return false;
+      }
+      return true;
+    }
+    function wrapColor(fn) {
+      return function (...args) {
+        if (args.length === 1) {
+          const v = args[0];
+          if (v != null && !isString(v) && !isSafeColor(v)) {
+            error('Color argument must be a string or color object.');
+          }
+        } else {
+          for (let i = 0, n = args.length; i < n; ++i) {
+            const v = args[i];
+            if (v != null && typeof v !== 'number' && !isString(v)) {
+              error('Color channel argument must be a number or string.');
+            }
+          }
+        }
+        return fn(...args);
+      };
+    }
+    const rgb = wrapColor(d3Color.rgb);
+    const hsl = wrapColor(d3Color.hsl);
+    const lab = wrapColor(d3Color.lab);
+    const hcl = wrapColor(d3Color.hcl);
 
     // https://www.w3.org/TR/2008/REC-WCAG20-20081211/#relativeluminancedef
     function channel_luminance_value(channelValue) {
@@ -23662,7 +23967,7 @@
       return Math.pow((val + 0.055) / 1.055, 2.4);
     }
     function luminance(color) {
-      const c = d3Color.rgb(color),
+      const c = rgb(color),
         r = channel_luminance_value(c.r),
         g = channel_luminance_value(c.g),
         b = channel_luminance_value(c.b);
@@ -23682,6 +23987,22 @@
       args.unshift({});
       return extend(...args);
     }
+    const BUILTIN_PROTOTYPES = new Set([Object.prototype, Array.prototype, Function.prototype, Map.prototype, Set.prototype, WeakMap.prototype, WeakSet.prototype, RegExp.prototype, Date.prototype, Error.prototype, Promise.prototype]);
+    function isUnsafePrototype(v) {
+      if (!v || typeof v !== 'object') return false;
+      if (BUILTIN_PROTOTYPES.has(v)) return true;
+      return hasOwnProperty(v, 'constructor') && isFunction(v.constructor) && v.constructor.prototype === v;
+    }
+    function isPlainData(v) {
+      if (v == null || typeof v !== 'object') return true;
+      const proto = Object.getPrototypeOf(v);
+      if (proto === null) return true;
+      if (isArray(v)) {
+        const base = Object.getPrototypeOf(proto);
+        return base !== null && Object.getPrototypeOf(base) === null;
+      }
+      return Object.getPrototypeOf(proto) === null;
+    }
     function equal(a, b) {
       return a === b || a !== a && b !== b ? true : isArray(a) ? isArray(b) && a.length === b.length ? equalArray(a, b) : false : isObject(a) && isObject(b) ? equalObject(a, b) : false;
     }
@@ -23693,12 +24014,36 @@
     }
     function equalObject(a, b) {
       for (const key in a) {
+        if (!hasOwnProperty(a, key)) continue;
         if (!equal(a[key], b[key])) return false;
       }
       return true;
     }
     function removePredicate(props) {
       return _ => equalObject(props, _);
+    }
+
+    // remove() calls a function argument with each tuple, and a function inserted
+    // as data can be passed to a later remove(). Functions nested inside data
+    // are not called, so checking the argument values is enough.
+    function checkValue(v, label, plain) {
+      if (isFunction(v)) {
+        error('modify ' + label + ' must be data, not a function');
+      }
+      if (isUnsafePrototype(v)) {
+        error('modify ' + label + ' cannot reference prototype objects');
+      }
+      if (plain && !isPlainData(v)) {
+        error('modify ' + label + ' must be plain data');
+      }
+    }
+    function checkData(value, label, plain = true) {
+      if (isArray(value)) {
+        checkValue(value, label, plain);
+        for (let i = 0, n = value.length; i < n; ++i) checkValue(value[i], label, plain);
+      } else {
+        checkValue(value, label, plain);
+      }
     }
 
     /**
@@ -23715,9 +24060,22 @@
         data = this.context.data[name],
         input = data.input,
         stamp = df.stamp();
+      checkData(insert, 'insert argument');
+      checkData(remove, 'remove argument');
+      checkData(toggle, 'toggle argument');
       let changes = data.changes,
         predicate,
         key;
+      if (modify) {
+        checkData(modify, 'parameter');
+        for (key in values) {
+          if (!hasOwnProperty(values, key)) continue;
+          if (DisallowedObjectProperties.has(key) || key === 'prototype') {
+            error('modify values contain invalid property name');
+          }
+          checkData(values[key], 'values', false);
+        }
+      }
       if (df._trigger === false || !(input.value.length || insert || toggle)) {
         // nothing to do!
         return 0;
@@ -23746,10 +24104,8 @@
         }
       }
       if (modify) {
-        if (isFunction(modify)) {
-          throw Error('modify parameter must be a data tuple, not a function');
-        }
         for (key in values) {
+          if (!hasOwnProperty(values, key)) continue;
           changes.modify(modify, key, values[key]);
         }
       }
@@ -23765,41 +24121,82 @@
       const t = event.touches;
       return Math.atan2(t[0].clientY - t[1].clientY, t[0].clientX - t[1].clientX);
     }
+    const map = Array.prototype.map;
 
     // memoize accessor functions
-    const accessors = {};
+    const accessors = Object.create(null);
     function pluck(data, name) {
       const accessor = accessors[name] || (accessors[name] = field$1(name));
-      return isArray(data) ? data.map(accessor) : accessor(data);
+      return isArray(data) ? map.call(data, accessor) : accessor(data);
     }
-    function array(seq) {
-      return isArray(seq) || ArrayBuffer.isView(seq) ? seq : null;
+    const ArrayProto = Array.prototype;
+    const StringProto = String.prototype;
+    const TypedArrayProto = Object.getPrototypeOf(Uint8Array.prototype);
+    const regexpExec = RegExp.prototype.exec;
+    const regexpSource = Object.getOwnPropertyDescriptor(RegExp.prototype, 'source').get;
+
+    // check RegExp internal slot
+    function isRealRegExp(v) {
+      if (!v || typeof v !== 'object' || v === RegExp.prototype) return false;
+      try {
+        regexpSource.call(v);
+        return true;
+      } catch {
+        return false;
+      }
     }
-    function sequence(seq) {
-      return array(seq) || (isString(seq) ? seq : null);
+    function assertRegExp(v, name) {
+      if (!isRealRegExp(v)) error('Please pass a string or RegExp argument to ' + name + '.');
+      return v;
+    }
+    function arrayProto(seq) {
+      if (isArray(seq)) return ArrayProto;
+      if (ArrayBuffer.isView(seq) && !(seq instanceof DataView)) return TypedArrayProto;
+      error('Expected an array or typed array argument.');
+    }
+    function sequenceProto(seq) {
+      return isString(seq) ? StringProto : arrayProto(seq);
     }
     function join(seq, ...args) {
-      return array(seq).join(...args);
+      return arrayProto(seq).join.apply(seq, args);
     }
     function indexof(seq, ...args) {
-      return sequence(seq).indexOf(...args);
+      return sequenceProto(seq).indexOf.apply(seq, args);
     }
     function lastindexof(seq, ...args) {
-      return sequence(seq).lastIndexOf(...args);
+      return sequenceProto(seq).lastIndexOf.apply(seq, args);
     }
-    function slice(seq, ...args) {
-      return sequence(seq).slice(...args);
+    function slice$1(seq, ...args) {
+      return sequenceProto(seq).slice.apply(seq, args);
     }
     function replace(str, pattern, repl) {
       if (isFunction(repl)) error('Function argument passed to replace.');
-      if (!isString(pattern) && !isRegExp(pattern)) error('Please pass a string or RegExp argument to replace.');
-      return String(str).replace(pattern, repl);
+      // clone RegExp to ignore own properties
+      return String(str).replace(isString(pattern) ? pattern : new RegExp(assertRegExp(pattern, 'replace')), repl);
+    }
+    function split(str, sep, limit) {
+      // clone RegExp to ignore own properties
+      return String(str).split(sep === undefined || isString(sep) ? sep : new RegExp(assertRegExp(sep, 'split')), limit);
+    }
+    function regexp(pattern, flags) {
+      const p = isString(pattern) ? pattern : assertRegExp(pattern, 'regexp');
+      if (flags !== undefined && !isString(flags)) {
+        error('Please pass a string flags argument to regexp.');
+      }
+      return new RegExp(p, flags);
+    }
+    function test(pattern, str) {
+      if (isString(pattern)) return regexpExec.call(new RegExp(pattern), str) !== null;
+      assertRegExp(pattern, 'test');
+      return regexpExec.call(typeof pattern.lastIndex === 'number' ? pattern : new RegExp(pattern), str) !== null;
     }
     function reverse(seq) {
-      return array(seq).slice().reverse();
+      const proto = arrayProto(seq);
+      return proto.reverse.call(proto.slice.call(seq));
     }
     function sort(seq) {
-      return array(seq).slice().sort(ascending$1);
+      const proto = arrayProto(seq);
+      return proto.sort.call(proto.slice.call(seq), ascending$1);
     }
     function bandspace(count, paddingInner, paddingOuter) {
       return bandSpace(count || 0, paddingInner || 0, paddingOuter || 0);
@@ -23851,29 +24248,31 @@
     }
     function geoShape(projection, geojson, group) {
       const p = getScale(projection, (group || this).context);
-      return function (context) {
+      return registerClip(function (context) {
         return p ? p.path.context(context)(geojson) : '';
-      };
+      });
     }
     function pathShape(path) {
+      path = isString(path) ? path : '';
       let p = null;
-      return function (context) {
+      return registerClip(function (context) {
         return context ? pathRender(context, p = p || parse$3(path)) : path;
-      };
+      });
     }
     const datum = d => d.data;
     function treeNodes(name, context) {
       const tree = data$1.call(context, name);
-      return tree.root && tree.root.lookup || {};
+      return tree.root && tree.root.lookup || Object.create(null);
     }
     function treePath(name, source, target) {
       const nodes = treeNodes(name, this),
-        s = nodes[source],
-        t = nodes[target];
+        s = hasOwnProperty(nodes, source) ? nodes[source] : null,
+        t = hasOwnProperty(nodes, target) ? nodes[target] : null;
       return s && t ? s.path(t).map(datum) : undefined;
     }
     function treeAncestors(name, node) {
-      const n = treeNodes(name, this)[node];
+      const nodes = treeNodes(name, this),
+        n = hasOwnProperty(nodes, node) ? nodes[node] : null;
       return n ? n.ancestors().map(datum) : undefined;
     }
     const _window = () => typeof window !== 'undefined' && window || null;
@@ -23890,6 +24289,7 @@
         el = view.container && view.container();
       return el ? [el.clientWidth, el.clientHeight] : [undefined, undefined];
     }
+    const some = Array.prototype.some;
     function intersect(b, opt, group) {
       if (!b) return [];
       const [u, v] = b,
@@ -23900,12 +24300,13 @@
     function filter(opt) {
       let p = null;
       if (opt) {
-        const types = array$2(opt.marktype),
-          names = array$2(opt.markname);
-        p = _ => (!types.length || types.some(t => _.marktype === t)) && (!names.length || names.some(s => _.name === s));
+        const types = array$1(opt.marktype),
+          names = array$1(opt.markname);
+        p = _ => (!types.length || some.call(types, t => _.marktype === t)) && (!names.length || some.call(names, s => _.name === s));
       }
       return p;
     }
+    const slice = Array.prototype.slice;
 
     /**
      * Appends a new point to the lasso
@@ -23917,11 +24318,16 @@
      * @returns a new array containing the lasso with the new point
      */
     function lassoAppend(lasso, x, y, minDist = 5) {
-      lasso = array$2(lasso);
+      lasso = array$1(lasso);
       const last = lasso[lasso.length - 1];
 
       // Add point to lasso if its the first point or distance to last point exceed minDist
-      return last === undefined || Math.hypot(last[0] - x, last[1] - y) > minDist ? [...lasso, [x, y]] : lasso;
+      if (last === undefined || Math.hypot(last[0] - x, last[1] - y) > minDist) {
+        const out = slice.call(lasso);
+        out.push([x, y]);
+        return out;
+      }
+      return lasso;
     }
 
     /**
@@ -23931,9 +24337,14 @@
      * @returns the svg path command that draws the lasso
      */
     function lassoPath(lasso) {
-      return array$2(lasso).reduce((svg, [x, y], i) => {
-        return svg += i == 0 ? `M ${x},${y} ` : i === lasso.length - 1 ? ' Z' : `L ${x},${y} `;
-      }, '');
+      const pts = array$1(lasso),
+        n = pts.length;
+      let svg = '';
+      for (let i = 0; i < n; ++i) {
+        const pt = pts[i];
+        svg += i === 0 ? `M ${pt[0]},${pt[1]} ` : i === n - 1 ? ' Z' : `L ${pt[0]},${pt[1]} `;
+      }
+      return svg;
     }
 
     /**
@@ -23954,7 +24365,11 @@
       const bb = new Bounds$1().set(Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER, Number.MIN_SAFE_INTEGER, Number.MIN_SAFE_INTEGER);
 
       // Get bounding box around lasso
-      for (const [px, py] of pixelLasso) {
+      const pts = array$1(pixelLasso);
+      for (let i = 0, n = pts.length; i < n; ++i) {
+        const pt = pts[i],
+          px = pt[0],
+          py = pt[1];
         if (px < bb.x1) bb.x1 = px;
         if (px > bb.x2) bb.x2 = px;
         if (py < bb.y1) bb.y1 = py;
@@ -23966,7 +24381,7 @@
       const intersection = intersect([[bb.x1, bb.y1], [bb.x2, bb.y2]], markname, mark);
 
       // Check every point against the lasso
-      return intersection.filter(tuple => pointInPolygon(tuple.x, tuple.y, pixelLasso));
+      return intersection.filter(tuple => pointInPolygon(tuple.x, tuple.y, pts));
     }
 
     /**
@@ -24037,10 +24452,13 @@
       indexof,
       join,
       lastindexof,
+      regexp,
       replace,
       reverse,
       sort,
-      slice,
+      slice: slice$1,
+      split,
+      test,
       flush,
       lerp,
       interpolateLinear,
@@ -24051,10 +24469,10 @@
       span,
       inrange,
       truncate: truncate$1,
-      rgb: d3Color.rgb,
-      lab: d3Color.lab,
-      hcl: d3Color.hcl,
-      hsl: d3Color.hsl,
+      rgb,
+      lab,
+      hcl,
+      hsl,
       luminance,
       contrast,
       sequence: d3Array.range,
@@ -24354,6 +24772,7 @@
         } = encode;
         let code = 'var o=item,datum=o.datum,m=0,$;';
         for (const name in channels) {
+          if (!hasOwnProperty(channels, name)) continue;
           const o = 'o[' + stringValue(name) + ']';
           code += `$=${channels[name].code};if(${o}!==$)${o}=$,m=1;`;
         }
@@ -24423,6 +24842,7 @@
       params = params || {};
       const ctx = this;
       for (const key in spec) {
+        if (!hasOwnProperty(spec, key)) continue;
         const value = spec[key];
         params[key] = isArray(value) ? value.map(v => parseParameter$2(v, ctx, params)) : parseParameter$2(value, ctx, params);
       }
@@ -24516,7 +24936,7 @@
       // As of Vega 5.5.3, $tupleid sort is no longer used.
       // Keep here for now for backwards compatibility.
       const k = 'c:' + _.$compare + '_' + _.$order,
-        c = array$2(_.$compare).map(_ => _ && _.$tupleid ? tupleid : _);
+        c = array$1(_.$compare).map(_ => _ && _.$tupleid ? tupleid : _);
       return ctx.fn[k] || (ctx.fn[k] = compare$1(c, _.$order, ctx.expr.codegen));
     }
 
@@ -24527,6 +24947,7 @@
       const spec = _.$encode,
         encode = {};
       for (const name in spec) {
+        if (!hasOwnProperty(spec, name)) continue;
         const enc = spec[name];
         encode[name] = accessor(ctx.encodeExpression(enc.$expr), enc.$fields);
         encode[name].output = enc.$output;
@@ -24760,6 +25181,7 @@
         }
         if (spec.data) {
           for (const name in spec.data) {
+            if (!hasOwnProperty(spec.data, name)) continue;
             const data = ctx.data[name] || (ctx.data[name] = {});
             spec.data[name].forEach(role => data[role] = op);
           }
@@ -25018,15 +25440,15 @@
         listeners = view._containerListeners;
       if (typeof ResizeObserver === 'undefined' || !el || !listeners.length) return;
 
-      // the size the listeners last saw, so that the observe-time notification
-      // and fractional changes that leave the client size intact dispatch nothing
+      // Track the last observed client size so unchanged notifications dispatch nothing.
       let width = el.clientWidth,
         height = el.clientHeight;
       view._resizeObserver = new ResizeObserver(() => {
-        if (!el.clientWidth && !el.clientHeight) return;
         if (el.clientWidth === width && el.clientHeight === height) return;
         width = el.clientWidth;
         height = el.clientHeight;
+        // Remember the hidden size so revealing at the previous size emits a resize.
+        if (!width && !height) return;
         listeners.forEach(handler => handler({
           type: 'resize',
           target: el
@@ -25064,7 +25486,7 @@
     function trackEventListener(view, sources, type, handler) {
       view._eventListeners.push({
         type: type,
-        sources: array$2(sources),
+        sources: array$1(sources),
         handler: handler
       });
     }
@@ -26375,15 +26797,43 @@
         addEncode(object, name, update[name], 'update');
       }
     }
+    const ReservedEncodeChannels = new Set(['mark', 'bounds', 'items', 'datum', 'pathCache', 'dirty', 'exit', 'clip_id']);
+    function checkEncodeSet(key) {
+      if (DisallowedObjectProperties.has(key) || key === 'prototype') {
+        error('Illegal property: ' + key);
+      }
+    }
+    function checkEncodeChannel(key) {
+      checkEncodeSet(key);
+      // _anchor is used internally for legend title encoding
+      if (ReservedEncodeChannels.has(key) || key[0] === '_' && key !== '_anchor') {
+        error('Illegal property: ' + key);
+      }
+    }
+    function checkEncodeBlock(block) {
+      for (const name in block) {
+        if (hasOwnProperty(block, name)) checkEncodeChannel(name);
+      }
+    }
+    function checkEncode(encode) {
+      for (const key in encode) {
+        if (!hasOwnProperty(encode, key)) continue;
+        checkEncodeSet(key);
+        checkEncodeBlock(encode[key]);
+      }
+    }
     function extendEncode(encode, extra, skip) {
       for (const name in extra) {
+        if (!hasOwnProperty(extra, name)) continue;
         if (skip && hasOwnProperty(skip, name)) continue;
-        encode[name] = extend(encode[name] || {}, extra[name]);
+        checkEncodeSet(name);
+        checkEncodeBlock(extra[name]);
+        encode[name] = extend(hasOwnProperty(encode, name) && isObject(encode[name]) && !isArray(encode[name]) ? encode[name] : {}, extra[name]);
       }
       return encode;
     }
     function has(key, encode) {
-      return encode && (encode.enter && encode.enter[key] || encode.update && encode.update[key]);
+      return encode && (encode.enter && hasOwnProperty(encode.enter, key) && encode.enter[key] || encode.update && hasOwnProperty(encode.update, key) && encode.update[key]);
     }
     const MarkRole = 'mark';
     const FrameRole = 'frame';
@@ -26429,7 +26879,7 @@
       }
 
       // resolve styles, apply with increasing precedence
-      array$2(style).forEach(name => {
+      array$1(style).forEach(name => {
         const props = config.style && config.style[name];
         for (const key in props) {
           if (!has(key, encode)) {
@@ -26570,8 +27020,10 @@
       params.encoders = {
         $encode: enc
       };
+      checkEncode(encode);
       encode = applyDefaults(encode, type, role, style, scope.config);
       for (const key in encode) {
+        if (!hasOwnProperty(encode, key)) continue;
         enc[key] = parseBlock(encode[key], type, params, scope);
       }
       return params;
@@ -26580,6 +27032,8 @@
       const channels = {},
         fields = {};
       for (const name in block) {
+        if (!hasOwnProperty(block, name)) continue;
+        checkEncodeChannel(name);
         if (block[name] != null) {
           // skip any null entries
           channels[name] = parse$1(expr(block[name]), scope, params, fields);
@@ -26811,7 +27265,7 @@
       }
 
       // separate event streams from signal updates
-      events = array$2(events).filter(s => s.signal || s.scale ? (sources.push(s), 0) : 1);
+      events = array$1(events).filter(s => s.signal || s.scale ? (sources.push(s), 0) : 1);
 
       // merge internal operator listeners
       if (sources.length > 1) {
@@ -27750,7 +28204,7 @@
       let expr;
       if (isObject(clip)) {
         if (clip.signal) {
-          expr = clip.signal;
+          expr = '!!(' + clip.signal + ')';
         } else if (clip.path) {
           expr = 'pathShape(' + param(clip.path) + ')';
         } else if (clip.sphere) {
@@ -27835,8 +28289,18 @@
         return isExpr(type) ? error('Expression references can not be signals.') : isField(type) ? scope.fieldRef(value) : isCompare(type) ? scope.compareRef(value) : scope.signalRef(value.signal);
       } else {
         const expr = def.expr || isField(type);
-        return expr && outerExpr(value) ? scope.exprRef(value.expr, value.as) : expr && outerField(value) ? fieldRef$1(value.field, value.as) : isExpr(type) ? parser(value, scope) : isData(type) ? ref(scope.getData(value).values) : isField(type) ? fieldRef$1(value) : isCompare(type) ? scope.compareRef(value) : value;
+        return expr && outerExpr(value) ? scope.exprRef(value.expr, checkOutputName(value.as)) : expr && outerField(value) ? fieldRef$1(value.field, checkOutputName(value.as)) : isExpr(type) ? parser(value, scope) : isData(type) ? ref(scope.getData(value).values) : isField(type) ? fieldRef$1(value) : isCompare(type) ? scope.compareRef(value) : def.name === 'as' ? checkOutputName(value) : value;
       }
+    }
+    function checkOutputName(value) {
+      if (value == null) return value;
+      if (!isString(value)) {
+        error('Illegal property name.');
+      }
+      if (value !== 'constructor' && DisallowedObjectProperties.has(value)) {
+        error('Illegal property: ' + value);
+      }
+      return value;
     }
 
     /**
@@ -27919,7 +28383,7 @@
           if (!from.data) {
             op = parseTransform(extend({
               type: 'aggregate',
-              groupby: array$2(facet.groupby)
+              groupby: array$1(facet.groupby)
             }, facet.aggregate), scope);
             op.params.key = scope.keyRef(facet.groupby);
             op.params.pulse = getDataRef(facet, scope);
@@ -28681,7 +29145,7 @@
         }
       } else if (data.source) {
         // derives from one or more other data sets
-        source = upstream = array$2(data.source).map(d => ref(scope.getData(d).output));
+        source = upstream = array$1(data.source).map(d => ref(scope.getData(d).output));
         output.push(null); // populate later
       }
 
@@ -29307,20 +29771,20 @@
       return encode;
     }
     function parseScope(spec, scope, preprocessed) {
-      const signals = array$2(spec.signals),
-        scales = array$2(spec.scales);
+      const signals = array$1(spec.signals),
+        scales = array$1(spec.scales);
 
       // parse signal definitions, if not already preprocessed
       if (!preprocessed) signals.forEach(_ => parseSignal(_, scope));
 
       // parse cartographic projection definitions
-      array$2(spec.projections).forEach(_ => parseProjection(_, scope));
+      array$1(spec.projections).forEach(_ => parseProjection(_, scope));
 
       // initialize scale references
       scales.forEach(_ => initScale(_, scope));
 
       // parse data sources
-      array$2(spec.data).forEach(_ => parseData(_, scope));
+      array$1(spec.data).forEach(_ => parseData(_, scope));
 
       // parse scale definitions
       scales.forEach(_ => parseScale(_, scope));
@@ -29329,13 +29793,13 @@
       (preprocessed || signals).forEach(_ => parseSignalUpdates(_, scope));
 
       // parse axis definitions
-      array$2(spec.axes).forEach(_ => parseAxis(_, scope));
+      array$1(spec.axes).forEach(_ => parseAxis(_, scope));
 
       // parse mark definitions
-      array$2(spec.marks).forEach(_ => parseMark(_, scope));
+      array$1(spec.marks).forEach(_ => parseMark(_, scope));
 
       // parse legend definitions
-      array$2(spec.legends).forEach(_ => parseLegend(_, scope));
+      array$1(spec.legends).forEach(_ => parseLegend(_, scope));
 
       // parse title, if defined
       if (spec.title) parseTitle(spec.title, scope);
@@ -29448,7 +29912,7 @@
         map = {};
 
       // add spec signal array
-      array$2(spec.signals).forEach(s => {
+      array$1(spec.signals).forEach(s => {
         if (hasOwnProperty(pre, s.name)) {
           // merge if built-in signal
           s = extend(pre[s.name], s);
@@ -29460,7 +29924,7 @@
       });
 
       // add config signal array
-      array$2(config.signals).forEach(s => {
+      array$1(config.signals).forEach(s => {
         if (!hasOwnProperty(map, s.name) && !hasOwnProperty(pre, s.name)) {
           // add to signal list if not already defined
           signals.push(s);
@@ -29651,8 +30115,8 @@
       compareRef(cmp) {
         let signal = false;
         const check = _ => isSignal(_) ? (signal = true, this.signalRef(_.signal)) : isExpr$1(_) ? (signal = true, this.exprRef(_.expr)) : _;
-        const fields = array$2(cmp.field).map(check),
-          orders = array$2(cmp.order).map(check);
+        const fields = array$1(cmp.field).map(check),
+          orders = array$1(cmp.order).map(check);
         return signal ? ref(this.add(Compare({
           fields: fields,
           orders: orders
@@ -29662,7 +30126,7 @@
         let signal = false;
         const check = _ => isSignal(_) ? (signal = true, ref(sig[_.signal])) : _;
         const sig = this.signals;
-        fields = array$2(fields).map(check);
+        fields = array$1(fields).map(check);
         return signal ? ref(this.add(Key({
           fields: fields,
           flat: flat
@@ -30119,7 +30583,7 @@
     exports.accessor = accessor;
     exports.accessorFields = accessorFields;
     exports.accessorName = accessorName;
-    exports.array = array$2;
+    exports.array = array$1;
     exports.ascending = ascending$1;
     exports.bandwidthNRD = estimateBandwidth;
     exports.bin = bin;
@@ -30183,6 +30647,7 @@
     exports.intersectRule = intersectRule;
     exports.isArray = isArray;
     exports.isBoolean = isBoolean$1;
+    exports.isClipFunction = isClipFunction;
     exports.isDate = isDate$1;
     exports.isFunction = isFunction;
     exports.isIterable = isIterable;
@@ -30237,6 +30702,7 @@
     exports.randomNormal = gaussian;
     exports.randomUniform = uniform;
     exports.read = read;
+    exports.registerClip = registerClip;
     exports.regressionConstant = constant;
     exports.regressionExp = exp;
     exports.regressionLinear = linear;

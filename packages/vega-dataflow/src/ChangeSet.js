@@ -77,16 +77,14 @@ export default function changeset() {
 
       // process all add tuples
       for (i = 0, n = add.length; i < n; ++i) {
-        // ingest first, so null and undefined are wrapped before the id lookup
-        t = ingest(add[i]);
-        id = tupleid(t);
-        if (cur[id]) {
+        t = add[i];
+        if (isTuple(t) && cur[tupleid(t)]) {
           // tuple already resides in dataset
           // if flagged for both add and remove, cancel
-          cur[id] = 1;
+          cur[tupleid(t)] = 1;
         } else {
           // tuple does not reside in dataset, add
-          pulse.add.push(t);
+          pulse.add.push(ingest(t));
         }
       }
 
