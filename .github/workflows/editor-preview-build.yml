@@ -50,7 +50,7 @@ jobs:
       NOYARNPOSTINSTALL: 1
     steps:
       - name: Checkout PR code (from fork)
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           # Explicitly check out the fork + head SHA so untrusted code runs
           # without any repository credentials.
@@ -59,7 +59,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           check-latest: true
@@ -74,7 +74,7 @@ jobs:
         run: npm run build-editor-preview
 
       - name: Upload built artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: editor-dist
           path: editor/dist
