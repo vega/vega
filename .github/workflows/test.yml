@@ -10,6 +10,9 @@ on:
       node_versions:
         type: string
         required: true
+    secrets:
+      DD_API_KEY:
+        required: false
 
 permissions:
   contents: read
