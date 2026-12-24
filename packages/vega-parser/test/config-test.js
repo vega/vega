@@ -1,16 +1,17 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import { mergeConfig } from 'vega-util';
 import { config } from '../index.js';
 
-test('Config generates defaults', () => {
+tape('Config generates defaults', t => {
   const c = config();
 
-  assert.strictEqual(c.autosize, 'pad');
-  assert.strictEqual(c.style.point.shape, 'circle');
+  t.equal(c.autosize, 'pad');
+  t.equal(c.style.point.shape, 'circle');
+
+  t.end();
 });
 
-test('Config overrides with extended defaults', () => {
+tape('Config overrides with extended defaults', t => {
   const as = {type: 'pad', resize: 'true'};
 
   const c = mergeConfig(
@@ -22,7 +23,9 @@ test('Config overrides with extended defaults', () => {
     {axis: {gridDash: [2, 2]}}
   );
 
-  assert.deepStrictEqual(c.autosize, as);
-  assert.strictEqual(c.style.point.shape, 'square');
-  assert.deepStrictEqual(c.axis.gridDash, [2, 2]);
+  t.deepEqual(c.autosize, as);
+  t.equal(c.style.point.shape, 'square');
+  t.deepEqual(c.axis.gridDash, [2, 2]);
+
+  t.end();
 });

@@ -1,8 +1,7 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import { parse } from '../index.js';
 
-test('Parser parses Vega specs with scales', () => {
+tape('Parser parses Vega specs with scales', t => {
   const spec = {
     'width': 500,
     'height': 300,
@@ -57,8 +56,8 @@ test('Parser parses Vega specs with scales', () => {
 
   const dfs = parse(spec);
 
-  assert.strictEqual(dfs.operators.length, 29);
-  assert.deepStrictEqual(dfs.operators.map(o => o.type),
+  t.equal(dfs.operators.length, 29);
+  t.deepEqual(dfs.operators.map(o => o.type),
     ['operator', 'operator', 'operator', 'operator', 'operator',
      'operator', 'operator', 'operator', 'operator', 'operator',
      'operator', 'collect', 'encode', 'sieve',
@@ -66,9 +65,11 @@ test('Parser parses Vega specs with scales', () => {
      'collect', 'sieve',
      'field', 'aggregate', 'collect', 'compare', 'values',
      'extent', 'viewlayout', 'bound', 'render', 'sieve']);
+
+  t.end();
 });
 
-test('Parser parses Vega specs with multi-domain scales', () => {
+tape('Parser parses Vega specs with multi-domain scales', t => {
   const spec = {
     'data': [
       {
@@ -129,8 +130,8 @@ test('Parser parses Vega specs with multi-domain scales', () => {
 
   const dfs = parse(spec);
 
-  assert.strictEqual(dfs.operators.length, 34);
-  assert.deepStrictEqual(dfs.operators.map(o => o.type),
+  t.equal(dfs.operators.length, 34);
+  t.deepEqual(dfs.operators.map(o => o.type),
     ['operator', 'operator', 'operator', 'operator',
      'operator', 'operator', 'operator',
      'collect', 'encode', 'sieve',
@@ -140,9 +141,11 @@ test('Parser parses Vega specs with multi-domain scales', () => {
      'aggregate', 'collect', 'values',
      'extent', 'extent', 'multiextent', 'multiextent',
      'viewlayout', 'bound', 'render', 'sieve']);
+
+  t.end();
 });
 
-test('Parser parses multi-domain scales with signal values', () => {
+tape('Parser parses multi-domain scales with signal values', t => {
   const spec = {
     'signals': [
       {'name': 'lo', 'value': 2},
@@ -169,18 +172,20 @@ test('Parser parses multi-domain scales with signal values', () => {
   const dfs = parse(spec);
   const setdata = dfs.operators.filter(o => o.update && o.update.code.includes('setdata'));
 
-  assert.strictEqual(setdata.length, 1);
-  assert.ok(/^this\.setdata\("(_:vega:_\d+)",\[_\["\$lo"\],_\["\$hi"\]\]\)$/.test(setdata[0].update.code));
-  assert.deepStrictEqual(Object.keys(setdata[0].params), ['$lo', '$hi']);
+  t.equal(setdata.length, 1);
+  t.ok(/^this\.setdata\("(_:vega:_\d+)",\[_\["\$lo"\],_\["\$hi"\]\]\)$/.test(setdata[0].update.code));
+  t.deepEqual(Object.keys(setdata[0].params), ['$lo', '$hi']);
 
   const name = setdata[0].update.code.match(/"(_:vega:_\d+)"/)[1];
   const coll = dfs.operators.find(o => o.data && o.data[name]);
 
-  assert.strictEqual(coll.value, undefined);
-  assert.strictEqual(coll.params.input.$ref, setdata[0].id);
+  t.equal(coll.value, undefined);
+  t.equal(coll.params.input.$ref, setdata[0].id);
+
+  t.end();
 });
 
-test('Parser parses multi-domain scales with literal values', () => {
+tape('Parser parses multi-domain scales with literal values', t => {
   const spec = {
     'data': [
       {'name': 'table', 'values': [{'x': 0}, {'x': 5}]}
@@ -202,9 +207,11 @@ test('Parser parses multi-domain scales with literal values', () => {
 
   const dfs = parse(spec);
 
-  assert.strictEqual(dfs.operators.filter(o => o.update && o.update.code.includes('setdata')).length, 0);
-  assert.deepStrictEqual(
+  t.equal(dfs.operators.filter(o => o.update && o.update.code.includes('setdata')).length, 0);
+  t.deepEqual(
     dfs.operators.filter(o => o.value && o.value.$ingest).map(o => o.value.$ingest),
     [[{'x': 0}, {'x': 5}], [2, 8]]
   );
+
+  t.end();
 });

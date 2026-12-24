@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import topojson from 'topojson-client';
 import { read } from '../index.js';
 import { readFileSync } from 'fs';
@@ -48,88 +47,99 @@ function toDelimitedText(data, delimiter) {
 
 const json = JSON.stringify(data);
 
-test('JSON reader should read json data', () => {
-  assert.deepStrictEqual(read(json), data);
-  assert.deepStrictEqual(read(json, {type:'json'}), data);
+tape('JSON reader should read json data', t => {
+  t.deepEqual(read(json), data);
+  t.deepEqual(read(json, {type:'json'}), data);
+  t.end();
 });
 
-test('JSON reader should parse json fields', () => {
-  assert.deepStrictEqual(read(data, {type:'json', parse: types}), parsed);
-  assert.deepStrictEqual(read(json, {type:'json', parse: types}), parsed);
+tape('JSON reader should parse json fields', t => {
+  t.deepEqual(read(data, {type:'json', parse: types}), parsed);
+  t.deepEqual(read(json, {type:'json', parse: types}), parsed);
+  t.end();
 });
 
-test('JSON reader should auto-parse json fields', () => {
-  assert.deepStrictEqual(read(data, {type:'json', parse:'auto'}), parsed);
-  assert.deepStrictEqual(read(json, {type:'json', parse:'auto'}), parsed);
+tape('JSON reader should auto-parse json fields', t => {
+  t.deepEqual(read(data, {type:'json', parse:'auto'}), parsed);
+  t.deepEqual(read(json, {type:'json', parse:'auto'}), parsed);
+  t.end();
 });
 
-test('JSON reader should read json from property', () => {
+tape('JSON reader should read json from property', t => {
   const json = JSON.stringify({foo: data});
-  assert.deepStrictEqual(read(json, {type:'json', property:'foo'}), data);
+  t.deepEqual(read(json, {type:'json', property:'foo'}), data);
+  t.end();
 });
 
-test('JSON reader should copy data when "copy: true" provided', () => {
+tape('JSON reader should copy data when "copy: true" provided', t => {
   var copy = read(data, { type: 'json', copy: true });
-  assert.deepStrictEqual(copy, data);
-  assert.notStrictEqual(copy, data);
-  copy.forEach((obj, i) => assert.notStrictEqual(obj, data[i]));
+  t.deepEqual(copy, data);
+  t.notEqual(copy, data);
+  copy.forEach((obj, i) => t.notEqual(obj, data[i]));
+  t.end();
 });
 
-test('JSON reader should parse date with format %d.%m.%Y', () => {
+tape('JSON reader should parse date with format %d.%m.%Y', t => {
   var expected = function() { return [{foo: new Date(1990, 6, 18)}]; },
       input = function() { return [{foo: '18.07.1990'}]; },
       types;
 
   // unquoted pattern
   types = {foo: 'date:%d.%m.%Y'};
-  assert.deepStrictEqual(read(input(), {type:'json', parse: types}), expected());
+  t.deepEqual(read(input(), {type:'json', parse: types}), expected());
 
   // single quoted pattern
   types = {foo: "date:'%d.%m.%Y'"};
-  assert.deepStrictEqual(read(input(), {type:'json', parse: types}), expected());
+  t.deepEqual(read(input(), {type:'json', parse: types}), expected());
 
   // double quoted pattern
   types = {foo: 'date:"%d.%m.%Y"'};
-  assert.deepStrictEqual(read(input(), {type:'json', parse: types}), expected());
+  t.deepEqual(read(input(), {type:'json', parse: types}), expected());
+
+  t.end();
 });
 
-test('JSON reader should parse date with format %m.%d.%Y', () => {
+tape('JSON reader should parse date with format %m.%d.%Y', t => {
   var expected = function() { return [{foo: new Date(1990, 6, 18)}]; },
       input = function() { return [{foo: '07.18.1990'}]; },
       types;
 
   // unquoted pattern
   types = {foo: 'date:%m.%d.%Y'};
-  assert.deepStrictEqual(read(input(), {type:'json', parse: types}), expected());
+  t.deepEqual(read(input(), {type:'json', parse: types}), expected());
 
   // single quoted pattern
   types = {foo: "date:'%m.%d.%Y'"};
-  assert.deepStrictEqual(read(input(), {type:'json', parse: types}), expected());
+  t.deepEqual(read(input(), {type:'json', parse: types}), expected());
 
   // double quoted pattern
   types = {foo: 'date:"%m.%d.%Y"'};
-  assert.deepStrictEqual(read(input(), {type:'json', parse: types}), expected());
+  t.deepEqual(read(input(), {type:'json', parse: types}), expected());
+
+  t.end();
 });
 
-test('JSON reader should parse time with format %H:%M', () => {
+tape('JSON reader should parse time with format %H:%M', t => {
   var expected = function() { return [{foo: new Date(1900, 0, 1, 13, 15)}]; },
       input = function() { return [{foo: '13:15'}]; },
       types;
 
   // unquoted pattern
   types = {foo: 'date:%H:%M'};
-  assert.deepStrictEqual(read(input(), {type:'json', parse: types}), expected());
+  t.deepEqual(read(input(), {type:'json', parse: types}), expected());
 
   // single quoted pattern
   types = {foo: "date:'%H:%M'"};
-  assert.deepStrictEqual(read(input(), {type:'json', parse: types}), expected());
+  t.deepEqual(read(input(), {type:'json', parse: types}), expected());
 
   // double quoted pattern
   types = {foo: 'date:"%H:%M"'};
-  assert.deepStrictEqual(read(input(), {type:'json', parse: types}), expected());
+  t.deepEqual(read(input(), {type:'json', parse: types}), expected());
+
+  t.end();
 });
 
-test('JSON reader should parse date with custom parse function', () => {
+tape('JSON reader should parse date with custom parse function', t => {
   var expected = [{foo: new Date(2000, 1, 1)}],
       input = [{foo: '18.07.1990'}],
       types = {foo: 'date:custom'};
@@ -138,127 +148,145 @@ test('JSON reader should parse date with custom parse function', () => {
     return function() { return new Date(2000, 1, 1); };
   }
 
-  assert.deepStrictEqual(read(input, {type:'json', parse: types}, dateParse), expected);
+  t.deepEqual(read(input, {type:'json', parse: types}, dateParse), expected);
+  t.end();
 });
 
-test('JSON reader should parse UTC date with format %d.%m.%Y', () => {
+tape('JSON reader should parse UTC date with format %d.%m.%Y', t => {
   var expected = function() { return [{foo: new Date(Date.UTC(1990, 6, 18))}]; },
       input = function() { return [{foo: '18.07.1990'}]; },
       types;
 
   // unquoted pattern
   types = {foo: 'utc:%d.%m.%Y'};
-  assert.deepStrictEqual(read(input(), {type:'json', parse: types}), expected());
+  t.deepEqual(read(input(), {type:'json', parse: types}), expected());
 
   // single quoted pattern
   types = {foo: "utc:'%d.%m.%Y'"};
-  assert.deepStrictEqual(read(input(), {type:'json', parse: types}), expected());
+  t.deepEqual(read(input(), {type:'json', parse: types}), expected());
 
   // double quoted pattern
   types = {foo: 'utc:"%d.%m.%Y"'};
-  assert.deepStrictEqual(read(input(), {type:'json', parse: types}), expected());
+  t.deepEqual(read(input(), {type:'json', parse: types}), expected());
+
+  t.end();
 });
 
-test('JSON reader should parse UTC date with format %m.%d.%Y', () => {
+tape('JSON reader should parse UTC date with format %m.%d.%Y', t => {
   var expected = function() { return [{foo: new Date(Date.UTC(1990, 6, 18))}]; },
       input = function() { return [{foo: '07.18.1990'}]; },
       types;
 
   // unquoted pattern
   types = {foo: 'utc:%m.%d.%Y'};
-  assert.deepStrictEqual(read(input(), {type:'json', parse: types}), expected());
+  t.deepEqual(read(input(), {type:'json', parse: types}), expected());
 
   // single quoted pattern
   types = {foo: "utc:'%m.%d.%Y'"};
-  assert.deepStrictEqual(read(input(), {type:'json', parse: types}), expected());
+  t.deepEqual(read(input(), {type:'json', parse: types}), expected());
 
   // double quoted pattern
   types = {foo: 'utc:"%m.%d.%Y"'};
-  assert.deepStrictEqual(read(input(), {type:'json', parse: types}), expected());
+  t.deepEqual(read(input(), {type:'json', parse: types}), expected());
+
+  t.end();
 });
 
-test('JSON reader should parse UTC time with format %H:%M', () => {
+tape('JSON reader should parse UTC time with format %H:%M', t => {
   var expected = function() { return [{foo: new Date(Date.UTC(1900, 0, 1, 13, 15))}]; },
       input = function() { return [{foo: '13:15'}]; },
       types;
 
   // unquoted pattern
   types = {foo: 'utc:%H:%M'};
-  assert.deepStrictEqual(read(input(), {type:'json', parse: types}), expected());
+  t.deepEqual(read(input(), {type:'json', parse: types}), expected());
 
   // single quoted pattern
   types = {foo: "utc:'%H:%M'"};
-  assert.deepStrictEqual(read(input(), {type:'json', parse: types}), expected());
+  t.deepEqual(read(input(), {type:'json', parse: types}), expected());
 
   // double quoted pattern
   types = {foo: 'utc:"%H:%M"'};
-  assert.deepStrictEqual(read(input(), {type:'json', parse: types}), expected());
+  t.deepEqual(read(input(), {type:'json', parse: types}), expected());
+
+  t.end();
 });
 
-test('JSON reader should throw error if format is unrecognized', () => {
+tape('JSON reader should throw error if format is unrecognized', t => {
   var input = [{foo: '18.07.1990'}],
       types = {foo: 'notAFormat'};
-  assert.throws(() => { read(input, {type:'json', parse: types}); });
+  t.throws(() => { read(input, {type:'json', parse: types}); });
+  t.end();
 });
 
 // CSV
 
 const csv = toDelimitedText(data, ',');
 
-test('CSV reader should read csv data', () => {
-  assert.deepStrictEqual(read(csv, {type:'csv'}), strings);
-  assert.deepStrictEqual(read('', {type:'csv'}), []);
+tape('CSV reader should read csv data', t => {
+  t.deepEqual(read(csv, {type:'csv'}), strings);
+  t.deepEqual(read('', {type:'csv'}), []);
+  t.end();
 });
 
-test('CSV reader should parse csv fields', () => {
-  assert.deepStrictEqual(read(csv, {type:'csv', parse:types}), parsed);
+tape('CSV reader should parse csv fields', t => {
+  t.deepEqual(read(csv, {type:'csv', parse:types}), parsed);
+  t.end();
 });
 
-test('CSV reader should auto-parse csv fields', () => {
-  assert.deepStrictEqual(read(csv, {type:'csv', parse:'auto'}), parsed);
+tape('CSV reader should auto-parse csv fields', t => {
+  t.deepEqual(read(csv, {type:'csv', parse:'auto'}), parsed);
+  t.end();
 });
 
 // TSV
 
 const tsv = toDelimitedText(data, '\t');
 
-test('TSV reader should read tsv data', () => {
-  assert.deepStrictEqual(read(tsv, {type:'tsv'}), strings);
-  assert.deepStrictEqual(read('', {type:'tsv'}), []);
+tape('TSV reader should read tsv data', t => {
+  t.deepEqual(read(tsv, {type:'tsv'}), strings);
+  t.deepEqual(read('', {type:'tsv'}), []);
+  t.end();
 });
 
-test('TSV reader should parse tsv fields', () => {
-  assert.deepStrictEqual(read(tsv, {type:'tsv', parse:types}), parsed);
+tape('TSV reader should parse tsv fields', t => {
+  t.deepEqual(read(tsv, {type:'tsv', parse:types}), parsed);
+  t.end();
 });
 
-test('TSV reader should auto-parse tsv fields', () => {
-  assert.deepStrictEqual(read(tsv, {type:'tsv', parse:'auto'}), parsed);
+tape('TSV reader should auto-parse tsv fields', t => {
+  t.deepEqual(read(tsv, {type:'tsv', parse:'auto'}), parsed);
+  t.end();
 });
 
 // // DSV
 
 const psv = toDelimitedText(data, '|');
 
-test('DSV reader should read dsv data', () => {
-  assert.deepStrictEqual(read(psv, {type:'dsv', delimiter:'|'}), strings);
-  assert.deepStrictEqual(read('', {type:'dsv', delimiter:'|'}), []);
+tape('DSV reader should read dsv data', t => {
+  t.deepEqual(read(psv, {type:'dsv', delimiter:'|'}), strings);
+  t.deepEqual(read('', {type:'dsv', delimiter:'|'}), []);
+  t.end();
 });
 
-test('DSV reader should accept header parameter', () => {
+tape('DSV reader should accept header parameter', t => {
   const body = psv.slice(psv.indexOf('\n')+1);
-  assert.deepStrictEqual(read(body, {
+  t.deepEqual(read(body, {
     type: 'dsv',
     delimiter: '|',
     header: fields
   }), strings);
+  t.end();
 });
 
-test('DSV reader should parse dsv fields', () => {
-  assert.deepStrictEqual(read(psv, {type:'dsv', delimiter:'|', parse:types}), parsed);
+tape('DSV reader should parse dsv fields', t => {
+  t.deepEqual(read(psv, {type:'dsv', delimiter:'|', parse:types}), parsed);
+  t.end();
 });
 
-test('DSV reader should auto-parse dsv fields', () => {
-  assert.deepStrictEqual(read(psv, {type:'dsv', delimiter:'|', parse:'auto'}), parsed);
+tape('DSV reader should auto-parse dsv fields', t => {
+  t.deepEqual(read(psv, {type:'dsv', delimiter:'|', parse:'auto'}), parsed);
+  t.end();
 });
 
 // TopoJSON
@@ -266,36 +294,42 @@ test('DSV reader should auto-parse dsv fields', () => {
 const worldText = readFileSync('./test/data/world-110m.json', 'utf8');
 const world = JSON.parse(worldText);
 
-test('TopoJSON reader should read TopoJSON mesh', () => {
+tape('TopoJSON reader should read TopoJSON mesh', t => {
   var mesh = read(worldText, {type:'topojson', mesh: 'countries'});
   const tj = topojson.mesh(world, world.objects['countries']);
-  assert.strictEqual(JSON.stringify(tj), JSON.stringify(mesh[0]));
+  t.equal(JSON.stringify(tj), JSON.stringify(mesh[0]));
+  t.end();
 });
 
-test('TopoJSON reader should read TopoJSON mesh interior', () => {
+tape('TopoJSON reader should read TopoJSON mesh interior', t => {
   var mesh = read(worldText, {type:'topojson', mesh: 'countries', filter: 'interior'});
   const tj = topojson.mesh(world, world.objects['countries'], (a, b) => a !== b);
-  assert.strictEqual(JSON.stringify(tj), JSON.stringify(mesh[0]));
+  t.equal(JSON.stringify(tj), JSON.stringify(mesh[0]));
+  t.end();
 });
 
-test('TopoJSON reader should read TopoJSON mesh exterior', () => {
+tape('TopoJSON reader should read TopoJSON mesh exterior', t => {
   var mesh = read(worldText, {type:'topojson', mesh: 'countries', filter: 'exterior'});
   const tj = topojson.mesh(world, world.objects['countries'], (a, b) => a === b);
-  assert.strictEqual(JSON.stringify(tj), JSON.stringify(mesh[0]));
+  t.equal(JSON.stringify(tj), JSON.stringify(mesh[0]));
+  t.end();
 });
 
-test('TopoJSON reader should read TopoJSON feature', () => {
+tape('TopoJSON reader should read TopoJSON feature', t => {
   var feature = read(worldText, {type:'topojson', feature: 'countries'});
   const tj = topojson.feature(world, world.objects['countries']).features;
-  assert.strictEqual(JSON.stringify(tj), JSON.stringify(feature));
+  t.equal(JSON.stringify(tj), JSON.stringify(feature));
+  t.end();
 });
 
-test('TopoJSON reader should throw error if TopoJSON is invalid', () => {
+tape('TopoJSON reader should throw error if TopoJSON is invalid', t => {
   const data = {objects: {}};
-  assert.throws(() => { read(data, {type:'topojson', feature: 'countries'}); });
-  assert.throws(() => { read(data, {type:'topojson', mesh: 'countries'}); });
+  t.throws(() => { read(data, {type:'topojson', feature: 'countries'}); });
+  t.throws(() => { read(data, {type:'topojson', mesh: 'countries'}); });
+  t.end();
 });
 
-test('TopoJSON reader should throw error if TopoJSON parameters are missing', () => {
-  assert.throws(() => { read(worldText, {type:'topojson'}); });
+tape('TopoJSON reader should throw error if TopoJSON parameters are missing', t => {
+  t.throws(() => { read(worldText, {type:'topojson'}); });
+  t.end();
 });

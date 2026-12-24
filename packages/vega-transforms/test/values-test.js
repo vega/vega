@@ -1,10 +1,9 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import { Dataflow, changeset } from 'vega-dataflow';
 import { compare, field } from 'vega-util';
 import { aggregate as Aggregate, collect as Collect, values as Values } from '../index.js';
 
-test('Values extracts values', () => {
+tape('Values extracts values', t => {
   const data = [
     {k:'a', v:1}, {k:'b', v:3},
     {k:'c', v:2}, {k:'d', v:4}
@@ -18,16 +17,18 @@ test('Values extracts values', () => {
 
   df.pulse(col, changeset().insert(data)).run();
   const values = val.value;
-  assert.deepStrictEqual(values, ['a', 'b', 'c', 'd']);
+  t.deepEqual(values, ['a', 'b', 'c', 'd']);
 
   df.touch(val).run(); // no-op pulse
-  assert.strictEqual(val.value, values); // no change!
+  t.equal(val.value, values); // no change!
 
   df.update(srt, compare('v', 'descending')).run();
-  assert.deepStrictEqual(val.value, ['d', 'b', 'c', 'a']);
+  t.deepEqual(val.value, ['d', 'b', 'c', 'a']);
+
+  t.end();
 });
 
-test('Values extracts sorted domain values', () => {
+tape('Values extracts sorted domain values', t => {
   var byCount = compare('count', 'descending'),
       key = field('k'),
       df = new Dataflow(),
@@ -40,16 +41,18 @@ test('Values extracts sorted domain values', () => {
   df.pulse(col, changeset().insert([
     {k:'b', v:1}, {k:'a', v:2}, {k:'a', v:3}
   ])).run();
-  assert.deepStrictEqual(val.value, ['a', 'b']);
+  t.deepEqual(val.value, ['a', 'b']);
 
   // -- update
   df.pulse(col, changeset().insert([
     {k:'b', v:1}, {k:'b', v:2}, {k:'c', v:3}
   ])).run();
-  assert.deepStrictEqual(val.value, ['b', 'a', 'c']);
+  t.deepEqual(val.value, ['b', 'a', 'c']);
+
+  t.end();
 });
 
-test('Values extracts multi-domain values', () => {
+tape('Values extracts multi-domain values', t => {
   var byCount = compare('count', 'descending'),
       count = field('count'),
       key = field('key'),
@@ -70,11 +73,13 @@ test('Values extracts multi-domain values', () => {
   df.pulse(col, changeset().insert([
     {k1:'b', k2:'a'}, {k1:'a', k2:'c'}, {k1:'c', k2:'a'}
   ])).run();
-  assert.deepStrictEqual(val.value, ['a', 'c', 'b']);
+  t.deepEqual(val.value, ['a', 'c', 'b']);
 
   // -- update
   df.pulse(col, changeset().insert([
     {k1:'b', k2:'b'}, {k1:'b', k2:'c'}, {k1:'b', k2:'c'}
   ])).run();
-  assert.deepStrictEqual(val.value, ['b', 'c', 'a']);
+  t.deepEqual(val.value, ['b', 'c', 'a']);
+
+  t.end();
 });

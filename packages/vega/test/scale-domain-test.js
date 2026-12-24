@@ -1,8 +1,7 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import * as vega from '../index.js';
 
-test('Scale domain fields read date signal values', async () => {
+tape('Scale domain fields read date signal values', async t => {
   const spec = {
     data: [{name: 'table', values: [{date: '2020-06-01'}], format: {parse: {date: 'date'}}}],
     scales: [{
@@ -19,6 +18,7 @@ test('Scale domain fields read date signal values', async () => {
 
   const view = await new vega.View(vega.parse(spec), {renderer: 'none'}).runAsync();
   const [min, max] = view.scale('x').domain();
-  assert.strictEqual(+min, +new Date(2019, 0, 1));
-  assert.strictEqual(+max, +new Date(2021, 0, 1));
+  t.equal(+min, +new Date(2019, 0, 1));
+  t.equal(+max, +new Date(2021, 0, 1));
+  t.end();
 });

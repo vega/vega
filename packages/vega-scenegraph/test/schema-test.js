@@ -1,7 +1,6 @@
 import fs from 'fs';
 import ajv from 'ajv';
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import addFormats from 'ajv-formats';
 
 const schemaFile = './build/vega-scenegraph-schema.json';
@@ -17,18 +16,20 @@ addFormats(validator);
 
 const validate = validator.compile(schema);
 
-test('schema should be valid', () => {
-  assert.ok(validator.validateSchema(schema));
+tape('schema should be valid', t => {
+  t.ok(validator.validateSchema(schema));
+  t.end();
 });
 
-test('schema should validate correct marks', () => {
+tape('schema should validate correct marks', t => {
   const marks = JSON.parse(fs.readFileSync(res + 'marks.json'));
   for (const name in marks) {
-    assert.ok(validate(marks[name]), name);
+    t.ok(validate(marks[name]), name);
   }
+  t.end();
 });
 
-test('schema should invalidate incorrect marks', () => {
+tape('schema should invalidate incorrect marks', t => {
   const marks = JSON.parse(fs.readFileSync(res + 'marks.json'));
   for (const name in marks) {
     const scene = marks[name];
@@ -37,11 +38,12 @@ test('schema should invalidate incorrect marks', () => {
       case 'text': scene.marktype = 'arc'; break;
       default: scene.marktype = 'text';
     }
-    assert.ok(!validate(scene));
+    t.notOk(validate(scene));
   }
+  t.end();
 });
 
-test('schema should validate scenegraph files', () => {
+tape('schema should validate scenegraph files', t => {
   const files = [
     'scenegraph-barley.json',
     'scenegraph-defs.json',
@@ -49,11 +51,12 @@ test('schema should validate scenegraph files', () => {
   ];
   files.forEach(f => {
     const scene = JSON.parse(fs.readFileSync(res + f));
-    assert.ok(validate(scene));
+    t.ok(validate(scene));
   });
+  t.end();
 });
 
-test('schema should invalidate degenerate scenegraphs', () => {
+tape('schema should invalidate degenerate scenegraphs', t => {
   const list = [
     {},
     {x: 0, y:1},
@@ -62,11 +65,13 @@ test('schema should invalidate degenerate scenegraphs', () => {
   ];
 
   list.forEach(scene => {
-    assert.ok(!validate(scene));
+    t.notOk(validate(scene));
   });
+
+  t.end();
 });
 
-test('schema should validate svg paths', () => {
+tape('schema should validate svg paths', t => {
   const bad = [
     {marktype: 'path', items: [{path: 'lorem ipsum'}]},
     {marktype: 'path', items: [{path: 'L1,2'}]},
@@ -81,7 +86,7 @@ test('schema should validate svg paths', () => {
   ];
 
   bad.forEach(scene => {
-    assert.ok(!validate(scene), scene.items[0].path);
+    t.notOk(validate(scene), scene.items[0].path);
   });
 
   const good = [
@@ -98,11 +103,13 @@ test('schema should validate svg paths', () => {
   ];
 
   good.forEach(scene => {
-    assert.ok(validate(scene));
+    t.ok(validate(scene));
   });
+
+  t.end();
 });
 
-test('schema should validate colors', () => {
+tape('schema should validate colors', t => {
   const bad = [
     {marktype: 'rect', items: [{fill: '#ffff'}]},
     {marktype: 'rect', items: [{fill: 'rgb(256,0,0)'}]},
@@ -111,7 +118,7 @@ test('schema should validate colors', () => {
   ];
 
   bad.forEach(scene => {
-    assert.ok(!validate(scene));
+    t.notOk(validate(scene));
   });
 
   const good = [
@@ -125,6 +132,8 @@ test('schema should validate colors', () => {
   ];
 
   good.forEach(scene => {
-    assert.ok(validate(scene));
+    t.ok(validate(scene));
   });
+
+  t.end();
 });

@@ -1,89 +1,96 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import * as vega from '../index.js';
 import { deDE } from './util.js';
-function isFunction(value) {
-  assert.strictEqual(typeof value, 'function');
+function isFunction(t, value) {
+  t.equal(typeof value, 'function');
 }
 
-function isLocale(locale) {
-  isFunction(locale.format);
-  isFunction(locale.formatPrefix);
-  isFunction(locale.formatFloat);
-  isFunction(locale.formatSpan);
-  isFunction(locale.timeFormat);
-  isFunction(locale.utcFormat);
-  isFunction(locale.timeParse);
-  isFunction(locale.utcParse);
+function isLocale(t, locale) {
+  isFunction(t, locale.format);
+  isFunction(t, locale.formatPrefix);
+  isFunction(t, locale.formatFloat);
+  isFunction(t, locale.formatSpan);
+  isFunction(t, locale.timeFormat);
+  isFunction(t, locale.utcFormat);
+  isFunction(t, locale.timeParse);
+  isFunction(t, locale.utcParse);
 }
 
-function isEquivalent(actual, expect) {
-  assert.strictEqual(actual.format, expect.format);
-  assert.strictEqual(actual.formatPrefix, expect.formatPrefix);
-  assert.strictEqual(actual.formatFloat, expect.formatFloat);
-  assert.strictEqual(actual.formatSpan, expect.formatSpan);
-  assert.strictEqual(actual.timeFormat, expect.timeFormat);
-  assert.strictEqual(actual.utcFormat, expect.utcFormat);
-  assert.strictEqual(actual.timeParse, expect.timeParse);
-  assert.strictEqual(actual.utcParse, expect.utcParse);
+function isEquivalent(t, actual, expect) {
+  t.equal(actual.format, expect.format);
+  t.equal(actual.formatPrefix, expect.formatPrefix);
+  t.equal(actual.formatFloat, expect.formatFloat);
+  t.equal(actual.formatSpan, expect.formatSpan);
+  t.equal(actual.timeFormat, expect.timeFormat);
+  t.equal(actual.utcFormat, expect.utcFormat);
+  t.equal(actual.timeParse, expect.timeParse);
+  t.equal(actual.utcParse, expect.utcParse);
 }
 
-test('defaultLocale checks arguments', () => {
-  assert.throws(() => vega.defaultLocale(1));
-  assert.throws(() => vega.defaultLocale(1, 2, 3));
+tape('defaultLocale checks arguments', t => {
+  t.throws(() => vega.defaultLocale(1));
+  t.throws(() => vega.defaultLocale(1, 2, 3));
+  t.end();
 });
 
 
-test('defaultLocale gets the default locale', () => {
-  isLocale(vega.defaultLocale());
+tape('defaultLocale gets the default locale', t => {
+  isLocale(t, vega.defaultLocale());
+  t.end();
 });
 
-test('defaultLocale sets the default locale', () => {
+tape('defaultLocale sets the default locale', t => {
   const d = new Date(2000, 2, 1);
   const init = vega.defaultLocale();
 
   // change vega's default locale
   const locale = vega.defaultLocale(deDE.number, deDE.time);
-  isLocale(locale);
+  isLocale(t, locale);
 
   // getter should return equivalent methods
   const loc2 = vega.defaultLocale();
-  isEquivalent(loc2, locale);
+  isEquivalent(t, loc2, locale);
 
   // new default uses proper formatting
-  assert.strictEqual(locale.format(',.2f')(1234.1), '1.234,10');
-  assert.strictEqual(locale.timeFormat('%d %B %Y')(d), '01 März 2000');
+  t.equal(locale.format(',.2f')(1234.1), '1.234,10');
+  t.equal(locale.timeFormat('%d %B %Y')(d), '01 März 2000');
 
   // methods from original default should be unchanged
-  assert.strictEqual(init.format(',.2f')(1234.1), '1,234.10');
-  assert.strictEqual(init.timeFormat('%d %B %Y')(d), '01 March 2000');
+  t.equal(init.format(',.2f')(1234.1), '1,234.10');
+  t.equal(init.timeFormat('%d %B %Y')(d), '01 March 2000');
 
   // reset to current d3 default locales
   const reset = vega.resetDefaultLocale();
-  assert.strictEqual(reset.format(',.2f')(1234.1), '1,234.10');
-  assert.strictEqual(reset.timeFormat('%d %B %Y')(d), '01 March 2000');
+  t.equal(reset.format(',.2f')(1234.1), '1,234.10');
+  t.equal(reset.timeFormat('%d %B %Y')(d), '01 March 2000');
+
+  t.end();
 });
 
-test('locale creates a new locale', () => {
+tape('locale creates a new locale', t => {
   const locale = vega.locale(deDE.number, deDE.time);
-  isLocale(locale);
-  assert.strictEqual(locale.format(',.2f')(1234.1), '1.234,10');
-  assert.strictEqual(locale.timeFormat('%d %B %Y')(new Date(2000, 2, 1)), '01 März 2000');
+  isLocale(t, locale);
+  t.equal(locale.format(',.2f')(1234.1), '1.234,10');
+  t.equal(locale.timeFormat('%d %B %Y')(new Date(2000, 2, 1)), '01 März 2000');
+
+  t.end();
 });
 
-test('locale uses default locale for missing arguments', () => {
+tape('locale uses default locale for missing arguments', t => {
   const localeNum = vega.locale(deDE.number);
-  isLocale(localeNum);
-  assert.strictEqual(localeNum.format(',.2f')(1234.1), '1.234,10');
-  assert.strictEqual(localeNum.timeFormat('%d %B %Y')(new Date(2000, 2, 1)), '01 March 2000');
+  isLocale(t, localeNum);
+  t.equal(localeNum.format(',.2f')(1234.1), '1.234,10');
+  t.equal(localeNum.timeFormat('%d %B %Y')(new Date(2000, 2, 1)), '01 March 2000');
 
   const localeTime = vega.locale(null, deDE.time);
-  isLocale(localeTime);
-  assert.strictEqual(localeTime.format(',.2f')(1234.1), '1,234.10');
-  assert.strictEqual(localeTime.timeFormat('%d %B %Y')(new Date(2000, 2, 1)), '01 März 2000');
+  isLocale(t, localeTime);
+  t.equal(localeTime.format(',.2f')(1234.1), '1,234.10');
+  t.equal(localeTime.timeFormat('%d %B %Y')(new Date(2000, 2, 1)), '01 März 2000');
 
   const localeDef = vega.locale();
-  isLocale(localeDef);
-  assert.strictEqual(localeDef.format(',.2f')(1234.1), '1,234.10');
-  assert.strictEqual(localeDef.timeFormat('%d %B %Y')(new Date(2000, 2, 1)), '01 March 2000');
+  isLocale(t, localeDef);
+  t.equal(localeDef.format(',.2f')(1234.1), '1,234.10');
+  t.equal(localeDef.timeFormat('%d %B %Y')(new Date(2000, 2, 1)), '01 March 2000');
+
+  t.end();
 });

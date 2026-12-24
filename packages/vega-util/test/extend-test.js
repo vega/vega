@@ -1,8 +1,7 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import * as vega from '../build/index.js';
 
-test('extend extends objects with other object properties', () => {
+tape('extend extends objects with other object properties', t => {
   var grandparent = {p2_1: 'vp2_1', p2_2: 'vp2_2'},
       parent = Object.create(grandparent),
       object1 = Object.create(parent),
@@ -15,19 +14,21 @@ test('extend extends objects with other object properties', () => {
   const o = vega.extend({c1: 'vc1', p2_2: 'x', o1_1: 'y'}, object1, object2);
 
   // should inherit all direct properties
-  assert.strictEqual(o['o1_1'], 'vo1_1');
-  assert.strictEqual(o['o1_2'], 'vo1_2');
-  assert.strictEqual(o['o2_1'], 'vo2_1');
+  t.equal(o['o1_1'], 'vo1_1');
+  t.equal(o['o1_2'], 'vo1_2');
+  t.equal(o['o2_1'], 'vo2_1');
 
   // should inherit all parent properties
-  assert.strictEqual(o['p1_1'], 'vp1_1');
-  assert.strictEqual(o['p2_1'], 'vp2_1');
-  assert.strictEqual(o ['p2_2'], 'vp2_2');
+  t.equal(o['p1_1'], 'vp1_1');
+  t.equal(o['p2_1'], 'vp2_1');
+  t.equal(o ['p2_2'], 'vp2_2');
 
   // should override object properties
-  assert.strictEqual(o['o1_1'], 'vo1_1');
-  assert.strictEqual(o['p2_2'], 'vp2_2');
+  t.equal(o['o1_1'], 'vo1_1');
+  t.equal(o['p2_2'], 'vp2_2');
 
   // should override values from previous arguments
-  assert.strictEqual(o['override_1'], 'overridden');
+  t.equal(o['override_1'], 'overridden');
+
+  t.end();
 });

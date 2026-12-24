@@ -1,12 +1,12 @@
-import { test } from 'node:test';
-import compareOutput from './util.js';
+import test from './util.js';
+import tape from 'tape';
 
-test('vg2pdf generates PDF output', () => {
+tape('vg2pdf generates PDF output', t => {
   const cmd = './bin/vg2pdf --test test/resources/bar.vg.json';
-  return compareOutput(cmd, 'vg2pdf-test.pdf');
+  test(t, cmd, 'vg2pdf-test.pdf');
 });
 
-test('vg2pdf generates scaled PDF output', () => {
+tape('vg2pdf generates scaled PDF output', t => {
   const cmd = './bin/vg2pdf --test --scale 2 test/resources/bar.vg.json';
-  return compareOutput(cmd, 'vg2pdf-test-scaled.pdf');
+  test(t, cmd, 'vg2pdf-test-scaled.pdf');
 });

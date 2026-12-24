@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import {inferType, inferTypes, typeParsers} from '../index.js';
 
 const fields = ['a', 'b', 'c', 'd', 'e'];
@@ -26,84 +25,96 @@ const types = {
   e: 'number'
 };
 
-test('inferType should infer booleans', () => {
-  assert.strictEqual(inferType(['true', 'false', NaN, null]), 'boolean');
-  assert.strictEqual(inferType([true, false, null]), 'boolean');
+tape('inferType should infer booleans', t => {
+  t.equal(inferType(['true', 'false', NaN, null]), 'boolean');
+  t.equal(inferType([true, false, null]), 'boolean');
+  t.end();
 });
 
-test('inferType should infer integers', () => {
-  assert.strictEqual(inferType(['0', '1', null, '3', NaN, undefined, '-5']), 'integer');
-  assert.strictEqual(inferType([1, 2, 3]), 'integer');
+tape('inferType should infer integers', t => {
+  t.equal(inferType(['0', '1', null, '3', NaN, undefined, '-5']), 'integer');
+  t.equal(inferType([1, 2, 3]), 'integer');
+  t.end();
 });
 
-test('inferType should infer numbers', () => {
-  assert.strictEqual(inferType(['0', '1', null, '3.1415', NaN, 'Infinity', '1e-5']), 'number');
-  assert.strictEqual(inferType([1, 2.2, 3]), 'number');
+tape('inferType should infer numbers', t => {
+  t.equal(inferType(['0', '1', null, '3.1415', NaN, 'Infinity', '1e-5']), 'number');
+  t.equal(inferType([1, 2.2, 3]), 'number');
+  t.end();
 });
 
-test('inferType should infer dates', () => {
-  assert.strictEqual(inferType(['1/1/2001', null, NaN, 'Jan 5, 2001']), 'date');
-  assert.strictEqual(inferType([new Date('1/1/2001'), null, new Date('Jan 5, 2001')]), 'date');
+tape('inferType should infer dates', t => {
+  t.equal(inferType(['1/1/2001', null, NaN, 'Jan 5, 2001']), 'date');
+  t.equal(inferType([new Date('1/1/2001'), null, new Date('Jan 5, 2001')]), 'date');
+  t.end();
 });
 
-test('inferType should infer strings when all else fails', () => {
-  assert.strictEqual(inferType(['hello', '', '1', 'true', null]), 'string');
+tape('inferType should infer strings when all else fails', t => {
+  t.equal(inferType(['hello', '', '1', 'true', null]), 'string');
+  t.end();
 });
 
-test('inferType should handle fields', () => {
+tape('inferType should handle fields', t => {
   const data = [
     {a:'1', b:'true'},
     {a:'2', b:'false'},
     {a:'3', b:null}
   ];
-  assert.strictEqual(inferType(data, 'a'), 'integer');
-  assert.strictEqual(inferType(data, 'b'), 'boolean');
+  t.equal(inferType(data, 'a'), 'integer');
+  t.equal(inferType(data, 'b'), 'boolean');
+  t.end();
 });
 
-test('inferTypes should infer types for all fields', () => {
-  assert.deepStrictEqual(inferTypes(data, fields), types);
-  assert.deepStrictEqual(inferTypes(strings, fields), types);
+tape('inferTypes should infer types for all fields', t => {
+  t.deepEqual(inferTypes(data, fields), types);
+  t.deepEqual(inferTypes(strings, fields), types);
+  t.end();
 });
 
-test('type parsers should parse booleans', () => {
-  assert.strictEqual(typeParsers.boolean('true'), true);
-  assert.strictEqual(typeParsers.boolean('false'), false);
-  assert.strictEqual(typeParsers.boolean(null), null);
+tape('type parsers should parse booleans', t => {
+  t.equal(typeParsers.boolean('true'), true);
+  t.equal(typeParsers.boolean('false'), false);
+  t.equal(typeParsers.boolean(null), null);
+  t.end();
 });
 
-test('type parsers should parse numbers', () => {
-  assert.strictEqual(typeParsers.number('1'), 1);
-  assert.strictEqual(typeParsers.number('3.14'), 3.14);
-  assert.strictEqual(typeParsers.number('1e2'), 100);
-  assert.strictEqual(typeParsers.number(null), null);
+tape('type parsers should parse numbers', t => {
+  t.equal(typeParsers.number('1'), 1);
+  t.equal(typeParsers.number('3.14'), 3.14);
+  t.equal(typeParsers.number('1e2'), 100);
+  t.equal(typeParsers.number(null), null);
+  t.end();
 });
 
-test('type parsers should parse date', () => {
-  assert.strictEqual(+typeParsers.date('1/1/2000'), +(new Date(2000, 0, 1)));
-  assert.strictEqual(typeParsers.date(null), null);
+tape('type parsers should parse date', t => {
+  t.equal(+typeParsers.date('1/1/2000'), +(new Date(2000, 0, 1)));
+  t.equal(typeParsers.date(null), null);
+  t.end();
 });
 
-test('type parsers should parse date with format', () => {
-  assert.strictEqual(
+tape('type parsers should parse date with format', t => {
+  t.equal(
     +typeParsers.date('18.07.1990', s => {
       const [d, m, Y] = s.split('.');
       return new Date(Y, m - 1, d);
     }),
     +(new Date(1990, 6, 18))
   );
-  assert.strictEqual(
+  t.equal(
     +typeParsers.date('07.18.1990', s => {
       const [m, d, Y] = s.split('.');
       return new Date(Y, m - 1, d);
     }),
     +(new Date(1990, 6, 18))
   );
-  assert.strictEqual(typeParsers.date(null, '%d.%m.%Y'), null);
+  t.equal(typeParsers.date(null, '%d.%m.%Y'), null);
+  t.end();
 });
 
-test('type parsers should parse strings', () => {
-  assert.strictEqual(typeParsers.string('a'), 'a');
-  assert.strictEqual(typeParsers.string('bb'), 'bb');
-  assert.strictEqual(typeParsers.string(''), null);
-  assert.strictEqual(typeParsers.string(null), null);
+tape('type parsers should parse strings', t => {
+  t.equal(typeParsers.string('a'), 'a');
+  t.equal(typeParsers.string('bb'), 'bb');
+  t.equal(typeParsers.string(''), null);
+  t.equal(typeParsers.string(null), null);
+  t.end();
 });

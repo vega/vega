@@ -1,11 +1,10 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import { field } from 'vega-util';
 import { Dataflow, changeset } from 'vega-dataflow';
 import { collect as Collect } from 'vega-transforms';
 import { regression as Regression } from '../index.js';
 
-test('Regression fits constant regression model', () => {
+tape('Regression fits constant regression model', t => {
   const data = [
     {k: 'a', u: 2, v: 2}, {k: 'a', u: 1, v: 1},
     {k: 'b', u: 3, v: 2}, {k: 'b', u: 2, v: 1}
@@ -28,26 +27,28 @@ test('Regression fits constant regression model', () => {
   // -- test adds
   df.pulse(col, changeset().insert(data)).run();
   const d = out.value;
-  assert.strictEqual(d.length, 4);
+  t.equal(d.length, 4);
 
-  assert.strictEqual(d[0].k, 'a');
-  assert.strictEqual(d[0].u, 1);
-  assert.strictEqual(d[0].v, 1.5);
+  t.equal(d[0].k, 'a');
+  t.equal(d[0].u, 1);
+  t.equal(d[0].v, 1.5);
 
-  assert.strictEqual(d[1].k, 'a');
-  assert.strictEqual(d[1].u, 2);
-  assert.strictEqual(d[1].v, 1.5);
+  t.equal(d[1].k, 'a');
+  t.equal(d[1].u, 2);
+  t.equal(d[1].v, 1.5);
 
-  assert.strictEqual(d[2].k, 'b');
-  assert.strictEqual(d[2].u, 2);
-  assert.strictEqual(d[2].v, 1.5);
+  t.equal(d[2].k, 'b');
+  t.equal(d[2].u, 2);
+  t.equal(d[2].v, 1.5);
 
-  assert.strictEqual(d[3].k, 'b');
-  assert.strictEqual(d[3].u, 3);
-  assert.strictEqual(d[3].v, 1.5);
+  t.equal(d[3].k, 'b');
+  t.equal(d[3].u, 3);
+  t.equal(d[3].v, 1.5);
+
+  t.end();
 });
 
-test('Regression fits linear regression model', () => {
+tape('Regression fits linear regression model', t => {
   const data = [
     {k: 'a', u: 2, v: 2}, {k: 'a', u: 1, v: 1},
     {k: 'b', u: 3, v: 2}, {k: 'b', u: 2, v: 1}
@@ -70,26 +71,28 @@ test('Regression fits linear regression model', () => {
   // -- test adds
   df.pulse(col, changeset().insert(data)).run();
   const d = out.value;
-  assert.strictEqual(d.length, 4);
+  t.equal(d.length, 4);
 
-  assert.strictEqual(d[0].k, 'a');
-  assert.strictEqual(d[0].u, 1);
-  assert.strictEqual(d[0].v, 1);
+  t.equal(d[0].k, 'a');
+  t.equal(d[0].u, 1);
+  t.equal(d[0].v, 1);
 
-  assert.strictEqual(d[1].k, 'a');
-  assert.strictEqual(d[1].u, 2);
-  assert.strictEqual(d[1].v, 2);
+  t.equal(d[1].k, 'a');
+  t.equal(d[1].u, 2);
+  t.equal(d[1].v, 2);
 
-  assert.strictEqual(d[2].k, 'b');
-  assert.strictEqual(d[2].u, 2);
-  assert.strictEqual(d[2].v, 1);
+  t.equal(d[2].k, 'b');
+  t.equal(d[2].u, 2);
+  t.equal(d[2].v, 1);
 
-  assert.strictEqual(d[3].k, 'b');
-  assert.strictEqual(d[3].u, 3);
-  assert.strictEqual(d[3].v, 2);
+  t.equal(d[3].k, 'b');
+  t.equal(d[3].u, 3);
+  t.equal(d[3].v, 2);
+
+  t.end();
 });
 
-test('Regression fits quadratic regression model', () => {
+tape('Regression fits quadratic regression model', t => {
   var data = [0, 1, 2, 3].map(x => ({x: x, y: 1 + x*x})),
       x = field('x'),
       y = field('y'),
@@ -101,13 +104,15 @@ test('Regression fits quadratic regression model', () => {
   // -- test adds
   df.pulse(col, changeset().insert(data)).run();
   const d = out.value;
-  assert.strictEqual(d[0].x, 0);
-  assert.strictEqual(d[0].y, 1);
-  assert.strictEqual(d[d.length-1].x, 3);
-  assert.strictEqual(d[d.length-1].y, 10);
+  t.equal(d[0].x, 0);
+  t.equal(d[0].y, 1);
+  t.equal(d[d.length-1].x, 3);
+  t.equal(d[d.length-1].y, 10);
+
+  t.end();
 });
 
-test('Regression outputs model parameters', () => {
+tape('Regression outputs model parameters', t => {
   var data = [0, 1, 2, 3].map(x => ({x: x, y: 1 + x*x})),
       x = field('x'),
       y = field('y'),
@@ -119,12 +124,14 @@ test('Regression outputs model parameters', () => {
   // -- test adds
   df.pulse(col, changeset().insert(data)).run();
   const d = out.value;
-  assert.strictEqual(d.length, 1);
-  assert.deepStrictEqual(d[0].coef, [1, 0, 1]);
-  assert.strictEqual(d[0].rSquared, 1);
+  t.equal(d.length, 1);
+  t.deepEqual(d[0].coef, [1, 0, 1]);
+  t.equal(d[0].rSquared, 1);
+
+  t.end();
 });
 
-test('Regression keeps its output as the pulse source when nothing changes', () => {
+tape('Regression keeps its output as the pulse source when nothing changes', t => {
   var data = [0, 1, 2, 3].map(x => ({x: x, y: 1 + x*x})),
       df = new Dataflow(),
       col = df.add(Collect),
@@ -133,6 +140,8 @@ test('Regression keeps its output as the pulse source when nothing changes', () 
   df.pulse(col, changeset().insert(data)).run();
   const n = reg.value.length;
   df.pulse(col, changeset()).run();
-  assert.strictEqual(reg.pulse.source, reg.value);
-  assert.strictEqual(reg.pulse.source.length, n);
+  t.equal(reg.pulse.source, reg.value);
+  t.equal(reg.pulse.source.length, n);
+
+  t.end();
 });

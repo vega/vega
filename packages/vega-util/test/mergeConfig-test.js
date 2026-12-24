@@ -1,19 +1,19 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import * as vega from '../build/index.js';
 
-test('mergeConfig merges configuration objects', () => {
-  assert.deepStrictEqual(
+tape('mergeConfig merges configuration objects', t => {
+  t.deepEqual(
     vega.mergeConfig(
       {mark: {fill: 'blue', stroke: {value: 'black'}, dashArray: [1, 2]}},
       {mark: {stroke: {signal: '"black"'}, dashArray: [3, 4]}}
     ),
     {mark: {fill: 'blue', stroke: {signal: '"black"'}, dashArray: [3, 4]}}
   );
+  t.end();
 });
 
-test('mergeConfig merges legend objects', () => {
-  assert.deepStrictEqual(
+tape('mergeConfig merges legend objects', t => {
+  t.deepEqual(
     vega.mergeConfig(
       {
         legend: {
@@ -48,10 +48,11 @@ test('mergeConfig merges legend objects', () => {
       }
     }
   );
+  t.end();
 });
 
-test('mergeConfig merges signal arrays', () => {
-  assert.deepStrictEqual(
+tape('mergeConfig merges signal arrays', t => {
+  t.deepEqual(
     vega.mergeConfig(
       {signals: [{name: 'foo', value: 1}, {name: 'bar', value: 2}]},
       {signals: [{name: 'foo', value: 3}, {name: 'baz', value: 4}]}
@@ -64,30 +65,34 @@ test('mergeConfig merges signal arrays', () => {
       ]
     }
   );
+  t.end();
 });
 
-test('mergeConfig handles empty arguments', () => {
+tape('mergeConfig handles empty arguments', t => {
   const c = {autosize:'pad'};
-  assert.deepStrictEqual(vega.mergeConfig(), {});
-  assert.deepStrictEqual(vega.mergeConfig(null), {});
-  assert.deepStrictEqual(vega.mergeConfig(undefined), {});
-  assert.deepStrictEqual(vega.mergeConfig(c, null, undefined), c);
-  assert.deepStrictEqual(vega.mergeConfig(null, c, undefined), c);
-  assert.deepStrictEqual(vega.mergeConfig(null, undefined, c), c);
+  t.deepEqual(vega.mergeConfig(), {});
+  t.deepEqual(vega.mergeConfig(null), {});
+  t.deepEqual(vega.mergeConfig(undefined), {});
+  t.deepEqual(vega.mergeConfig(c, null, undefined), c);
+  t.deepEqual(vega.mergeConfig(null, c, undefined), c);
+  t.deepEqual(vega.mergeConfig(null, undefined, c), c);
+  t.end();
 });
 
-test('mergeConfig must not allow prototype pollution', () => {
+tape('mergeConfig must not allow prototype pollution', t => {
   const config = {symbol: {shape: 'triangle-right'}},
         payload = JSON.parse('{"__proto__": {"vulnerable": "Polluted"}}'),
         merged = vega.mergeConfig(config, payload, {symbol: payload});
 
-  assert.strictEqual(merged.__proto__.vulnerable, undefined);
-  assert.strictEqual(merged.symbol.__proto__.vulnerable, undefined);
-  assert.strictEqual(Object.prototype.vulnerable, undefined);
+  t.equal(merged.__proto__.vulnerable, undefined);
+  t.equal(merged.symbol.__proto__.vulnerable, undefined);
+  t.equal(Object.prototype.vulnerable, undefined);
+
+  t.end();
 });
 
-test('mergeConfig recursively merges style properties', () => {
-  assert.deepStrictEqual(
+tape('mergeConfig recursively merges style properties', t => {
+  t.deepEqual(
     vega.mergeConfig(
       {
         style: {
@@ -116,9 +121,10 @@ test('mergeConfig recursively merges style properties', () => {
       }
     }
   );
+  t.end();
 });
 
-test('mergeConfig prevents __proto__ in nested recursive structures', () => {
+tape('mergeConfig prevents __proto__ in nested recursive structures', t => {
   // Test legend layout recursion protection
   const legendPayload = JSON.parse('{"layout": {"__proto__": {"vulnerable": "Polluted"}}}');
   const legendMerged = vega.mergeConfig(
@@ -126,8 +132,8 @@ test('mergeConfig prevents __proto__ in nested recursive structures', () => {
     {legend: legendPayload}
   );
 
-  assert.strictEqual(legendMerged.legend.layout.__proto__.vulnerable, undefined);
-  assert.strictEqual(Object.prototype.vulnerable, undefined);
+  t.equal(legendMerged.legend.layout.__proto__.vulnerable, undefined);
+  t.equal(Object.prototype.vulnerable, undefined);
 
   // Test style recursion protection
   const stylePayload = JSON.parse('{"cell": {"__proto__": {"vulnerable": "Polluted"}}}');
@@ -136,11 +142,13 @@ test('mergeConfig prevents __proto__ in nested recursive structures', () => {
     {style: stylePayload}
   );
 
-  assert.strictEqual(styleMerged.style.cell.__proto__.vulnerable, undefined);
-  assert.strictEqual(Object.prototype.vulnerable, undefined);
+  t.equal(styleMerged.style.cell.__proto__.vulnerable, undefined);
+  t.equal(Object.prototype.vulnerable, undefined);
+
+  t.end();
 });
 
-test('mergeConfig handles multiple config arguments', () => {
+tape('mergeConfig handles multiple config arguments', t => {
   const result = vega.mergeConfig(
     {a: 1, b: 2},
     {b: 3, c: 4},
@@ -148,10 +156,12 @@ test('mergeConfig handles multiple config arguments', () => {
     {d: 7, a: 8}
   );
 
-  assert.deepStrictEqual(result, {a: 8, b: 3, c: 5, d: 7}, 'should apply configs left to right');
+  t.deepEqual(result, {a: 8, b: 3, c: 5, d: 7}, 'should apply configs left to right');
+
+  t.end();
 });
 
-test('mergeConfig only recurses legend.layout, not other legend properties', () => {
+tape('mergeConfig only recurses legend.layout, not other legend properties', t => {
   const result = vega.mergeConfig(
     {
       legend: {
@@ -168,9 +178,11 @@ test('mergeConfig only recurses legend.layout, not other legend properties', () 
   );
 
   // title should replace (no recursion for non-layout legend properties)
-  assert.deepStrictEqual(result.legend.title, {font: 'Helvetica', size: 14});
-  assert.strictEqual(result.legend.title.color, undefined);
+  t.deepEqual(result.legend.title, {font: 'Helvetica', size: 14});
+  t.equal(result.legend.title.color, undefined);
 
   // layout should recursively merge all nested properties
-  assert.deepStrictEqual(result.legend.layout, {anchor: 'end', margin: 10});
+  t.deepEqual(result.legend.layout, {anchor: 'end', margin: 10});
+
+  t.end();
 });

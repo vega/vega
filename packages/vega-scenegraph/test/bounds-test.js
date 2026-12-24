@@ -1,140 +1,155 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import { Bounds } from '../index.js';
 
-test('Bounds should support constructor without arguments', () => {
+tape('Bounds should support constructor without arguments', t => {
   const b = new Bounds();
-  assert.strictEqual(b.x1, +Number.MAX_VALUE);
-  assert.strictEqual(b.y1, +Number.MAX_VALUE);
-  assert.strictEqual(b.x2, -Number.MAX_VALUE);
-  assert.strictEqual(b.y2, -Number.MAX_VALUE);
+  t.equal(b.x1, +Number.MAX_VALUE);
+  t.equal(b.y1, +Number.MAX_VALUE);
+  t.equal(b.x2, -Number.MAX_VALUE);
+  t.equal(b.y2, -Number.MAX_VALUE);
+  t.end();
 });
 
-test('Bounds should support constructor with bounds argument', () => {
+tape('Bounds should support constructor with bounds argument', t => {
   const b = new Bounds((new Bounds()).set(1,1,2,2));
-  assert.strictEqual(b.x1, 1);
-  assert.strictEqual(b.y1, 1);
-  assert.strictEqual(b.x2, 2);
-  assert.strictEqual(b.y2, 2);
+  t.equal(b.x1, 1);
+  t.equal(b.y1, 1);
+  t.equal(b.x2, 2);
+  t.equal(b.y2, 2);
+  t.end();
 });
 
-test('Bounds should support clone', () => {
+tape('Bounds should support clone', t => {
   const a = (new Bounds()).set(1,1,2,2);
   const b = a.clone();
-  assert.notStrictEqual(a, b);
-  assert.strictEqual(b.x1, 1);
-  assert.strictEqual(b.y1, 1);
-  assert.strictEqual(b.x2, 2);
-  assert.strictEqual(b.y2, 2);
+  t.notEqual(a, b);
+  t.equal(b.x1, 1);
+  t.equal(b.y1, 1);
+  t.equal(b.x2, 2);
+  t.equal(b.y2, 2);
+  t.end();
 });
 
-test('Bounds should support set', () => {
+tape('Bounds should support set', t => {
   const b = (new Bounds()).set(1,1,2,2);
-  assert.strictEqual(b.x1, 1);
-  assert.strictEqual(b.y1, 1);
-  assert.strictEqual(b.x2, 2);
-  assert.strictEqual(b.y2, 2);
+  t.equal(b.x1, 1);
+  t.equal(b.y1, 1);
+  t.equal(b.x2, 2);
+  t.equal(b.y2, 2);
+  t.end();
 });
 
-test('Bounds should support add point', () => {
+tape('Bounds should support add point', t => {
   const b = (new Bounds()).add(1,1).add(2,2);
-  assert.strictEqual(b.x1, 1);
-  assert.strictEqual(b.y1, 1);
-  assert.strictEqual(b.x2, 2);
-  assert.strictEqual(b.y2, 2);
+  t.equal(b.x1, 1);
+  t.equal(b.y1, 1);
+  t.equal(b.x2, 2);
+  t.equal(b.y2, 2);
+  t.end();
 });
 
-test('Bounds should support expand', () => {
+tape('Bounds should support expand', t => {
   const b = (new Bounds()).add(1,1).add(2,2).expand(1);
-  assert.strictEqual(b.x1, 0);
-  assert.strictEqual(b.y1, 0);
-  assert.strictEqual(b.x2, 3);
-  assert.strictEqual(b.y2, 3);
+  t.equal(b.x1, 0);
+  t.equal(b.y1, 0);
+  t.equal(b.x2, 3);
+  t.equal(b.y2, 3);
+  t.end();
 });
 
-test('Bounds should support round', () => {
+tape('Bounds should support round', t => {
   const b = (new Bounds()).add(0.5, 0.5).add(1.5, 1.5).round();
-  assert.strictEqual(b.x1, 0);
-  assert.strictEqual(b.y1, 0);
-  assert.strictEqual(b.x2, 2);
-  assert.strictEqual(b.y2, 2);
+  t.equal(b.x1, 0);
+  t.equal(b.y1, 0);
+  t.equal(b.x2, 2);
+  t.equal(b.y2, 2);
+  t.end();
 });
 
-test('Bounds should support translate', () => {
+tape('Bounds should support translate', t => {
   const b = (new Bounds()).set(1,1,2,2).translate(2,3);
-  assert.strictEqual(b.x1, 3);
-  assert.strictEqual(b.y1, 4);
-  assert.strictEqual(b.x2, 4);
-  assert.strictEqual(b.y2, 5);
+  t.equal(b.x1, 3);
+  t.equal(b.y1, 4);
+  t.equal(b.x2, 4);
+  t.equal(b.y2, 5);
+  t.end();
 });
 
-test('Bounds should support rotate', () => {
+tape('Bounds should support rotate', t => {
   const b = (new Bounds()).set(0,0,2,2).rotate(Math.PI, 0, 0);
-  assert.ok(Math.abs(b.x1 - -2) < 1e-10);
-  assert.ok(Math.abs(b.y1 - -2) < 1e-10);
-  assert.ok(Math.abs(b.x2 - 0) < 1e-10);
-  assert.ok(Math.abs(b.y2 - 0) < 1e-10);
+  t.true(Math.abs(b.x1 - -2) < 1e-10);
+  t.true(Math.abs(b.y1 - -2) < 1e-10);
+  t.true(Math.abs(b.x2 - 0) < 1e-10);
+  t.true(Math.abs(b.y2 - 0) < 1e-10);
+  t.end();
 });
 
-test('Bounds should support union', () => {
+tape('Bounds should support union', t => {
   const b = (new Bounds()).set(1,1,3,3).union((new Bounds()).set(2,2,5,5));
-  assert.strictEqual(b.x1, 1);
-  assert.strictEqual(b.y1, 1);
-  assert.strictEqual(b.x2, 5);
-  assert.strictEqual(b.y2, 5);
+  t.equal(b.x1, 1);
+  t.equal(b.y1, 1);
+  t.equal(b.x2, 5);
+  t.equal(b.y2, 5);
+  t.end();
 });
 
-test('Bounds should support encloses', () => {
+tape('Bounds should support encloses', t => {
   var a = (new Bounds()).set(1,1,3,3),
       b = (new Bounds()).set(2,2,5,5),
       c = (new Bounds()).set(3,3,4,4);
-  assert.ok(!a.encloses(b));
-  assert.ok(!a.encloses(c));
-  assert.ok(!b.encloses(a));
-  assert.ok(b.encloses(c));
-  assert.ok(!c.encloses(a));
-  assert.ok(!c.encloses(b));
+  t.false(a.encloses(b));
+  t.false(a.encloses(c));
+  t.false(b.encloses(a));
+  t.true(b.encloses(c));
+  t.false(c.encloses(a));
+  t.false(c.encloses(b));
+  t.end();
 });
 
-test('Bounds should support intersects', () => {
+tape('Bounds should support intersects', t => {
   var a = (new Bounds()).set(1,1,3,3),
       b = (new Bounds()).set(2,2,5,5),
       c = (new Bounds()).set(4,4,5,5);
-  assert.ok(a.intersects(b));
-  assert.ok(!a.intersects(c));
-  assert.ok(b.intersects(a));
-  assert.ok(b.intersects(c));
-  assert.ok(!c.intersects(a));
-  assert.ok(c.intersects(b));
+  t.true(a.intersects(b));
+  t.false(a.intersects(c));
+  t.true(b.intersects(a));
+  t.true(b.intersects(c));
+  t.false(c.intersects(a));
+  t.true(c.intersects(b));
+  t.end();
 });
 
-test('Bounds should support alignsWith', () => {
+tape('Bounds should support alignsWith', t => {
   var a = (new Bounds()).set(1,1,5,5),
       b = (new Bounds()).set(1,2,8,4),
       c = (new Bounds()).set(5,5,8,8);
-  assert.ok(a.alignsWith(b));
-  assert.ok(b.alignsWith(a));
-  assert.ok(!a.alignsWith(c));
-  assert.ok(!c.alignsWith(a));
-  assert.ok(b.alignsWith(c));
-  assert.ok(c.alignsWith(b));
+  t.true(a.alignsWith(b));
+  t.true(b.alignsWith(a));
+  t.false(a.alignsWith(c));
+  t.false(c.alignsWith(a));
+  t.true(b.alignsWith(c));
+  t.true(c.alignsWith(b));
+  t.end();
 });
 
-test('Bounds should support contains', () => {
+tape('Bounds should support contains', t => {
   const b = (new Bounds()).set(1,1,3,3);
-  assert.ok(!b.contains(0,0));
-  assert.ok(b.contains(1,1));
-  assert.ok(b.contains(2,2));
-  assert.ok(b.contains(3,3));
-  assert.ok(!b.contains(4,4));
+  t.false(b.contains(0,0));
+  t.true(b.contains(1,1));
+  t.true(b.contains(2,2));
+  t.true(b.contains(3,3));
+  t.false(b.contains(4,4));
+  t.end();
 });
 
-test('Bounds should support width', () => {
+tape('Bounds should support width', t => {
   const b = (new Bounds()).set(1,1,3,5);
-  assert.strictEqual(b.width(), 2);
+  t.equal(b.width(), 2);
+  t.end();
 });
 
-test('Bounds should support height', () => {
+tape('Bounds should support height', t => {
   const b = (new Bounds()).set(1,1,3,5);
-  assert.strictEqual(b.height(), 4);
+  t.equal(b.height(), 4);
+  t.end();
 });

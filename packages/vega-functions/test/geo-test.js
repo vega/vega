@@ -1,9 +1,8 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import { registerScale } from 'vega-scale';
 import { geoScale, geoTranslate } from '../index.js';
 
-test('geoScale and geoTranslate return projection parameters', () => {
+tape('geoScale and geoTranslate return projection parameters', t => {
   const projection = registerScale(() => {});
   projection.scale = () => 150;
   projection.translate = () => [320, 180];
@@ -16,7 +15,8 @@ test('geoScale and geoTranslate return projection parameters', () => {
     }
   };
 
-  assert.strictEqual(geoScale.call(context, 'projection'), 150);
-  assert.deepStrictEqual(geoTranslate.call(context, 'projection'), [320, 180]);
-  assert.strictEqual(geoTranslate.call(context, 'missing'), undefined);
+  t.equal(geoScale.call(context, 'projection'), 150);
+  t.deepEqual(geoTranslate.call(context, 'projection'), [320, 180]);
+  t.equal(geoTranslate.call(context, 'missing'), undefined);
+  t.end();
 });

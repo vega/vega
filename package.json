@@ -52,6 +52,7 @@
     "rollup": "^4.62.2",
     "rollup-plugin-bundle-size": "^1.0.3",
     "serve": "^14.2.6",
+    "tape": "^5.10.2",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "^8.64.0",
     "vega-datasets": "^3.2.1"

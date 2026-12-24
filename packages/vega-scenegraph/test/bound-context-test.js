@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import {Bounds, boundContext} from '../index.js';
 
 const Epsilon = 1e-10;
@@ -50,37 +49,41 @@ function getContext(bounds, angle) {
   return boundContext(bounds.clear(), angle || 0);
 }
 
-test('boundContext should bound arc segments', () => {
+tape('boundContext should bound arc segments', t => {
   angles.forEach(_ => {
     getContext(b).arc(x, y, r, 0, _.angle, false);
-    assert.ok(boundEqual(b, _.bounds), 'bound-cw: ' + _.angle);
+    t.ok(boundEqual(b, _.bounds), 'bound-cw: ' + _.angle);
 
     getContext(b).arc(x, y, r, _.angle, 0, true);
-    assert.ok(boundEqual(b, _.bounds), 'bound-ccw: ' + _.angle);
+    t.ok(boundEqual(b, _.bounds), 'bound-ccw: ' + _.angle);
 
     getContext(b).arc(x, y, r, rotate, rotate + _.angle, false);
-    assert.ok(boundEqual(b, _.rotate), 'rotate-cw: ' + _.angle);
+    t.ok(boundEqual(b, _.rotate), 'rotate-cw: ' + _.angle);
 
     getContext(b).arc(x, y, r, rotate + _.angle, rotate, true);
-    assert.ok(boundEqual(b, _.rotate), 'rotate-ccw: ' + _.angle);
+    t.ok(boundEqual(b, _.rotate), 'rotate-ccw: ' + _.angle);
   });
+
+  t.end();
 });
 
-test('boundContext should bound rotated arc segments', () => {
+tape('boundContext should bound rotated arc segments', t => {
   const deg = 45,
         rad = deg * Math.PI / 180;
 
   angles.forEach(_ => {
     getContext(b, -deg).arc(x, y, r, rad, rad + _.angle, false);
-    assert.ok(boundEqual(b, _.bounds), 'bound-cw: ' + _.angle);
+    t.ok(boundEqual(b, _.bounds), 'bound-cw: ' + _.angle);
 
     getContext(b, -deg).arc(x, y, r, rad + _.angle, rad, true);
-    assert.ok(boundEqual(b, _.bounds), 'bound-ccw: ' + _.angle);
+    t.ok(boundEqual(b, _.bounds), 'bound-ccw: ' + _.angle);
 
     getContext(b, -deg).arc(x, y, r, rad + rotate, rad + rotate + _.angle, false);
-    assert.ok(boundEqual(b, _.rotate), 'rotate-cw: ' + _.angle);
+    t.ok(boundEqual(b, _.rotate), 'rotate-cw: ' + _.angle);
 
     getContext(b, -deg).arc(x, y, r, rad + rotate + _.angle, rad + rotate, true);
-    assert.ok(boundEqual(b, _.rotate), 'rotate-ccw: ' + _.angle);
+    t.ok(boundEqual(b, _.rotate), 'rotate-ccw: ' + _.angle);
   });
+
+  t.end();
 });

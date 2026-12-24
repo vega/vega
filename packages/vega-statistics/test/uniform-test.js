@@ -1,48 +1,52 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import { randomUniform } from '../index.js';
 var uniform = { randomUniform }.randomUniform;
 
-test('uniform generates random values', () => {
+tape('uniform generates random values', t => {
   let s = uniform().sample();
-  assert.ok(s >= 0 && s < 1);
+  t.ok(s >= 0 && s < 1);
 
   s = uniform(10).sample();
-  assert.ok(s >= 0 && s < 10);
+  t.ok(s >= 0 && s < 10);
 
   s = uniform(5, 10).sample();
-  assert.ok(s >= 5 && s < 10);
+  t.ok(s >= 5 && s < 10);
+
+  t.end();
 });
 
-test('uniform evaluates the pdf', () => {
+tape('uniform evaluates the pdf', t => {
   const n1 = uniform(-1, 1);
-  assert.strictEqual(n1.pdf(-2), 0.0);
-  assert.strictEqual(n1.pdf(2), 0.0);
-  assert.strictEqual(n1.pdf(0), 0.5);
-  assert.strictEqual(n1.pdf(-0.5), n1.pdf(0.5));
-  assert.strictEqual(n1.pdf(-1), n1.pdf(1));
+  t.equal(n1.pdf(-2), 0.0);
+  t.equal(n1.pdf(2), 0.0);
+  t.equal(n1.pdf(0), 0.5);
+  t.equal(n1.pdf(-0.5), n1.pdf(0.5));
+  t.equal(n1.pdf(-1), n1.pdf(1));
+  t.end();
 });
 
-test('uniform evaluates the cdf', () => {
-  const n1 = uniform(-1, 1);
-  // extreme values
-  assert.strictEqual(n1.cdf(-2), 0);
-  assert.strictEqual(n1.cdf(2), 1);
-  // in range values
-  assert.strictEqual(n1.cdf(0), 0.50);
-  assert.strictEqual(n1.cdf(-0.5), 0.25);
-  assert.strictEqual(n1.cdf(0.5), 0.75);
-});
-
-test('uniform evaluates the inverse cdf', () => {
+tape('uniform evaluates the cdf', t => {
   const n1 = uniform(-1, 1);
   // extreme values
-  assert.ok(Number.isNaN(n1.icdf(-2)));
-  assert.ok(Number.isNaN(n1.icdf(2)));
-  assert.strictEqual(n1.icdf(0), -1);
-  assert.strictEqual(n1.icdf(1), 1);
+  t.equal(n1.cdf(-2), 0);
+  t.equal(n1.cdf(2), 1);
   // in range values
-  assert.strictEqual(n1.icdf(0.5), 0);
-  assert.strictEqual(n1.icdf(0.25), -0.5);
-  assert.strictEqual(n1.icdf(0.75), 0.5);
+  t.equal(n1.cdf(0), 0.50);
+  t.equal(n1.cdf(-0.5), 0.25);
+  t.equal(n1.cdf(0.5), 0.75);
+  t.end();
+});
+
+tape('uniform evaluates the inverse cdf', t => {
+  const n1 = uniform(-1, 1);
+  // extreme values
+  t.ok(Number.isNaN(n1.icdf(-2)));
+  t.ok(Number.isNaN(n1.icdf(2)));
+  t.equal(n1.icdf(0), -1);
+  t.equal(n1.icdf(1), 1);
+  // in range values
+  t.equal(n1.icdf(0.5), 0);
+  t.equal(n1.icdf(0.25), -0.5);
+  t.equal(n1.icdf(0.75), 0.5);
+  t.end();
 });

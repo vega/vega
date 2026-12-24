@@ -1,11 +1,10 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import { field, truthy } from 'vega-util';
 import { Dataflow, changeset } from 'vega-dataflow';
 import { collect as Collect } from 'vega-transforms';
 import { datajoin as DataJoin } from '../index.js';
 
-test('DataJoin joins tuples and items', () => {
+tape('DataJoin joins tuples and items', t => {
   const data = [
     {key: 'a', value: 1},
     {key: 'b', value: 2},
@@ -18,12 +17,12 @@ test('DataJoin joins tuples and items', () => {
 
   // Insert data, check for resulting items
   df.pulse(c0, changeset().insert(data)).run();
-  assert.strictEqual(dj.pulse.add.length, 3);
-  assert.strictEqual(dj.pulse.rem.length, 0);
-  assert.strictEqual(dj.pulse.mod.length, 0);
-  assert.strictEqual(dj.pulse.add[0].datum, data[0]);
-  assert.strictEqual(dj.pulse.add[1].datum, data[1]);
-  assert.strictEqual(dj.pulse.add[2].datum, data[2]);
+  t.equal(dj.pulse.add.length, 3);
+  t.equal(dj.pulse.rem.length, 0);
+  t.equal(dj.pulse.mod.length, 0);
+  t.equal(dj.pulse.add[0].datum, data[0]);
+  t.equal(dj.pulse.add[1].datum, data[1]);
+  t.equal(dj.pulse.add[2].datum, data[2]);
 
   // Redundant add should not change output size
   // Fake changeset to test invalid insert
@@ -33,34 +32,36 @@ test('DataJoin joins tuples and items', () => {
       return p;
     }
   }).run();
-  assert.strictEqual(dj.pulse.add.length, 0);
-  assert.strictEqual(dj.pulse.rem.length, 0);
-  assert.strictEqual(dj.pulse.mod.length, 1);
-  assert.strictEqual(dj.pulse.mod[0].datum, data[0]);
+  t.equal(dj.pulse.add.length, 0);
+  t.equal(dj.pulse.rem.length, 0);
+  t.equal(dj.pulse.mod.length, 1);
+  t.equal(dj.pulse.mod[0].datum, data[0]);
 
   // Remove datum, check for fewer items
   df.pulse(c0, changeset().remove(data[0])).run();
-  assert.strictEqual(dj.pulse.add.length, 0);
-  assert.strictEqual(dj.pulse.rem.length, 1);
-  assert.strictEqual(dj.pulse.mod.length, 0);
-  assert.strictEqual(dj.pulse.rem[0].datum, data[0]);
+  t.equal(dj.pulse.add.length, 0);
+  t.equal(dj.pulse.rem.length, 1);
+  t.equal(dj.pulse.mod.length, 0);
+  t.equal(dj.pulse.rem[0].datum, data[0]);
 
   // Re-introduce datum, check for increased items
   df.pulse(c0, changeset().insert(data[0])).run();
-  assert.strictEqual(dj.pulse.add.length, 1);
-  assert.strictEqual(dj.pulse.rem.length, 0);
-  assert.strictEqual(dj.pulse.mod.length, 0);
-  assert.strictEqual(dj.pulse.add[0].datum, data[0]);
+  t.equal(dj.pulse.add.length, 1);
+  t.equal(dj.pulse.rem.length, 0);
+  t.equal(dj.pulse.mod.length, 0);
+  t.equal(dj.pulse.add[0].datum, data[0]);
 
   // Modify datum, check for modified item
   df.pulse(c0, changeset().modify(data[1], 'value', 5)).run();
-  assert.strictEqual(dj.pulse.add.length, 0);
-  assert.strictEqual(dj.pulse.rem.length, 0);
-  assert.strictEqual(dj.pulse.mod.length, 1);
-  assert.strictEqual(dj.pulse.mod[0].datum, data[1]);
+  t.equal(dj.pulse.add.length, 0);
+  t.equal(dj.pulse.rem.length, 0);
+  t.equal(dj.pulse.mod.length, 1);
+  t.equal(dj.pulse.mod[0].datum, data[1]);
+
+  t.end();
 });
 
-test('DataJoin garbage collects if requested', () => {
+tape('DataJoin garbage collects if requested', t => {
   var df = new Dataflow(),
       c0 = df.add(Collect),
       dj = df.add(DataJoin, {clean: true, pulse: c0}),
@@ -76,5 +77,7 @@ test('DataJoin garbage collects if requested', () => {
   // burn in by filling up to threshold, then remove all
   df.pulse(c0, changeset().insert(generate())).run();
   df.pulse(c0, changeset().remove(truthy)).run();
-  assert.strictEqual(dj.value.empty, 0, 'Zero empty map entries');
+  t.equal(dj.value.empty, 0, 'Zero empty map entries');
+
+  t.end();
 });

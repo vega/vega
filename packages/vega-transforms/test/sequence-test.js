@@ -1,10 +1,9 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import {field} from 'vega-util';
 import { Dataflow } from 'vega-dataflow';
 import {sequence as Sequence} from '../index.js';
 
-test('Sequence generates sequences', () => {
+tape('Sequence generates sequences', t => {
   var df = new Dataflow(),
       start = df.add(0),
       stop = df.add(11),
@@ -16,22 +15,24 @@ test('Sequence generates sequences', () => {
 
   // -- initial run
   df.run();
-  assert.strictEqual(s.value.length, 11);
-  assert.deepStrictEqual(s.value.map(field('data')), seq_step1);
-  assert.deepStrictEqual(s.pulse.add.map(field('data')), seq_step1);
-  assert.deepStrictEqual(s.pulse.rem, []);
+  t.equal(s.value.length, 11);
+  t.deepEqual(s.value.map(field('data')), seq_step1);
+  t.deepEqual(s.pulse.add.map(field('data')), seq_step1);
+  t.deepEqual(s.pulse.rem, []);
 
   // -- set step size
   df.update(step, 2).run();
-  assert.strictEqual(s.value.length, 6);
-  assert.deepStrictEqual(s.value.map(field('data')), seq_step2);
-  assert.deepStrictEqual(s.pulse.add.map(field('data')), seq_step2);
-  assert.deepStrictEqual(s.pulse.rem.map(field('data')), seq_step1);
+  t.equal(s.value.length, 6);
+  t.deepEqual(s.value.map(field('data')), seq_step2);
+  t.deepEqual(s.pulse.add.map(field('data')), seq_step2);
+  t.deepEqual(s.pulse.rem.map(field('data')), seq_step1);
 
   // -- set output field name
   df.update(as, 'foo').run();
-  assert.strictEqual(s.value.length, 6);
-  assert.deepStrictEqual(s.value.map(field('foo')), seq_step2);
-  assert.deepStrictEqual(s.pulse.add.map(field('foo')), seq_step2);
-  assert.deepStrictEqual(s.pulse.rem.map(field('data')), seq_step2);
+  t.equal(s.value.length, 6);
+  t.deepEqual(s.value.map(field('foo')), seq_step2);
+  t.deepEqual(s.pulse.add.map(field('foo')), seq_step2);
+  t.deepEqual(s.pulse.rem.map(field('data')), seq_step2);
+
+  t.end();
 });

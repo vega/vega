@@ -1,9 +1,8 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import {Dataflow} from 'vega-dataflow';
 import {load as Load} from '../index.js';
 
-test('Load requests external data', () => {
+tape('Load requests external data', t => {
   var df = new Dataflow(),
       u = df.add('url'),
       f = df.add('format'),
@@ -12,8 +11,8 @@ test('Load requests external data', () => {
   df.add(Load, {url:u, format:f});
 
   df.request = async function(url, format) {
-    assert.strictEqual(url, u.value);
-    assert.strictEqual(format, f.value);
+    t.equal(url, u.value);
+    t.equal(format, f.value);
     return {
       data: [++count],
       status: 0
@@ -21,13 +20,14 @@ test('Load requests external data', () => {
   };
 
   // load should invoke request with provided parameters
-  return df.runAsync()
+  df.runAsync()
     .then(() => {
-      assert.strictEqual(count, 1);
+      t.equal(count, 1);
       // load should re-invoke request if parameters change
       return df.update(u, 'foo').update(f, 'bar').runAsync();
     })
     .then(() => {
-      assert.strictEqual(count, 2);
+      t.equal(count, 2);
+      t.end();
     });
 });

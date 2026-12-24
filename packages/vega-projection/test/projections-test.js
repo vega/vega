@@ -1,8 +1,7 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import * as vega from '../index.js';
 
-test('default projections are registered', () => {
+tape('default projections are registered', t => {
   [
     'albers',
     'albersusa',
@@ -21,6 +20,8 @@ test('default projections are registered', () => {
     'transversemercator'
   ].forEach(name => {
     const p = vega.projection(name);
-    assert.notStrictEqual(p, null);
+    t.notEqual(p, null);
   });
+
+  t.end();
 });

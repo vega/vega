@@ -1,34 +1,33 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import * as vega from '../index.js';
 
-test('Parser parses event parseSelector strings', () => {
+tape('Parser parses event parseSelector strings', t => {
   let events;
 
   events = vega.parseSelector('rect:mousedown');
-  assert.strictEqual(events.length, 1);
-  assert.deepStrictEqual(events[0], {
+  t.equal(events.length, 1);
+  t.deepEqual(events[0], {
     source: 'view',
     type: 'mousedown',
     marktype: 'rect'
   });
 
   events = vega.parseSelector('rect:mousedown, rect:touchstart');
-  assert.strictEqual(events.length, 2);
-  assert.deepStrictEqual(events[0], {
+  t.equal(events.length, 2);
+  t.deepEqual(events[0], {
     source: 'view',
     type: 'mousedown',
     marktype: 'rect'
   });
-  assert.deepStrictEqual(events[1], {
+  t.deepEqual(events[1], {
     source: 'view',
     type: 'touchstart',
     marktype: 'rect'
   });
 
   events = vega.parseSelector('rect:mousedown!');
-  assert.strictEqual(events.length, 1);
-  assert.deepStrictEqual(events[0], {
+  t.equal(events.length, 1);
+  t.deepEqual(events[0], {
     source: 'view',
     type: 'mousedown',
     marktype: 'rect',
@@ -36,16 +35,16 @@ test('Parser parses event parseSelector strings', () => {
   });
 
   events = vega.parseSelector('@foo:mouseup');
-  assert.strictEqual(events.length, 1);
-  assert.deepStrictEqual(events[0], {
+  t.equal(events.length, 1);
+  t.deepEqual(events[0], {
     source: 'view',
     type: 'mouseup',
     markname: 'foo'
   });
 
   events = vega.parseSelector('rect:mousedown{1000}');
-  assert.strictEqual(events.length, 1);
-  assert.deepStrictEqual(events[0], {
+  t.equal(events.length, 1);
+  t.deepEqual(events[0], {
     source: 'view',
     type: 'mousedown',
     marktype: 'rect',
@@ -53,8 +52,8 @@ test('Parser parses event parseSelector strings', () => {
   });
 
   events = vega.parseSelector('rect:mousedown{100,200}');
-  assert.strictEqual(events.length, 1);
-  assert.deepStrictEqual(events[0], {
+  t.equal(events.length, 1);
+  t.deepEqual(events[0], {
     source: 'view',
     type: 'mousedown',
     marktype: 'rect',
@@ -63,8 +62,8 @@ test('Parser parses event parseSelector strings', () => {
   });
 
   events = vega.parseSelector('rect:mousedown{0,200}');
-  assert.strictEqual(events.length, 1);
-  assert.deepStrictEqual(events[0], {
+  t.equal(events.length, 1);
+  t.deepEqual(events[0], {
     source: 'view',
     type: 'mousedown',
     marktype: 'rect',
@@ -72,8 +71,8 @@ test('Parser parses event parseSelector strings', () => {
   });
 
   events = vega.parseSelector('rect:mousedown{,200}');
-  assert.strictEqual(events.length, 1);
-  assert.deepStrictEqual(events[0], {
+  t.equal(events.length, 1);
+  t.deepEqual(events[0], {
     source: 'view',
     type: 'mousedown',
     marktype: 'rect',
@@ -81,8 +80,8 @@ test('Parser parses event parseSelector strings', () => {
   });
 
   events = vega.parseSelector('rect:mousedown{200,0}');
-  assert.strictEqual(events.length, 1);
-  assert.deepStrictEqual(events[0], {
+  t.equal(events.length, 1);
+  t.deepEqual(events[0], {
     source: 'view',
     type: 'mousedown',
     marktype: 'rect',
@@ -90,8 +89,8 @@ test('Parser parses event parseSelector strings', () => {
   });
 
   events = vega.parseSelector('rect:mousedown{200,}');
-  assert.strictEqual(events.length, 1);
-  assert.deepStrictEqual(events[0], {
+  t.equal(events.length, 1);
+  t.deepEqual(events[0], {
     source: 'view',
     type: 'mousedown',
     marktype: 'rect',
@@ -99,16 +98,16 @@ test('Parser parses event parseSelector strings', () => {
   });
 
   events = vega.parseSelector('mousedown[event.x>10][event.metaKey]');
-  assert.strictEqual(events.length, 1);
-  assert.deepStrictEqual(events[0], {
+  t.equal(events.length, 1);
+  t.deepEqual(events[0], {
     source: 'view',
     type: 'mousedown',
     filter: ['event.x>10', 'event.metaKey']
   });
 
   events = vega.parseSelector('wheel![event.shiftKey]');
-  assert.strictEqual(events.length, 1);
-  assert.deepStrictEqual(events[0], {
+  t.equal(events.length, 1);
+  t.deepEqual(events[0], {
     source: 'view',
     type: 'wheel',
     consume: true,
@@ -116,8 +115,8 @@ test('Parser parses event parseSelector strings', () => {
   });
 
   events = vega.parseSelector('wheel![event.shiftKey]{200}');
-  assert.strictEqual(events.length, 1);
-  assert.deepStrictEqual(events[0], {
+  t.equal(events.length, 1);
+  t.deepEqual(events[0], {
     source: 'view',
     type: 'wheel',
     consume: true,
@@ -126,8 +125,8 @@ test('Parser parses event parseSelector strings', () => {
   });
 
   events = vega.parseSelector('path:wheel![event.shiftKey]{200}');
-  assert.strictEqual(events.length, 1);
-  assert.deepStrictEqual(events[0], {
+  t.equal(events.length, 1);
+  t.deepEqual(events[0], {
     source: 'view',
     type: 'wheel',
     marktype: 'path',
@@ -137,8 +136,8 @@ test('Parser parses event parseSelector strings', () => {
   });
 
   events = vega.parseSelector('[mousedown, mouseup] > window:mousemove');
-  assert.strictEqual(events.length, 1);
-  assert.deepStrictEqual(events[0], {
+  t.equal(events.length, 1);
+  t.deepEqual(events[0], {
     source: 'window',
     type: 'mousemove',
     between: [
@@ -148,8 +147,8 @@ test('Parser parses event parseSelector strings', () => {
   });
 
   events = vega.parseSelector('[touchstart, touchend] > [mousedown, mouseup] > window:mousemove');
-  assert.strictEqual(events.length, 1);
-  assert.deepStrictEqual(events[0], {
+  t.equal(events.length, 1);
+  t.deepEqual(events[0], {
     between: [
       {source: 'view', type: 'touchstart'},
       {source: 'view', type: 'touchend'}
@@ -165,8 +164,8 @@ test('Parser parses event parseSelector strings', () => {
   });
 
   events = vega.parseSelector('[mousedown[!event.item], window:mouseup] > window:mousemove');
-  assert.strictEqual(events.length, 1);
-  assert.deepStrictEqual(events[0], {
+  t.equal(events.length, 1);
+  t.deepEqual(events[0], {
     source: 'window',
     type: 'mousemove',
     between: [
@@ -174,45 +173,50 @@ test('Parser parses event parseSelector strings', () => {
       {source: 'window', type: 'mouseup'}
     ]
   });
+
+  t.end();
 });
 
-test('Parser allows configurable source', () => {
+tape('Parser allows configurable source', t => {
   const events = vega.parseSelector('rect:mousedown', 'scope');
-  assert.strictEqual(events.length, 1);
-  assert.deepStrictEqual(events[0], {
+  t.equal(events.length, 1);
+  t.deepEqual(events[0], {
     source: 'scope',
     type: 'mousedown',
     marktype: 'rect'
   });
+  t.end();
 });
 
-test('Parser rejects invalid event parseSelector strings', () => {
-  assert.throws(() => { vega.parseSelector(''); });
-  assert.throws(() => { vega.parseSelector('foo{}'); });
-  assert.throws(() => { vega.parseSelector('foo{a}'); });
-  assert.throws(() => { vega.parseSelector('foo{1,2,3}'); });
+tape('Parser rejects invalid event parseSelector strings', t => {
+  t.throws(() => { vega.parseSelector(''); });
+  t.throws(() => { vega.parseSelector('foo{}'); });
+  t.throws(() => { vega.parseSelector('foo{a}'); });
+  t.throws(() => { vega.parseSelector('foo{1,2,3}'); });
 
-  assert.throws(() => { vega.parseSelector('{foo'); });
-  assert.throws(() => { vega.parseSelector('}foo'); });
-  assert.throws(() => { vega.parseSelector('foo{'); });
-  assert.throws(() => { vega.parseSelector('foo}'); });
-  assert.throws(() => { vega.parseSelector('foo{1'); });
-  assert.throws(() => { vega.parseSelector('foo}1'); });
-  assert.throws(() => { vega.parseSelector('foo{1}a'); });
-  assert.throws(() => { vega.parseSelector('{}'); });
-  assert.throws(() => { vega.parseSelector('{1}'); });
-  assert.throws(() => { vega.parseSelector('{1}a'); });
+  t.throws(() => { vega.parseSelector('{foo'); });
+  t.throws(() => { vega.parseSelector('}foo'); });
+  t.throws(() => { vega.parseSelector('foo{'); });
+  t.throws(() => { vega.parseSelector('foo}'); });
+  t.throws(() => { vega.parseSelector('foo{1'); });
+  t.throws(() => { vega.parseSelector('foo}1'); });
+  t.throws(() => { vega.parseSelector('foo{1}a'); });
+  t.throws(() => { vega.parseSelector('{}'); });
+  t.throws(() => { vega.parseSelector('{1}'); });
+  t.throws(() => { vega.parseSelector('{1}a'); });
 
-  assert.throws(() => { vega.parseSelector('[foo'); });
-  assert.throws(() => { vega.parseSelector(']foo'); });
-  assert.throws(() => { vega.parseSelector('foo['); });
-  assert.throws(() => { vega.parseSelector('foo]'); });
-  assert.throws(() => { vega.parseSelector('foo[1'); });
-  assert.throws(() => { vega.parseSelector('foo]1'); });
-  assert.throws(() => { vega.parseSelector('foo[1]a'); });
+  t.throws(() => { vega.parseSelector('[foo'); });
+  t.throws(() => { vega.parseSelector(']foo'); });
+  t.throws(() => { vega.parseSelector('foo['); });
+  t.throws(() => { vega.parseSelector('foo]'); });
+  t.throws(() => { vega.parseSelector('foo[1'); });
+  t.throws(() => { vega.parseSelector('foo]1'); });
+  t.throws(() => { vega.parseSelector('foo[1]a'); });
 
-  assert.throws(() => { vega.parseSelector('[]'); });
-  assert.throws(() => { vega.parseSelector('[a]'); });
-  assert.throws(() => { vega.parseSelector('[a,b]'); });
-  assert.throws(() => { vega.parseSelector('[a,b] >'); });
+  t.throws(() => { vega.parseSelector('[]'); });
+  t.throws(() => { vega.parseSelector('[a]'); });
+  t.throws(() => { vega.parseSelector('[a,b]'); });
+  t.throws(() => { vega.parseSelector('[a,b] >'); });
+
+  t.end();
 });

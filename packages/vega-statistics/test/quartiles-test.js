@@ -1,25 +1,28 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import { quartiles } from '../index.js';
 
-test('quartiles calculates quartile values', () => {
+tape('quartiles calculates quartile values', t => {
   // unsorted
   const a = [9, 7, 8, 1, 2, 3, 4, 5, 6];
 
   // with number array
-  assert.deepStrictEqual([3, 5, 7], quartiles(a));
+  t.deepEqual([3, 5, 7], quartiles(a));
 
   // with object array
-  assert.deepStrictEqual([3, 5, 7], quartiles(a.map(_ => ({v:_})), _ => _.v));
+  t.deepEqual([3, 5, 7], quartiles(a.map(_ => ({v:_})), _ => _.v));
+
+  t.end();
 });
 
-test('quartiles ignores invalid values', () => {
+tape('quartiles ignores invalid values', t => {
   // unsorted
   const a = [9, 7, null, 8, 1, NaN, 2, 3, undefined, 4, 5, '', 6];
 
   // with number array
-  assert.deepStrictEqual([3, 5, 7], quartiles(a));
+  t.deepEqual([3, 5, 7], quartiles(a));
 
   // with object array
-  assert.deepStrictEqual([3, 5, 7], quartiles(a.map(_ => ({v:_})), _ => _.v));
+  t.deepEqual([3, 5, 7], quartiles(a.map(_ => ({v:_})), _ => _.v));
+
+  t.end();
 });

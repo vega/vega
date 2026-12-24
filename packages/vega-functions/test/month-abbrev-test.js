@@ -1,16 +1,16 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import { defaultLocale } from 'vega-format';
 import { monthAbbrevFormat } from '../index.js';
 
-test('monthAbbrevFormat returns empty string for non-integer values', () => {
+tape('monthAbbrevFormat returns empty string for non-integer values', t => {
   const locale = defaultLocale(),
         self = { context: { dataflow: { locale: () => locale } } },
         abbrev = monthAbbrevFormat.bind(self);
 
-  assert.strictEqual(abbrev(0), 'Jan');
-  assert.strictEqual(abbrev(NaN), '');
-  assert.strictEqual(abbrev(1.1), '');
-  assert.strictEqual(abbrev('Missing'), '');
-  assert.strictEqual(abbrev(1), 'Feb');
+  t.equal(abbrev(0), 'Jan');
+  t.equal(abbrev(NaN), '');
+  t.equal(abbrev(1.1), '');
+  t.equal(abbrev('Missing'), '');
+  t.equal(abbrev(1), 'Feb');
+  t.end();
 });

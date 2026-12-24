@@ -1,12 +1,12 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import * as vega from '../build/index.js';
 
-test('peek returns last element of a sequence', () => {
-  assert.strictEqual(vega.peek([1]), 1);
-  assert.strictEqual(vega.peek([1,2,3]), 3);
-  assert.strictEqual(vega.peek([]), undefined);
-  assert.strictEqual(vega.peek('1'), '1');
-  assert.strictEqual(vega.peek('123'), '3');
-  assert.strictEqual(vega.peek(''), undefined);
+tape('peek returns last element of a sequence', t => {
+  t.equal(vega.peek([1]), 1);
+  t.equal(vega.peek([1,2,3]), 3);
+  t.equal(vega.peek([]), undefined);
+  t.equal(vega.peek('1'), '1');
+  t.equal(vega.peek('123'), '3');
+  t.equal(vega.peek(''), undefined);
+  t.end();
 });

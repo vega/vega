@@ -1,12 +1,12 @@
-import { test } from 'node:test';
-import compareOutput from './util.js';
+import test from './util.js';
+import tape from 'tape';
 
-test('vg2png generates PNG output', () => {
+tape('vg2png generates PNG output', t => {
   const cmd = './bin/vg2png test/resources/bar.vg.json';
-  return compareOutput(cmd, 'vg2png-test.png', true);
+  test(t, cmd, 'vg2png-test.png', true);
 });
 
-test('vg2png generates scaled PNG output', () => {
+tape('vg2png generates scaled PNG output', t => {
   const cmd = './bin/vg2png --scale 2 test/resources/bar.vg.json';
-  return compareOutput(cmd, 'vg2png-test-scaled.png', true);
+  test(t, cmd, 'vg2png-test-scaled.png', true);
 });

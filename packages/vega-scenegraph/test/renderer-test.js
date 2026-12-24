@@ -1,50 +1,55 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import {Renderer} from '../index.js';
 
-test('Renderer should support argument free constructor', () => {
+tape('Renderer should support argument free constructor', t => {
   const r = new Renderer();
-  assert.strictEqual(r._el, null);
-  assert.strictEqual(r._bgcolor, null);
+  t.equal(r._el, null);
+  t.equal(r._bgcolor, null);
+  t.end();
 });
 
-test('Renderer should initialize', () => {
+tape('Renderer should initialize', t => {
   const el = {};
   const o = [1, 1];
   const r = new Renderer();
   const s = r.initialize(el, 1, 2, o);
-  assert.strictEqual(s, r);
-  assert.strictEqual(r._el, el);
-  assert.strictEqual(r.element(), el);
-  assert.strictEqual(r._width, 1);
-  assert.strictEqual(r._height, 2);
-  assert.deepStrictEqual(r._origin, o);
+  t.equal(s, r);
+  t.equal(r._el, el);
+  t.equal(r.element(), el);
+  t.equal(r._width, 1);
+  t.equal(r._height, 2);
+  t.deepEqual(r._origin, o);
+  t.end();
 });
 
-test('Renderer should resize', () => {
+tape('Renderer should resize', t => {
   const o = [10, 10];
   const r = new Renderer();
   const s = r.resize(100, 200, o);
-  assert.strictEqual(s, r);
-  assert.strictEqual(r._width, 100);
-  assert.strictEqual(r._height, 200);
-  assert.deepStrictEqual(r._origin, o);
+  t.equal(s, r);
+  t.equal(r._width, 100);
+  t.equal(r._height, 200);
+  t.deepEqual(r._origin, o);
+  t.end();
 });
 
-test('Renderer should set background color', () => {
+tape('Renderer should set background color', t => {
   const r = new Renderer();
   const s = r.background('steelblue');
-  assert.strictEqual(s, r);
-  assert.strictEqual(r._bgcolor, 'steelblue');
+  t.equal(s, r);
+  t.equal(r._bgcolor, 'steelblue');
+  t.end();
 });
 
-test('Renderer should use zero-padding if none is provided', () => {
+tape('Renderer should use zero-padding if none is provided', t => {
   const r = new Renderer().resize(100, 200, null);
-  assert.deepStrictEqual(r._origin, [0, 0]);
+  t.deepEqual(r._origin, [0, 0]);
+  t.end();
 });
 
-test('Renderer should return self from render method', () => {
+tape('Renderer should return self from render method', t => {
   const r = new Renderer();
   const s = r.render();
-  assert.strictEqual(s, r);
+  t.equal(s, r);
+  t.end();
 });

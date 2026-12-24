@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import fs from 'fs';
 import {PNG} from 'pngjs';
 import blazediff from '@blazediff/core';
@@ -44,11 +43,12 @@ function render(scene, w, h) {
     .toBuffer();
 }
 
-async function renderAsync(scene, w, h) {
-  const renderer = await new Renderer(loader({mode: 'http', baseURL: './test/resources/'}))
+function renderAsync(scene, w, h, callback) {
+  new Renderer(loader({mode: 'http', baseURL: './test/resources/'}))
     .initialize(null, w, h)
-    .renderAsync(scene);
-  return renderer.canvas().toBuffer();
+    .renderAsync(scene)
+    .then(r => { callback(r.canvas().toBuffer()); })
+    .catch(() => { callback(null); });
 }
 
 function clearPathCache(mark) {
@@ -58,24 +58,26 @@ function clearPathCache(mark) {
   return mark;
 }
 
-test('CanvasRenderer should support argument free constructor', () => {
+tape('CanvasRenderer should support argument free constructor', t => {
   const r = new Renderer();
-  assert.ok(!r.canvas());
-  assert.ok(!r.context());
+  t.notOk(r.canvas());
+  t.notOk(r.context());
+  t.end();
 });
 
-test('CanvasRenderer should use DOM if available', () => {
+tape('CanvasRenderer should use DOM if available', t => {
   global.document = (new jsdom.JSDOM()).window.document;
 
   const r = new Renderer().initialize(document.body, 100, 100);
-  assert.strictEqual(r.element(), document.body);
-  assert.strictEqual(r.canvas(), document.body.childNodes[0]);
-  assert.strictEqual(r.canvas().style.getPropertyValue('vertical-align'), 'bottom');
+  t.strictEqual(r.element(), document.body);
+  t.strictEqual(r.canvas(), document.body.childNodes[0]);
+  t.strictEqual(r.canvas().style.getPropertyValue('vertical-align'), 'bottom');
 
   delete global.document;
+  t.end();
 });
 
-test('CanvasRenderer should update canvas style size when devicePixelRatio returns to 1', () => {
+tape('CanvasRenderer should update canvas style size when devicePixelRatio returns to 1', t => {
   const dom = new jsdom.JSDOM();
   global.document = dom.window.document;
   global.window = dom.window;
@@ -88,35 +90,37 @@ test('CanvasRenderer should update canvas style size when devicePixelRatio retur
 
   setDPR(2);
   r.resize(450, 300);
-  assert.strictEqual(canvas.width, 900);
-  assert.strictEqual(canvas.style.width, '450px');
-  assert.strictEqual(canvas.style.height, '300px');
+  t.strictEqual(canvas.width, 900);
+  t.strictEqual(canvas.style.width, '450px');
+  t.strictEqual(canvas.style.height, '300px');
 
   setDPR(1);
   r.resize(650, 400);
-  assert.strictEqual(canvas.width, 650);
-  assert.strictEqual(canvas.style.width, '650px');
-  assert.strictEqual(canvas.style.height, '400px');
+  t.strictEqual(canvas.width, 650);
+  t.strictEqual(canvas.style.width, '650px');
+  t.strictEqual(canvas.style.height, '400px');
 
   delete global.document;
   delete global.window;
   delete global.HTMLElement;
+  t.end();
 });
 
-test('CanvasRenderer should render scenegraph to canvas', () => {
+tape('CanvasRenderer should render scenegraph to canvas', t => {
   const scene = loadScene('scenegraph-rect.json');
   const image = render(scene, 400, 200);
   generate('png/scenegraph-rect.png', image);
   const file = load('png/scenegraph-rect.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
+  t.end();
 });
 
-test('CanvasRenderer should support clipping and gradients', () => {
+tape('CanvasRenderer should support clipping and gradients', t => {
   const scene = loadScene('scenegraph-defs.json');
   let image = render(scene, 102, 102);
   generate('png/scenegraph-defs.png', image);
   let file = load('png/scenegraph-defs.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
 
   const scene2 = loadScene('scenegraph-defs.json');
   scene2.items[0].clip = false;
@@ -124,18 +128,20 @@ test('CanvasRenderer should support clipping and gradients', () => {
   image = render(scene2, 102, 102);
   generate('png/scenegraph-defs2.png', image);
   file = load('png/scenegraph-defs2.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
+  t.end();
 });
 
-test('CanvasRenderer should support axes, legends and sub-groups', () => {
+tape('CanvasRenderer should support axes, legends and sub-groups', t => {
   const scene = loadScene('scenegraph-barley.json');
   const image = render(scene, 360, 740);
   generate('png/scenegraph-barley.png', image);
   const file = load('png/scenegraph-barley.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
+  t.end();
 });
 
-test('CanvasRenderer should support full redraw', () => {
+tape('CanvasRenderer should support full redraw', t => {
   const scene = loadScene('scenegraph-rect.json');
   const r = new Renderer()
     .initialize(null, 400, 200)
@@ -153,7 +159,7 @@ test('CanvasRenderer should support full redraw', () => {
   let image = r.canvas().toBuffer();
   generate('png/scenegraph-full-redraw.png', image);
   let file = load('png/scenegraph-full-redraw.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
 
   mark.pop();
   r.render(scene);
@@ -161,10 +167,11 @@ test('CanvasRenderer should support full redraw', () => {
   image = r.canvas().toBuffer();
   generate('png/scenegraph-single-redraw.png', image);
   file = load('png/scenegraph-single-redraw.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
+  t.end();
 });
 
-test('CanvasRenderer should support enter-item redraw', () => {
+tape('CanvasRenderer should support enter-item redraw', t => {
   const scene = loadScene('scenegraph-rect.json');
   const r = new Renderer()
     .initialize(null, 400, 200)
@@ -189,10 +196,11 @@ test('CanvasRenderer should support enter-item redraw', () => {
   const image = r.canvas().toBuffer();
   generate('png/scenegraph-enter-redraw.png', image);
   const file = load('png/scenegraph-enter-redraw.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
+  t.end();
 });
 
-test('CanvasRenderer should support exit-item redraw', () => {
+tape('CanvasRenderer should support exit-item redraw', t => {
   const scene = loadScene('scenegraph-rect.json');
   const r = new Renderer()
     .initialize(null, 400, 200)
@@ -207,10 +215,11 @@ test('CanvasRenderer should support exit-item redraw', () => {
   const image = r.canvas().toBuffer();
   generate('png/scenegraph-exit-redraw.png', image);
   const file = load('png/scenegraph-exit-redraw.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
+  t.end();
 });
 
-test('CanvasRenderer should support single-item redraw', () => {
+tape('CanvasRenderer should support single-item redraw', t => {
   const scene = loadScene('scenegraph-rect.json');
   const r = new Renderer()
     .initialize(null, 400, 200)
@@ -228,10 +237,11 @@ test('CanvasRenderer should support single-item redraw', () => {
   const image = r.canvas().toBuffer();
   generate('png/scenegraph-single-redraw.png', image);
   const file = load('png/scenegraph-single-redraw.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
+  t.end();
 });
 
-test('CanvasRenderer should support multi-item redraw', () => {
+tape('CanvasRenderer should support multi-item redraw', t => {
   const scene = sceneFromJSON(sceneToJSON(marks['line-1']));
   const r = new Renderer()
     .initialize(null, 400, 400)
@@ -249,10 +259,11 @@ test('CanvasRenderer should support multi-item redraw', () => {
   const image = r.canvas().toBuffer();
   generate('png/scenegraph-line-redraw.png', image);
   const file = load('png/scenegraph-line-redraw.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
+  t.end();
 });
 
-test('CanvasRenderer should support enter-group redraw', () => {
+tape('CanvasRenderer should support enter-group redraw', t => {
   let scene = loadScene('scenegraph-barley.json');
   const r = new Renderer()
     .initialize(null, 500, 600)
@@ -269,10 +280,11 @@ test('CanvasRenderer should support enter-group redraw', () => {
   const image = r.render(scene).canvas().toBuffer();
   generate('png/scenegraph-enter-group-redraw.png', image);
   const file = load('png/scenegraph-enter-group-redraw.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
+  t.end();
 });
 
-test('CanvasRenderer should skip empty item sets', () => {
+tape('CanvasRenderer should skip empty item sets', t => {
   const scene = {marktype:'', items:[]};
   const types = [
     'arc',
@@ -291,136 +303,158 @@ test('CanvasRenderer should skip empty item sets', () => {
   for (let i=0; i<types.length; ++i) {
     scene.marktype = types[i];
     image = render(scene, 500, 500);
-    assert.strictEqual(comparePNGs(image, file), 0);
+    t.equal(comparePNGs(image, file), 0);
   }
+  t.end();
 });
 
-test('CanvasRenderer should render arc mark', () => {
+tape('CanvasRenderer should render arc mark', t => {
   const image = render(marks.arc, 500, 500);
   generate('png/marks-arc.png', image);
   const file = load('png/marks-arc.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
+  t.end();
 });
 
-test('CanvasRenderer should render horizontal area mark', () => {
+tape('CanvasRenderer should render horizontal area mark', t => {
   let image = render(marks['area-h'], 500, 500);
   generate('png/marks-area-h.png', image);
   const file = load('png/marks-area-h.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
 
   // clear path cache and re-render
   image = render(clearPathCache(marks['area-h']), 500, 500);
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
+  t.end();
 });
 
-test('CanvasRenderer should render vertical area mark', () => {
+tape('CanvasRenderer should render vertical area mark', t => {
   let image = render(marks['area-v'], 500, 500);
   generate('png/marks-area-v.png', image);
   const file = load('png/marks-area-v.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
 
   // clear path cache and re-render
   image = render(clearPathCache(marks['area-v']), 500, 500);
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
+  t.end();
 });
 
-test('CanvasRenderer should render area mark with breaks', () => {
+tape('CanvasRenderer should render area mark with breaks', t => {
   const image = render(marks['area-breaks'], 500, 500);
   generate('png/marks-area-breaks.png', image);
   const file = load('png/marks-area-breaks.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
+  t.end();
 });
 
-test('CanvasRenderer should render trail mark', () => {
+tape('CanvasRenderer should render trail mark', t => {
   const image = render(marks['trail'], 500, 500);
   generate('png/marks-area-trail.png', image);
   const file = load('png/marks-area-trail.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
+  t.end();
 });
 
-test('CanvasRenderer should render group mark', () => {
+tape('CanvasRenderer should render group mark', t => {
   const image = render(marks.group, 500, 500);
   generate('png/marks-group.png', image);
   const file = load('png/marks-group.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
+  t.end();
 });
 
-test('CanvasRenderer should render image mark', async () => {
-  const image = await renderAsync(marks.image, 500, 500);
-  generate('png/marks-image.png', image);
-  const file = load('png/marks-image.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+tape('CanvasRenderer should render image mark', t => {
+  renderAsync(marks.image, 500, 500, image => {
+    generate('png/marks-image.png', image);
+    const file = load('png/marks-image.png');
+    t.equal(comparePNGs(image, file), 0);
+    t.end();
+  });
 });
 
-test('CanvasRenderer should skip invalid image', async () => {
+tape('CanvasRenderer should skip invalid image', t => {
   const scene = sceneFromJSON({
     marktype: 'image',
     items: [{url: 'does_not_exist.png'}]
   });
-  const image = await renderAsync(scene, 500, 500);
-  generate('png/marks-empty.png', image);
-  const file = load('png/marks-empty.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  renderAsync(scene, 500, 500, image => {
+    if (image != null) {
+      generate('png/marks-empty.png', image);
+      const file = load('png/marks-empty.png');
+      t.equal(comparePNGs(image, file), 0);
+    } else {
+      t.fail('Image rendering failed');
+    }
+    t.end();
+  });
 });
 
-test('CanvasRenderer should render line mark', () => {
+tape('CanvasRenderer should render line mark', t => {
   let image = render(marks['line-1'], 500, 500);
   generate('png/marks-line-1.png', image);
   let file = load('png/marks-line-1.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
 
   image = render(marks['line-2'], 500, 500);
   generate('png/marks-line-2.png', image);
   file = load('png/marks-line-2.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
 
   // clear path cache and re-render
   image = render(clearPathCache(marks['line-2']), 500, 500);
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
+  t.end();
 });
 
-test('CanvasRenderer should render line mark with breaks', () => {
+tape('CanvasRenderer should render line mark with breaks', t => {
   const image = render(marks['line-breaks'], 500, 500);
   generate('png/marks-line-breaks.png', image);
   const file = load('png/marks-line-breaks.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
+  t.end();
 });
 
-test('CanvasRenderer should render path mark', () => {
+tape('CanvasRenderer should render path mark', t => {
   let image = render(marks.path, 500, 500);
   generate('png/marks-path.png', image);
   const file = load('png/marks-path.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
 
   // clear path cache and re-render
   image = render(clearPathCache(marks.path), 500, 500);
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
+  t.end();
 });
 
-test('CanvasRenderer should render rect mark', () => {
+tape('CanvasRenderer should render rect mark', t => {
   const image = render(marks.rect, 500, 500);
   generate('png/marks-rect.png', image);
   const file = load('png/marks-rect.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
+  t.end();
 });
 
-test('CanvasRenderer should render rule mark', () => {
+tape('CanvasRenderer should render rule mark', t => {
   const image = render(marks.rule, 500, 500);
   generate('png/marks-rule.png', image);
   const file = load('png/marks-rule.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
+  t.end();
 });
 
-test('CanvasRenderer should render symbol mark', () => {
+tape('CanvasRenderer should render symbol mark', t => {
   const image = render(marks.symbol, 500, 500);
   generate('png/marks-symbol.png', image);
   const file = load('png/marks-symbol.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
+  t.end();
 });
 
-test('CanvasRenderer should render text mark', () => {
+tape('CanvasRenderer should render text mark', t => {
   const image = render(marks.text, 500, 500);
   generate('png/marks-text.png', image);
   const file = load('png/marks-text.png');
-  assert.strictEqual(comparePNGs(image, file), 0);
+  t.equal(comparePNGs(image, file), 0);
+  t.end();
 });

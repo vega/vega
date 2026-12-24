@@ -1,11 +1,10 @@
 import fs from 'fs';
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import * as vega from '../index.js';
 import specsValid from './specs-valid.json' with { type: 'json' };
 
 // Set the GENERATE_SCENES environment variable to regenerate golden scenes
-// instead of comparing, e.g.: GENERATE_SCENES=1 node --test test/scene-test.js
+// instead of comparing, e.g.: GENERATE_SCENES=1 npx tape test/scene-test.js
 const GENERATE_SCENES = !!process.env.GENERATE_SCENES; // flag to generate test scenes
 const OUTPUT_FAILURES = false; // flag to write scenes upon test failure
 const specdir = process.cwd() + '/test/specs-valid/';
@@ -20,8 +19,10 @@ vega.setRandom(vega.randomLCG(123456789));
 // Standardize font metrics to suppress cross-platform variance.
 vega.textMetrics.canvas(false);
 
-test('Vega generates scenegraphs for specifications', async () => {
-  const results = await Promise.allSettled(specs.map(async (name, index) => {
+tape('Vega generates scenegraphs for specifications', t => {
+  let count = specs.length;
+
+  specs.forEach(async function(name, index) {
     try {
       const path = testdir + name + '.json',
             spec = JSON.parse(fs.readFileSync(specdir + name + '.vg.json')),
@@ -53,14 +54,14 @@ test('Vega generates scenegraphs for specifications', async () => {
           });
         }
 
-        assert.ok(isEqual, 'scene: ' + name);
+        t.ok(isEqual, 'scene: ' + name);
       }
     } catch (err) {
-      throw new Error('scene: ' + name, {cause: err});
+      // eslint-disable-next-line no-console
+      console.error('ERROR', err);
+      t.fail(name);
+    } finally {
+      if (--count === 0) t.end();
     }
-  }));
-  const errors = results.filter(result => result.status === 'rejected').map(result => result.reason);
-  if (errors.length) {
-    throw new AggregateError(errors, errors.map(error => error.message).join(', '));
-  }
+  });
 });

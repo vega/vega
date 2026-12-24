@@ -33,7 +33,7 @@
     "url": "https://github.com/vega/vega/issues"
   },
   "scripts": {
-    "test": "node --test 'test/**/*-test.js'"
+    "test": "tape 'test/**/*-test.js'"
   },
   "dependencies": {
     "canvas": "^3.2.3",

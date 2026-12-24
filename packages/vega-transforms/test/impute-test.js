@@ -1,10 +1,9 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import {field} from 'vega-util';
 import {Dataflow, changeset} from 'vega-dataflow';
 import {collect as Collect, impute as Impute} from '../index.js';
 
-test('Impute imputes missing tuples', () => {
+tape('Impute imputes missing tuples', t => {
   const data = [
     {'x': 0, 'y': 28, 'c':0},
     {'x': 0, 'y': 55, 'c':1},
@@ -29,23 +28,25 @@ test('Impute imputes missing tuples', () => {
   df.pulse(co, changeset().insert(data)).run();
 
   let p = im.pulse;
-  assert.strictEqual(p.add.length, 4);
-  assert.strictEqual(p.add[3].c, 1);
-  assert.strictEqual(p.add[3].x, 1);
-  assert.strictEqual(p.add[3].y, -1);
+  t.equal(p.add.length, 4);
+  t.equal(p.add[3].c, 1);
+  t.equal(p.add[3].x, 1);
+  t.equal(p.add[3].y, -1);
 
   ['min', 'max', 'mean', 'median'].forEach(method => {
     df.update(m, method).run();
     p = im.pulse;
-    assert.strictEqual(p.rem.length, 1);
-    assert.strictEqual(p.add.length, 1);
-    assert.strictEqual(p.add[0].c, 1);
-    assert.strictEqual(p.add[0].x, 1);
-    assert.strictEqual(p.add[0].y, 55);
+    t.equal(p.rem.length, 1);
+    t.equal(p.add.length, 1);
+    t.equal(p.add[0].c, 1);
+    t.equal(p.add[0].x, 1);
+    t.equal(p.add[0].y, 55);
   });
+
+  t.end();
 });
 
-test('Impute imputes missing tuples for provided domain', () => {
+tape('Impute imputes missing tuples for provided domain', t => {
   const data = [
     {c: 0, x: 0, y: 28},
     {c: 1, x: 0, y: 55},
@@ -76,15 +77,17 @@ test('Impute imputes missing tuples for provided domain', () => {
   df.pulse(co, changeset().insert(data.slice(0, 3))).run();
 
   const p = im.pulse;
-  assert.strictEqual(p.add.length, 8);
+  t.equal(p.add.length, 8);
   for (let i=0; i<data.length; ++i) {
-    assert.strictEqual(p.add[i].c, data[i].c);
-    assert.strictEqual(p.add[i].x, data[i].x);
-    assert.strictEqual(p.add[i].y, data[i].y);
+    t.equal(p.add[i].c, data[i].c);
+    t.equal(p.add[i].x, data[i].x);
+    t.equal(p.add[i].y, data[i].y);
   }
+
+  t.end();
 });
 
-test('Impute imputes missing tuples without groupby', () => {
+tape('Impute imputes missing tuples without groupby', t => {
   const data = [
     {x: 0, y: 28},
     {x: 1, y: 43},
@@ -109,10 +112,12 @@ test('Impute imputes missing tuples without groupby', () => {
   df.pulse(co, changeset().insert(data.slice(0, 2))).run();
 
   const p = im.pulse;
-  assert.strictEqual(p.add.length, 4);
+  t.equal(p.add.length, 4);
   for (let i=0; i<data.length; ++i) {
-    assert.strictEqual(p.add[i].c, data[i].c);
-    assert.strictEqual(p.add[i].x, data[i].x);
-    assert.strictEqual(p.add[i].y, data[i].y);
+    t.equal(p.add[i].c, data[i].c);
+    t.equal(p.add[i].x, data[i].x);
+    t.equal(p.add[i].y, data[i].y);
   }
+
+  t.end();
 });

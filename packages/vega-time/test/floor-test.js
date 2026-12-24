@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import * as vega from '../index.js';
 import { local, utc } from './util.js';
 const UNITS = [
@@ -57,11 +56,11 @@ function floor(unit, date) {
   }
 }
 
-function testFloor(data, f, g) {
-  data.forEach(d => assert.strictEqual(+f(d.date), +g(d)));
+function testFloor(t, data, f, g) {
+  data.forEach(d => t.equal(+f(d.date), +g(d)));
 }
 
-test('timeFloor generates local floor function', () => {
+tape('timeFloor generates local floor function', t => {
   const data = [
     // w is the Sunday-based week number, iw the ISO week number, mon the Monday starting
     // that ISO week, and u the JavaScript day of the week
@@ -72,13 +71,15 @@ test('timeFloor generates local floor function', () => {
   ];
   data.forEach(o => o.date = local(o.y, o.m, o.d));
 
-  UNITS.forEach(u => testFloor(data,
+  UNITS.forEach(u => testFloor(t, data,
     vega.timeFloor(u.split('-')),
     floor(u, local)
   ));
+
+  t.end();
 });
 
-test('utcFloor generates utc floor function', () => {
+tape('utcFloor generates utc floor function', t => {
   const data = [
     // w is the Sunday-based week number, iw the ISO week number, mon the Monday starting
     // that ISO week, and u the JavaScript day of the week
@@ -89,104 +90,116 @@ test('utcFloor generates utc floor function', () => {
   ];
   data.forEach(o => o.date = utc(o.y, o.m, o.d));
 
-  UNITS.forEach(u => testFloor(data,
+  UNITS.forEach(u => testFloor(t, data,
     vega.utcFloor(u.split('-')),
     floor(u, utc)
   ));
+
+  t.end();
 });
 
-test('timeFloor uses ISO 8601 boundaries for isoweek', () => {
+tape('timeFloor uses ISO 8601 boundaries for isoweek', t => {
   const yw = ['year', 'isoweek'];
 
   // every day of an ISO week floors to that week's Monday
   for (let d = 26; d <= 32; ++d) {
-    assert.strictEqual(+vega.timeFloor(yw)(local(2011, 11, d)), +local(2011, 11, 26));
-    assert.strictEqual(+vega.utcFloor(yw)(utc(2011, 11, d)), +utc(2011, 11, 26));
+    t.equal(+vega.timeFloor(yw)(local(2011, 11, d)), +local(2011, 11, 26));
+    t.equal(+vega.utcFloor(yw)(utc(2011, 11, d)), +utc(2011, 11, 26));
   }
 
   // week 1 is the week containing January 4, so it can start in the previous calendar year
-  assert.strictEqual(+vega.timeFloor(yw)(local(2013, 0, 1)), +local(2012, 11, 31));
-  assert.strictEqual(+vega.utcFloor(yw)(utc(2013, 0, 1)), +utc(2012, 11, 31));
+  t.equal(+vega.timeFloor(yw)(local(2013, 0, 1)), +local(2012, 11, 31));
+  t.equal(+vega.utcFloor(yw)(utc(2013, 0, 1)), +utc(2012, 11, 31));
 
   // and January 1-3 can belong to the last week of the previous week-numbering year
-  assert.strictEqual(+vega.timeFloor(yw)(local(2010, 0, 3)), +local(2009, 11, 28));
-  assert.strictEqual(+vega.utcFloor(yw)(utc(2010, 0, 3)), +utc(2009, 11, 28));
+  t.equal(+vega.timeFloor(yw)(local(2010, 0, 3)), +local(2009, 11, 28));
+  t.equal(+vega.utcFloor(yw)(utc(2010, 0, 3)), +utc(2009, 11, 28));
 
   // the Sunday-based week unit is unaffected, and still floors to the preceding Sunday
-  assert.strictEqual(+vega.timeFloor(['year', 'week'])(local(2013, 0, 1)), +local(2012, 11, 30));
-  assert.strictEqual(+vega.utcFloor(['year', 'week'])(utc(2013, 0, 1)), +utc(2012, 11, 30));
+  t.equal(+vega.timeFloor(['year', 'week'])(local(2013, 0, 1)), +local(2012, 11, 30));
+  t.equal(+vega.utcFloor(['year', 'week'])(utc(2013, 0, 1)), +utc(2012, 11, 30));
+
+  t.end();
 });
 
-test('timeFloor handles step parameter', () => {
+tape('timeFloor handles step parameter', t => {
   const d1 = local(2020, 5, 15),
         d2 = local(2020, 5, 22),
         yq = ['year', 'quarter'],
         yw = ['year', 'week'];
 
-  assert.strictEqual(+vega.timeFloor(yq)(d1), +local(2020, 3, 1));
-  assert.strictEqual(+vega.timeFloor(yq, 1)(d1), +local(2020, 3, 1));
-  assert.strictEqual(+vega.timeFloor(yq, 2)(d1), +local(2020, 0, 1));
+  t.equal(+vega.timeFloor(yq)(d1), +local(2020, 3, 1));
+  t.equal(+vega.timeFloor(yq, 1)(d1), +local(2020, 3, 1));
+  t.equal(+vega.timeFloor(yq, 2)(d1), +local(2020, 0, 1));
 
-  assert.strictEqual(+vega.timeFloor(yw)(d1), +local(2020, 5, 14));
-  assert.strictEqual(+vega.timeFloor(yw, 1)(d1), +local(2020, 5, 14));
-  assert.strictEqual(+vega.timeFloor(yw, 2)(d1), +local(2020, 5, 7));
-  assert.strictEqual(+vega.timeFloor(yw, 3)(d1), +local(2020, 4, 31));
-  assert.strictEqual(+vega.timeFloor(yw, 4)(d1), +local(2020, 4, 24));
-  assert.strictEqual(+vega.timeFloor(yw, 4)(d2), +local(2020, 5, 21));
+  t.equal(+vega.timeFloor(yw)(d1), +local(2020, 5, 14));
+  t.equal(+vega.timeFloor(yw, 1)(d1), +local(2020, 5, 14));
+  t.equal(+vega.timeFloor(yw, 2)(d1), +local(2020, 5, 7));
+  t.equal(+vega.timeFloor(yw, 3)(d1), +local(2020, 4, 31));
+  t.equal(+vega.timeFloor(yw, 4)(d1), +local(2020, 4, 24));
+  t.equal(+vega.timeFloor(yw, 4)(d2), +local(2020, 5, 21));
+
+  t.end();
 });
 
-test('utcFloor handles step parameter', () => {
+tape('utcFloor handles step parameter', t => {
   const d1 = utc(2020, 5, 15),
         d2 = utc(2020, 5, 22),
         yq = ['year', 'quarter'],
         yw = ['year', 'week'];
 
-  assert.strictEqual(+vega.utcFloor(yq)(d1), +utc(2020, 3, 1));
-  assert.strictEqual(+vega.utcFloor(yq, 1)(d1), +utc(2020, 3, 1));
-  assert.strictEqual(+vega.utcFloor(yq, 2)(d1), +utc(2020, 0, 1));
+  t.equal(+vega.utcFloor(yq)(d1), +utc(2020, 3, 1));
+  t.equal(+vega.utcFloor(yq, 1)(d1), +utc(2020, 3, 1));
+  t.equal(+vega.utcFloor(yq, 2)(d1), +utc(2020, 0, 1));
 
-  assert.strictEqual(+vega.utcFloor(yw)(d1), +utc(2020, 5, 14));
-  assert.strictEqual(+vega.utcFloor(yw, 1)(d1), +utc(2020, 5, 14));
-  assert.strictEqual(+vega.utcFloor(yw, 2)(d1), +utc(2020, 5, 7));
-  assert.strictEqual(+vega.utcFloor(yw, 3)(d1), +utc(2020, 4, 31));
-  assert.strictEqual(+vega.utcFloor(yw, 4)(d1), +utc(2020, 4, 24));
-  assert.strictEqual(+vega.utcFloor(yw, 4)(d2), +utc(2020, 5, 21));
+  t.equal(+vega.utcFloor(yw)(d1), +utc(2020, 5, 14));
+  t.equal(+vega.utcFloor(yw, 1)(d1), +utc(2020, 5, 14));
+  t.equal(+vega.utcFloor(yw, 2)(d1), +utc(2020, 5, 7));
+  t.equal(+vega.utcFloor(yw, 3)(d1), +utc(2020, 4, 31));
+  t.equal(+vega.utcFloor(yw, 4)(d1), +utc(2020, 4, 24));
+  t.equal(+vega.utcFloor(yw, 4)(d2), +utc(2020, 5, 21));
+
+  t.end();
 });
 
-test('timeFloor handles step parameter for isoweek', () => {
+tape('timeFloor handles step parameter for isoweek', t => {
   const d1 = local(2020, 5, 15),
         d2 = local(2020, 5, 22),
         d3 = local(2020, 6, 6),
         yw = ['year', 'isoweek'];
 
-  assert.strictEqual(+vega.timeFloor(yw)(d1), +local(2020, 5, 15));
-  assert.strictEqual(+vega.timeFloor(yw, 1)(d1), +local(2020, 5, 15));
-  assert.strictEqual(+vega.timeFloor(yw, 2)(d1), +local(2020, 5, 15));
-  assert.strictEqual(+vega.timeFloor(yw, 2)(d2), +local(2020, 5, 15));
-  assert.strictEqual(+vega.timeFloor(yw, 4)(d2), +local(2020, 5, 15));
+  t.equal(+vega.timeFloor(yw)(d1), +local(2020, 5, 15));
+  t.equal(+vega.timeFloor(yw, 1)(d1), +local(2020, 5, 15));
+  t.equal(+vega.timeFloor(yw, 2)(d1), +local(2020, 5, 15));
+  t.equal(+vega.timeFloor(yw, 2)(d2), +local(2020, 5, 15));
+  t.equal(+vega.timeFloor(yw, 4)(d2), +local(2020, 5, 15));
 
-  assert.strictEqual(+vega.timeFloor(yw)(d3), +local(2020, 6, 6));
-  assert.strictEqual(+vega.timeFloor(yw, 2)(d3), +local(2020, 5, 29));
-  assert.strictEqual(+vega.timeFloor(yw, 3)(d3), +local(2020, 6, 6));
-  assert.strictEqual(+vega.timeFloor(yw, 4)(d3), +local(2020, 5, 15));
+  t.equal(+vega.timeFloor(yw)(d3), +local(2020, 6, 6));
+  t.equal(+vega.timeFloor(yw, 2)(d3), +local(2020, 5, 29));
+  t.equal(+vega.timeFloor(yw, 3)(d3), +local(2020, 6, 6));
+  t.equal(+vega.timeFloor(yw, 4)(d3), +local(2020, 5, 15));
+
+  t.end();
 });
 
-test('utcFloor handles step parameter for isoweek', () => {
+tape('utcFloor handles step parameter for isoweek', t => {
   const d1 = utc(2020, 5, 15),
         d2 = utc(2020, 5, 22),
         d3 = utc(2020, 6, 6),
         yw = ['year', 'isoweek'];
 
-  assert.strictEqual(+vega.utcFloor(yw)(d1), +utc(2020, 5, 15));
-  assert.strictEqual(+vega.utcFloor(yw, 1)(d1), +utc(2020, 5, 15));
-  assert.strictEqual(+vega.utcFloor(yw, 2)(d1), +utc(2020, 5, 15));
-  assert.strictEqual(+vega.utcFloor(yw, 2)(d2), +utc(2020, 5, 15));
-  assert.strictEqual(+vega.utcFloor(yw, 4)(d2), +utc(2020, 5, 15));
+  t.equal(+vega.utcFloor(yw)(d1), +utc(2020, 5, 15));
+  t.equal(+vega.utcFloor(yw, 1)(d1), +utc(2020, 5, 15));
+  t.equal(+vega.utcFloor(yw, 2)(d1), +utc(2020, 5, 15));
+  t.equal(+vega.utcFloor(yw, 2)(d2), +utc(2020, 5, 15));
+  t.equal(+vega.utcFloor(yw, 4)(d2), +utc(2020, 5, 15));
 
-  assert.strictEqual(+vega.utcFloor(yw)(d3), +utc(2020, 6, 6));
-  assert.strictEqual(+vega.utcFloor(yw, 2)(d3), +utc(2020, 5, 29));
-  assert.strictEqual(+vega.utcFloor(yw, 3)(d3), +utc(2020, 6, 6));
-  assert.strictEqual(+vega.utcFloor(yw, 4)(d3), +utc(2020, 5, 15));
+  t.equal(+vega.utcFloor(yw)(d3), +utc(2020, 6, 6));
+  t.equal(+vega.utcFloor(yw, 2)(d3), +utc(2020, 5, 29));
+  t.equal(+vega.utcFloor(yw, 3)(d3), +utc(2020, 6, 6));
+  t.equal(+vega.utcFloor(yw, 4)(d3), +utc(2020, 5, 15));
+
+  t.end();
 });
 
 // The calendar repeats every 400 years, so flooring a date in years 0-99 by units that
@@ -195,7 +208,7 @@ test('utcFloor handles step parameter for isoweek', () => {
 const CYCLES = 5;
 const REFERENCE_YEAR = CYCLES * 400;
 
-function testTwoDigitYears(floorFn, setYear, getYear) {
+function testTwoDigitYears(t, floorFn, setYear, getYear) {
   const days = [[0, 1], [0, 3], [1, 29], [5, 15], [11, 31]];
   [0, 1, 4, 50, 99].forEach(y => days.forEach(([m, d]) => {
     if (m === 1 && y % 4) return; // skip Feb 29 in non-leap years (year 0 is leap)
@@ -207,17 +220,19 @@ function testTwoDigitYears(floorFn, setYear, getYear) {
       setYear.call(date, y);
       const expected = new Date(+later);
       setYear.call(expected, getYear.call(later) - REFERENCE_YEAR);
-      assert.strictEqual(+f(+date), +expected, `${unit} ${y}-${m + 1}-${d}`);
+      t.equal(+f(+date), +expected, `${unit} ${y}-${m + 1}-${d}`);
     });
   }));
 }
 
-test('timeFloor handles years 0-99', () => {
+tape('timeFloor handles years 0-99', t => {
   const P = Date.prototype;
-  testTwoDigitYears(vega.timeFloor, P.setFullYear, P.getFullYear);
+  testTwoDigitYears(t, vega.timeFloor, P.setFullYear, P.getFullYear);
+  t.end();
 });
 
-test('utcFloor handles years 0-99', () => {
+tape('utcFloor handles years 0-99', t => {
   const P = Date.prototype;
-  testTwoDigitYears(vega.utcFloor, P.setUTCFullYear, P.getUTCFullYear);
+  testTwoDigitYears(t, vega.utcFloor, P.setUTCFullYear, P.getUTCFullYear);
+  t.end();
 });

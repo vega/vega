@@ -1,10 +1,9 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import {accessor, falsy, field, truthy} from 'vega-util';
 import {Dataflow, changeset} from 'vega-dataflow';
 import {collect as Collect, filter as Filter} from '../index.js';
 
-test('Filter filters tuples', () => {
+tape('Filter filters tuples', t => {
   const lt3 = accessor(d => d.id < 3, ['id']);
   const baz = accessor(d => d.value === 'baz', ['value']);
 
@@ -22,28 +21,30 @@ test('Filter filters tuples', () => {
 
   df.pulse(c0, changeset().insert(data));
   df.update(e0, truthy).run();
-  assert.deepStrictEqual(c1.value, data);
+  t.deepEqual(c1.value, data);
 
   df.update(e0, falsy).run();
-  assert.strictEqual(c1.value.length, 0);
+  t.equal(c1.value.length, 0);
 
   df.update(e0, lt3).run();
-  assert.deepStrictEqual(c1.value, [data[0]]);
+  t.deepEqual(c1.value, [data[0]]);
 
   df.update(e0, baz).run();
-  assert.deepStrictEqual(c1.value, [data[2]]);
+  t.deepEqual(c1.value, [data[2]]);
 
   df.pulse(c0, changeset().modify(data[0], 'value', 'baz')).run();
-  assert.deepStrictEqual(c1.value, [data[2], data[0]]);
+  t.deepEqual(c1.value, [data[2], data[0]]);
 
   df.pulse(c0, changeset().modify(data[2], 'value', 'foo')).run();
-  assert.deepStrictEqual(c1.value, [data[0]]);
+  t.deepEqual(c1.value, [data[0]]);
 
   df.pulse(c0, changeset().modify(data[1], 'id', 4)).run();
-  assert.deepStrictEqual(c1.value, [data[0]]);
+  t.deepEqual(c1.value, [data[0]]);
+
+  t.end();
 });
 
-test('Filter does not leak memory', () => {
+tape('Filter does not leak memory', t => {
   var df = new Dataflow(),
       c0 = df.add(Collect),
       f0 = df.add(Filter, {expr: field('value'), pulse: c0}),
@@ -59,5 +60,7 @@ test('Filter does not leak memory', () => {
   // burn in by filling up to threshold, then remove all
   df.pulse(c0, changeset().insert(generate())).run();
   df.pulse(c0, changeset().remove(truthy)).run();
-  assert.strictEqual(f0.value.empty, 0, 'Zero empty map entries');
+  t.equal(f0.value.empty, 0, 'Zero empty map entries');
+
+  t.end();
 });

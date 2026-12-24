@@ -1,13 +1,14 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import { contrast, luminance } from '../index.js';
 
-test('luminance calculation extremes', () => {
-  assert.strictEqual(luminance('#000000'), 0);
-  assert.strictEqual(luminance('#FFFFFF'), 1);
+tape('luminance calculation extremes', t => {
+  t.equal(luminance('#000000'), 0);
+  t.equal(luminance('#FFFFFF'), 1);
+  t.end();
 });
 
-test('contrast calculation extremes', () => {
-  assert.strictEqual(contrast('black', 'white'), 21);
-  assert.strictEqual(contrast('black', 'black'), 1);
+tape('contrast calculation extremes', t => {
+  t.equal(contrast('black', 'white'), 21);
+  t.equal(contrast('black', 'black'), 1);
+  t.end();
 });

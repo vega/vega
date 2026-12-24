@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import * as ajv from 'ajv';
 import fs from 'fs';
 import schema from '../build/vega-schema.json' with { type: 'json' };
@@ -16,27 +15,32 @@ addFormats(validator);
 
 const validate = validator.compile(schema);
 
-test('JSON schema is valid', () => {
-  assert.ok(validator.validateSchema(schema));
+tape('JSON schema is valid', t => {
+  t.ok(validator.validateSchema(schema));
+  t.end();
 });
 
-test('JSON schema recognizes valid specifications', () => {
+tape('JSON schema recognizes valid specifications', t => {
   const dir = process.cwd() + '/test/specs-valid/';
   validSpecs.forEach(file => {
     var spec = JSON.parse(fs.readFileSync(dir + file + '.vg.json')),
         valid = validate(spec);
-    assert.ok(valid, 'valid schema: ' + file);
+    t.ok(valid, 'valid schema: ' + file);
     if (!valid) console.log(validate.errors); // eslint-disable-line no-console
   });
+
+  t.end();
 });
 
-test('JSON schema recognizes invalid specifications', () => {
+tape('JSON schema recognizes invalid specifications', t => {
   const dir = process.cwd() + '/test/specs-invalid/';
   invalidSpecs.forEach(file => {
     const specs = JSON.parse(fs.readFileSync(dir + file + '.json'));
     specs.forEach((spec, index) => {
-      assert.ok(!validate(spec),
+      t.notOk(validate(spec),
         'invalid schema (' + index + '): ' + file);
     });
   });
+
+  t.end();
 });

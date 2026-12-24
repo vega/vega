@@ -1,72 +1,75 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import * as vega from '../build/index.js';
 
-test('fastmap maps keys to values', () => {
+tape('fastmap maps keys to values', t => {
   const m = vega.fastmap();
 
   m.set('foo', 1);
   m.set('bar', 2);
   m.set('baz', 3);
 
-  assert.strictEqual(m.has('foo'), true);
-  assert.strictEqual(m.has('bar'), true);
-  assert.strictEqual(m.has('baz'), true);
-  assert.strictEqual(m.has('bak'), false);
+  t.equal(m.has('foo'), true);
+  t.equal(m.has('bar'), true);
+  t.equal(m.has('baz'), true);
+  t.equal(m.has('bak'), false);
 
-  assert.strictEqual(m.get('foo'), 1);
-  assert.strictEqual(m.get('bar'), 2);
-  assert.strictEqual(m.get('baz'), 3);
-  assert.strictEqual(m.get('bak'), undefined);
+  t.equal(m.get('foo'), 1);
+  t.equal(m.get('bar'), 2);
+  t.equal(m.get('baz'), 3);
+  t.equal(m.get('bak'), undefined);
 
-  assert.strictEqual(m.size, 3);
+  t.equal(m.size, 3);
 
   m.delete('foo');
-  assert.strictEqual(m.size, 2);
-  assert.strictEqual(m.empty, 1);
-  assert.strictEqual(m.get('foo'), undefined);
+  t.equal(m.size, 2);
+  t.equal(m.empty, 1);
+  t.equal(m.get('foo'), undefined);
 
   m.set('foo', 4);
-  assert.strictEqual(m.size, 3);
-  assert.strictEqual(m.empty, 0);
-  assert.strictEqual(m.get('foo'), 4);
+  t.equal(m.size, 3);
+  t.equal(m.empty, 0);
+  t.equal(m.get('foo'), 4);
 
   m.delete('bar');
   m.delete('baz');
-  assert.strictEqual(m.size, 1);
-  assert.strictEqual(m.empty, 2);
+  t.equal(m.size, 1);
+  t.equal(m.empty, 2);
 
   m.clean();
-  assert.strictEqual(m.size, 1);
-  assert.strictEqual(m.empty, 0);
+  t.equal(m.size, 1);
+  t.equal(m.empty, 0);
 
   m.clear();
-  assert.strictEqual(m.size, 0);
-  assert.strictEqual(m.empty, 0);
-  assert.strictEqual(m.has('foo'), false);
-  assert.strictEqual(m.get('foo'), undefined);
+  t.equal(m.size, 0);
+  t.equal(m.empty, 0);
+  t.equal(m.has('foo'), false);
+  t.equal(m.get('foo'), undefined);
+
+  t.end();
 });
 
-test('fastmap accepts object as argument', () => {
+tape('fastmap accepts object as argument', t => {
   const m = vega.fastmap({a:1, b:2});
-  assert.strictEqual(m.size, 2);
-  assert.strictEqual(m.empty, 0);
-  assert.strictEqual(m.has('a'), true);
-  assert.strictEqual(m.has('b'), true);
-  assert.strictEqual(m.get('a'), 1);
-  assert.strictEqual(m.get('b'), 2);
+  t.equal(m.size, 2);
+  t.equal(m.empty, 0);
+  t.equal(m.has('a'), true);
+  t.equal(m.has('b'), true);
+  t.equal(m.get('a'), 1);
+  t.equal(m.get('b'), 2);
+  t.end();
 });
 
-test('fastmap supports external clean test', () => {
+tape('fastmap supports external clean test', t => {
   const m = vega.fastmap({a:1, b:2, c:1});
 
   m.test(value => value === 1);
   m.clean();
 
-  assert.strictEqual(m.size, 1);
-  assert.strictEqual(m.empty, 0);
-  assert.strictEqual(m.has('a'), false);
-  assert.strictEqual(m.has('b'), true);
-  assert.strictEqual(m.has('c'), false);
-  assert.strictEqual(m.get('b'), 2);
+  t.equal(m.size, 1);
+  t.equal(m.empty, 0);
+  t.equal(m.has('a'), false);
+  t.equal(m.has('b'), true);
+  t.equal(m.has('c'), false);
+  t.equal(m.get('b'), 2);
+  t.end();
 });

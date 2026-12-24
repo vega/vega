@@ -1,11 +1,10 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import {field} from 'vega-util';
 import { Dataflow, changeset } from 'vega-dataflow';
 import { voronoi as Voronoi } from '../index.js';
 import {collect as Collect} from 'vega-transforms';
 
-test('Voronoi generates voronoi cell paths', () => {
+tape('Voronoi generates voronoi cell paths', t => {
   const data = [
     {x: 10, y: 10},
     {x: 20, y: 10},
@@ -25,12 +24,13 @@ test('Voronoi generates voronoi cell paths', () => {
 
   df.pulse(c0, changeset().insert(data)).run();
   const out = vo.pulse.add;
-  assert.strictEqual(out[0].path, 'M0,0L15,0L15,15L0,15Z');
-  assert.strictEqual(out[1].path, 'M30,0L30,20L20,20L15,15L15,0Z');
-  assert.strictEqual(out[2].path, 'M0,20L0,15L15,15L20,20Z');
+  t.equal(out[0].path, 'M0,0L15,0L15,15L0,15Z');
+  t.equal(out[1].path, 'M30,0L30,20L20,20L15,15L15,0Z');
+  t.equal(out[2].path, 'M0,20L0,15L15,15L20,20Z');
+  t.end();
 });
 
-test('Voronoi generates voronoi cell paths with 1 input point', () => {
+tape('Voronoi generates voronoi cell paths with 1 input point', t => {
   const data = [
     {x: 10, y: 10}
   ];
@@ -48,10 +48,11 @@ test('Voronoi generates voronoi cell paths with 1 input point', () => {
 
   df.pulse(c0, changeset().insert(data)).run();
   const out = vo.pulse.add;
-  assert.strictEqual(out[0].path, 'M30,0L30,20L0,20L0,0Z');
+  t.equal(out[0].path, 'M30,0L30,20L0,20L0,0Z');
+  t.end();
 });
 
-test('Voronoi generates voronoi cell paths with 2 input points', () => {
+tape('Voronoi generates voronoi cell paths with 2 input points', t => {
   const data = [
     {x: 10, y: 10},
     {x: 20, y: 10}
@@ -70,6 +71,7 @@ test('Voronoi generates voronoi cell paths with 2 input points', () => {
 
   df.pulse(c0, changeset().insert(data)).run();
   const out = vo.pulse.add;
-  assert.strictEqual(out[0].path, 'M0,20L0,0L15,0L15,20Z');
-  assert.strictEqual(out[1].path, 'M30,0L30,20L15,20L15,0Z');
+  t.equal(out[0].path, 'M0,20L0,0L15,0L15,20Z');
+  t.equal(out[1].path, 'M30,0L30,20L15,20L15,0Z');
+  t.end();
 });

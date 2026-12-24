@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import {Dataflow} from 'vega-dataflow';
 import {Bounds} from 'vega-scenegraph';
 import {collect as Collect} from 'vega-transforms';
@@ -18,7 +17,7 @@ function toObject(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
-test('Overlap removes overlapping items (parity)', () => {
+tape('Overlap removes overlapping items (parity)', t => {
   var data = items(),
       df = new Dataflow(),
       co = df.add(Collect),
@@ -27,19 +26,21 @@ test('Overlap removes overlapping items (parity)', () => {
   df.pulse(co, df.changeset().insert(data)).run();
 
   // overlap sets proper opacity values
-  assert.strictEqual(ov.pulse.add.length, 3);
-  assert.strictEqual(data[0].opacity, 1);
-  assert.strictEqual(data[1].opacity, 0);
-  assert.strictEqual(data[2].opacity, 1);
+  t.equal(ov.pulse.add.length, 3);
+  t.equal(data[0].opacity, 1);
+  t.equal(data[1].opacity, 0);
+  t.equal(data[2].opacity, 1);
 
   // overlap updates mark bounds
-  assert.deepStrictEqual(
+  t.deepEqual(
     toObject(data[0].mark.bounds),
     {x1: 0, y1: 0, x2: 18, y2: 10}
   );
+
+  t.end();
 });
 
-test('Overlap removes overlapping items (greedy)', () => {
+tape('Overlap removes overlapping items (greedy)', t => {
   var data = items(),
       df = new Dataflow(),
       co = df.add(Collect),
@@ -55,15 +56,17 @@ test('Overlap removes overlapping items (greedy)', () => {
   df.pulse(co, df.changeset().insert(data)).run();
 
   // overlap sets proper opacity values
-  assert.strictEqual(ov.pulse.add.length, 4);
-  assert.strictEqual(data[0].opacity, 1);
-  assert.strictEqual(data[1].opacity, 1);
-  assert.strictEqual(data[2].opacity, 0);
-  assert.strictEqual(data[3].opacity, 1);
+  t.equal(ov.pulse.add.length, 4);
+  t.equal(data[0].opacity, 1);
+  t.equal(data[1].opacity, 1);
+  t.equal(data[2].opacity, 0);
+  t.equal(data[3].opacity, 1);
 
   // overlap updates mark bounds
-  assert.deepStrictEqual(
+  t.deepEqual(
     toObject(data[0].mark.bounds),
     {x1: 0, y1: 0, x2: 35, y2: 10}
   );
+
+  t.end();
 });

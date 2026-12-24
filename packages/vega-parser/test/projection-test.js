@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import { parse } from '../index.js';
 
 const geojson = {
@@ -19,7 +18,7 @@ const geojson = {
   ]
 };
 
-test('Parser parses Vega specs with projection', () => {
+tape('Parser parses Vega specs with projection', t => {
   const spec = {
     'projections': [
         {
@@ -33,7 +32,9 @@ test('Parser parses Vega specs with projection', () => {
 
   const dfs = parse(spec);
 
-  assert.strictEqual(dfs.operators.length, 15);
-  assert.strictEqual(dfs.operators[10].type, 'projection');
-  assert.strictEqual(dfs.operators[10].params.fit, geojson);
+  t.equal(dfs.operators.length, 15);
+  t.equal(dfs.operators[10].type, 'projection');
+  t.equal(dfs.operators[10].params.fit, geojson);
+
+  t.end();
 });

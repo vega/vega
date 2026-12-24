@@ -29,7 +29,7 @@
     "prebuild": "del-cli build",
     "build": "tsc -p tsconfig.json",
     "pretest": "npm run build",
-    "test": "node --test 'test/**/*-test.js'",
+    "test": "tape 'test/**/*-test.js'",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "prepublishOnly": "npm test && npm run build"
   }

@@ -1,10 +1,9 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import { Dataflow } from 'vega-dataflow';
 import * as transforms from 'vega-transforms';
 import * as runtime from '../index.js';
 
-test('Parser parses faceted dataflow specs', () => {
+tape('Parser parses faceted dataflow specs', t => {
   const values = [
     {'k': 'a', 'x': 1,  'y': 28},
     {'k': 'b', 'x': 2,  'y': 43},
@@ -48,11 +47,11 @@ test('Parser parses faceted dataflow specs', () => {
         ctx = runtime.context(df, transforms).parse(spec),
         ops = ctx.nodes;
 
-  assert.strictEqual(Object.keys(ops).length, spec.operators.length);
+  t.equal(Object.keys(ops).length, spec.operators.length);
 
   // test that all subflow operators were created and run
   df.run();
-  assert.strictEqual(
+  t.equal(
     count(ctx, df.stamp()),
     spec.operators.length + nkey * (len0 + nkey * len1)
   );
@@ -64,11 +63,13 @@ test('Parser parses faceted dataflow specs', () => {
       extentA = collectA._targets[0],
       extentB = collectB._targets[0];
 
-  assert.strictEqual(collectA.value.length, size);
-  assert.deepStrictEqual(extentA.value, [28, 81]);
+  t.equal(collectA.value.length, size);
+  t.deepEqual(extentA.value, [28, 81]);
 
-  assert.strictEqual(collectB.value.length, size);
-  assert.deepStrictEqual(extentB.value, [19, 43]);
+  t.equal(collectB.value.length, size);
+  t.deepEqual(extentB.value, [19, 43]);
+
+  t.end();
 });
 
 function count(ctx, stamp) {

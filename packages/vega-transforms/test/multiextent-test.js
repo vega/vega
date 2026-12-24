@@ -1,20 +1,21 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import {Dataflow} from 'vega-dataflow';
 import {multiextent as MultiExtent} from '../index.js';
 
-test('MultiExtent combines extents', () => {
+tape('MultiExtent combines extents', t => {
   var df = new Dataflow(),
       e = df.add([10, 50]),
       m = df.add(MultiExtent, {extents: [
         [-5, 0], [0, 20], e
       ]});
 
-  assert.strictEqual(m.value, null);
+  t.equal(m.value, null);
 
   df.run();
-  assert.deepStrictEqual(m.value, [-5, 50]);
+  t.deepEqual(m.value, [-5, 50]);
 
   df.update(e, [0, 1]).run();
-  assert.deepStrictEqual(m.value, [-5, 20]);
+  t.deepEqual(m.value, [-5, 20]);
+
+  t.end();
 });

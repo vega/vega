@@ -1,8 +1,7 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import * as vega from '../index.js';
 
-test('Grid layout preserves fractional group spacing', async () => {
+tape('Grid layout preserves fractional group spacing', async t => {
   for (const bounds of ['full', 'flush']) {
     const spec = {
       layout: {bounds, columns: 2, padding: 2},
@@ -18,14 +17,15 @@ test('Grid layout preserves fractional group spacing', async () => {
         const {x, y} = mark.items[0];
         return [x, y];
       });
-      assert.deepStrictEqual(positions, [[0, 0], [12.25, 0], [0, 9.5]], bounds);
+      t.deepEqual(positions, [[0, 0], [12.25, 0], [0, 9.5]], bounds);
     } finally {
       view.finalize();
     }
   }
+  t.end();
 });
 
-test('Symbol legend layout rounds up fractional entry heights', async () => {
+tape('Symbol legend layout rounds up fractional entry heights', async t => {
   const spec = {
     scales: [{
       name: 'color',
@@ -41,13 +41,14 @@ test('Symbol legend layout rounds up fractional entry heights', async () => {
     const root = view.scenegraph().root.items[0];
     const legend = root.items.find(mark => mark.role === 'legend').items[0];
     const entry = legend.items.find(mark => mark.role === 'legend-entry').items[0];
-    assert.deepStrictEqual(entry.items[0].items.map(item => item.y), [0, 17, 34, 51]);
+    t.deepEqual(entry.items[0].items.map(item => item.y), [0, 17, 34, 51]);
   } finally {
     view.finalize();
   }
+  t.end();
 });
 
-test('Axis layout includes the domain stroke without ticks or labels', async () => {
+tape('Axis layout includes the domain stroke without ticks or labels', async t => {
   const spec = {
     width: 100, height: 50, padding: 0,
     scales: [
@@ -66,9 +67,10 @@ test('Axis layout includes the domain stroke without ticks or labels', async () 
       const group = axis.items[0];
       const domain = group.items.find(mark => mark.role === 'axis-domain');
       const stroke = domain.bounds.clone().translate(group.x, group.y);
-      assert.ok(axis.bounds.encloses(stroke), group.orient);
+      t.ok(axis.bounds.encloses(stroke), group.orient);
     }
   } finally {
     view.finalize();
   }
+  t.end();
 });

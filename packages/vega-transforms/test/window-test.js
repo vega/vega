@@ -1,16 +1,15 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import {compare, field} from 'vega-util';
 import {Dataflow, changeset} from 'vega-dataflow';
 import {collect as Collect, window as Window} from '../index.js';
 
-function match(actual, expect) {
+function match(t, actual, expect) {
   for (const k in expect) {
-    assert.strictEqual(actual[k], expect[k]);
+    t.equal(actual[k], expect[k]);
   }
 }
 
-test('Window processes single partition', () => {
+tape('Window processes single partition', t => {
   const data = [
     {k:'a', v:1, key:0},
     {k:'b', v:3, key:1},
@@ -51,36 +50,36 @@ test('Window processes single partition', () => {
   // -- test add
   df.pulse(col, changeset().insert(data)).run();
   let d = out.value;
-  assert.strictEqual(d.length, data.length);
-  match(d[0], {
+  t.equal(d.length, data.length);
+  match(t, d[0], {
     k: 'a', v: 1, key: 0,
     count: 1, sum_v: 1, min_v: 1, max_v: 1,
     row_number: 1, rank: 1, dense_rank: 1, percent_rank: 0,
     cume_dist: 0.2, ntile: 1, lag_v: null, lead_v: 3,
     first_value_v: 1, last_value_v: 1, nth_value_v: null
   });
-  match(d[1], {
+  match(t, d[1], {
     k: 'b', v: 3, key: 1,
     count: 2, sum_v: 4, min_v: 1, max_v: 3,
     row_number: 2, rank: 2, dense_rank: 2, percent_rank: 0.25,
     cume_dist: 0.4, ntile: 1, lag_v: 1, lead_v: 2,
     first_value_v: 1, last_value_v: 3, nth_value_v: 3
   });
-  match(d[2], {
+  match(t, d[2], {
     k: 'a', v: 2, key: 2,
     count: 3, sum_v: 6, min_v: 1, max_v: 3,
     row_number: 3, rank: 3, dense_rank: 3, percent_rank: 0.5,
     cume_dist: 0.8, ntile: 2, lag_v: 3, lead_v: 4,
     first_value_v: 1, last_value_v: 2, nth_value_v: 3
   });
-  match(d[3], {
+  match(t, d[3], {
     k: 'b', v: 4, key: 2,
     count: 4, sum_v: 10, min_v: 1, max_v: 4,
     row_number: 4, rank: 3, dense_rank: 3, percent_rank: 0.5,
     cume_dist: 0.8, ntile: 2, lag_v: 2, lead_v: 3,
     first_value_v: 1, last_value_v: 4, nth_value_v: 3
   });
-  match(d[4], {
+  match(t, d[4], {
     k: 'a', v: 3, key: 3,
     count: 5, sum_v: 13, min_v: 1, max_v: 4,
     row_number: 5, rank: 5, dense_rank: 4, percent_rank: 1,
@@ -91,31 +90,33 @@ test('Window processes single partition', () => {
   // -- test rem
   df.pulse(col, changeset().remove([data[1], data[3]])).run();
   d = out.value;
-  assert.strictEqual(d.length, data.length - 2);
-  match(d[0], {
+  t.equal(d.length, data.length - 2);
+  match(t, d[0], {
     k: 'a', v: 1, key: 0,
     count: 1, sum_v: 1, min_v: 1, max_v: 1,
     row_number: 1, rank: 1, dense_rank: 1, percent_rank: 0,
     cume_dist: 1/3, ntile: 1, lag_v: null, lead_v: 2,
     first_value_v: 1, last_value_v: 1, nth_value_v: null
   });
-  match(d[1], {
+  match(t, d[1], {
     k: 'a', v: 2, key: 2,
     count: 2, sum_v: 3, min_v: 1, max_v: 2,
     row_number: 2, rank: 2, dense_rank: 2, percent_rank: 0.5,
     cume_dist: 2/3, ntile: 2, lag_v: 1, lead_v: 3,
     first_value_v: 1, last_value_v: 2, nth_value_v: 2
   });
-  match(d[2], {
+  match(t, d[2], {
     k: 'a', v: 3, key: 3,
     count: 3, sum_v: 6, min_v: 1, max_v: 3,
     row_number: 3, rank: 3, dense_rank: 3, percent_rank: 1,
     cume_dist: 1, ntile: 2, lag_v: 2, lead_v: null,
     first_value_v: 1, last_value_v: 3, nth_value_v: 2
   });
+
+  t.end();
 });
 
-test('Window processes peers correctly', () => {
+tape('Window processes peers correctly', t => {
   const data = [
     {k:'a', v:1, key:0},
     {k:'b', v:3, key:1},
@@ -141,23 +142,25 @@ test('Window processes peers correctly', () => {
   // -- test add
   df.pulse(col, changeset().insert(data)).run();
   let d = out.value;
-  assert.strictEqual(d.length, data.length);
-  match(d[0], {k: 'a', v: 1, count: 1, sum: 1});
-  match(d[1], {k: 'b', v: 3, count: 2, sum: 4});
-  match(d[2], {k: 'a', v: 2, count: 4, sum: 10});
-  match(d[3], {k: 'b', v: 4, count: 4, sum: 10});
-  match(d[4], {k: 'a', v: 3, count: 5, sum: 13});
+  t.equal(d.length, data.length);
+  match(t, d[0], {k: 'a', v: 1, count: 1, sum: 1});
+  match(t, d[1], {k: 'b', v: 3, count: 2, sum: 4});
+  match(t, d[2], {k: 'a', v: 2, count: 4, sum: 10});
+  match(t, d[3], {k: 'b', v: 4, count: 4, sum: 10});
+  match(t, d[4], {k: 'a', v: 3, count: 5, sum: 13});
 
   // -- test rem
   df.pulse(col, changeset().remove([data[1], data[3]])).run();
   d = out.value;
-  assert.strictEqual(d.length, data.length - 2);
-  match(d[0], {k: 'a', v: 1, count: 1, sum: 1});
-  match(d[1], {k: 'a', v: 2, count: 2, sum: 3});
-  match(d[2], {k: 'a', v: 3, count: 3, sum: 6});
+  t.equal(d.length, data.length - 2);
+  match(t, d[0], {k: 'a', v: 1, count: 1, sum: 1});
+  match(t, d[1], {k: 'a', v: 2, count: 2, sum: 3});
+  match(t, d[2], {k: 'a', v: 3, count: 3, sum: 6});
+
+  t.end();
 });
 
-test('Window processes multiple partitions', () => {
+tape('Window processes multiple partitions', t => {
   const data = [
     {k:'a', v:1, key:0},
     {k:'b', v:3, key:1},
@@ -199,45 +202,47 @@ test('Window processes multiple partitions', () => {
   // -- test add
   df.pulse(col, changeset().insert(data)).run();
   const d = out.value.sort(compare('k', 'key'));
-  assert.strictEqual(d.length, data.length);
-  match(d[0], {
+  t.equal(d.length, data.length);
+  match(t, d[0], {
     k: 'a', v: 1, key: 0,
     count: 1, sum_v: 1, min_v: 1, max_v: 1,
     row_number: 1, rank: 1, dense_rank: 1, percent_rank: 0,
     cume_dist: 1/3, ntile: 1, lag_v: null, lead_v: 2,
     first_value_v: 1, last_value_v: 1, nth_value_v: null
   });
-  match(d[1], {
+  match(t, d[1], {
     k: 'a', v: 2, key: 2,
     count: 2, sum_v: 3, min_v: 1, max_v: 2,
     row_number: 2, rank: 2, dense_rank: 2, percent_rank: 0.5,
     cume_dist: 2/3, ntile: 2, lag_v: 1, lead_v: 3,
     first_value_v: 1, last_value_v: 2, nth_value_v: 2
   });
-  match(d[2], {
+  match(t, d[2], {
     k: 'a', v: 3, key: 3,
     count: 3, sum_v: 6, min_v: 1, max_v: 3,
     row_number: 3, rank: 3, dense_rank: 3, percent_rank: 1,
     cume_dist: 1, ntile: 2, lag_v: 2, lead_v: null,
     first_value_v: 1, last_value_v: 3, nth_value_v: 2
   });
-  match(d[3], {
+  match(t, d[3], {
     k: 'b', v: 3, key: 1,
     count: 1, sum_v: 3, min_v: 3, max_v: 3,
     row_number: 1, rank: 1, dense_rank: 1, percent_rank: 0,
     cume_dist: 0.5, ntile: 1, lag_v: null, lead_v: 4,
     first_value_v: 3, last_value_v: 3, nth_value_v: null
   });
-  match(d[4], {
+  match(t, d[4], {
     k: 'b', v: 4, key: 2,
     count: 2, sum_v: 7, min_v: 3, max_v: 4,
     row_number: 2, rank: 2, dense_rank: 2, percent_rank: 1,
     cume_dist: 1, ntile: 2, lag_v: 3, lead_v: null,
     first_value_v: 3, last_value_v: 4, nth_value_v: 4
   });
+
+  t.end();
 });
 
-test('Window processes range frames', () => {
+tape('Window processes range frames', t => {
   const data = [
     {k:'a', v:1, key:0},
     {k:'b', v:3, key:1},
@@ -262,28 +267,28 @@ test('Window processes range frames', () => {
   // -- test add
   df.pulse(col, changeset().insert(data)).run();
   let d = out.value;
-  assert.strictEqual(d.length, data.length);
-  match(d[0], {
+  t.equal(d.length, data.length);
+  match(t, d[0], {
     k: 'a', v: 1, key: 0,
     count: 5, sum_v: 13, min_v: 1, max_v: 4,
     first_value_v: 1, last_value_v: 3
   });
-  match(d[1], {
+  match(t, d[1], {
     k: 'b', v: 3, key: 1,
     count: 4, sum_v: 12, min_v: 2, max_v: 4,
     first_value_v: 3, last_value_v: 3
   });
-  match(d[2], {
+  match(t, d[2], {
     k: 'a', v: 2, key: 2,
     count: 3, sum_v: 9, min_v: 2, max_v: 4,
     first_value_v: 2, last_value_v: 3
   });
-  match(d[3], {
+  match(t, d[3], {
     k: 'b', v: 4, key: 2,
     count: 3, sum_v: 9, min_v: 2, max_v: 4,
     first_value_v: 2, last_value_v: 3
   });
-  match(d[4], {
+  match(t, d[4], {
     k: 'a', v: 3, key: 3,
     count: 1, sum_v: 3, min_v: 3, max_v: 3,
     first_value_v: 3, last_value_v: 3
@@ -292,35 +297,37 @@ test('Window processes range frames', () => {
   // -- test mod
   df.pulse(col, changeset().modify(data[3], 'key', 4)).run();
   d = out.value;
-  assert.strictEqual(d.length, data.length);
-  match(d[0], {
+  t.equal(d.length, data.length);
+  match(t, d[0], {
     k: 'a', v: 1, key: 0,
     count: 5, sum_v: 13, min_v: 1, max_v: 4,
     first_value_v: 1, last_value_v: 4
   });
-  match(d[1], {
+  match(t, d[1], {
     k: 'b', v: 3, key: 1,
     count: 4, sum_v: 12, min_v: 2, max_v: 4,
     first_value_v: 3, last_value_v: 4
   });
-  match(d[2], {
+  match(t, d[2], {
     k: 'a', v: 2, key: 2,
     count: 3, sum_v: 9, min_v: 2, max_v: 4,
     first_value_v: 2, last_value_v: 4
   });
-  match(d[3], {
+  match(t, d[3], {
     k: 'b', v: 4, key: 4,
     count: 1, sum_v: 4, min_v: 4, max_v: 4,
     first_value_v: 4, last_value_v: 4
   });
-  match(d[4], {
+  match(t, d[4], {
     k: 'a', v: 3, key: 3,
     count: 2, sum_v: 7, min_v: 3, max_v: 4,
     first_value_v: 3, last_value_v: 4
   });
+
+  t.end();
 });
 
-test('Window processes row frames', () => {
+tape('Window processes row frames', t => {
   const data = [
     {k:'a', v:1, key:0},
     {k:'b', v:3, key:1},
@@ -345,30 +352,32 @@ test('Window processes row frames', () => {
   // -- test add
   df.pulse(col, changeset().insert(data)).run();
   const d = out.value;
-  assert.strictEqual(d.length, data.length);
-  match(d[0], {
+  t.equal(d.length, data.length);
+  match(t, d[0], {
     k: 'a', v: 1, key: 0,
     count: 2, sum_v: 4, mean_v: 2, rank: 1
   });
-  match(d[1], {
+  match(t, d[1], {
     k: 'b', v: 3, key: 1,
     count: 3, sum_v: 6, mean_v: 2, rank: 2
   });
-  match(d[2], {
+  match(t, d[2], {
     k: 'a', v: 2, key: 2,
     count: 3, sum_v: 9, mean_v: 3, rank: 3
   });
-  match(d[3], {
+  match(t, d[3], {
     k: 'b', v: 4, key: 2,
     count: 3, sum_v: 9, mean_v: 3, rank: 3
   });
-  match(d[4], {
+  match(t, d[4], {
     k: 'a', v: 3, key: 3,
     count: 2, sum_v: 7, mean_v: 3.5, rank: 5
   });
+
+  t.end();
 });
 
-test('Window processes unsorted values', () => {
+tape('Window processes unsorted values', t => {
   const data = [
     {key:0}, {key:1}, {key:2}, {key:3}, {key:4}
   ];
@@ -383,15 +392,17 @@ test('Window processes unsorted values', () => {
 
   df.pulse(col, changeset().insert(data)).run();
   const d = out.value;
-  assert.strictEqual(d.length, data.length);
-  match(d[0], {key: 0, rank: 1, dense_rank: 1});
-  match(d[1], {key: 1, rank: 2, dense_rank: 2});
-  match(d[2], {key: 2, rank: 3, dense_rank: 3});
-  match(d[3], {key: 3, rank: 4, dense_rank: 4});
-  match(d[4], {key: 4, rank: 5, dense_rank: 5});
+  t.equal(d.length, data.length);
+  match(t, d[0], {key: 0, rank: 1, dense_rank: 1});
+  match(t, d[1], {key: 1, rank: 2, dense_rank: 2});
+  match(t, d[2], {key: 2, rank: 3, dense_rank: 3});
+  match(t, d[3], {key: 3, rank: 4, dense_rank: 4});
+  match(t, d[4], {key: 4, rank: 5, dense_rank: 5});
+
+  t.end();
 });
 
-test('Window processes fill operations', () => {
+tape('Window processes fill operations', t => {
   const data = [
     {u: 'a',  v:1, x: null,      key:0},
     {u: null, v:3, x: true,      key:1},
@@ -421,26 +432,28 @@ test('Window processes fill operations', () => {
   // -- test add
   df.pulse(col, changeset().insert(data)).run();
   const d = out.value;
-  assert.strictEqual(d.length, data.length);
-  match(d[0], {
+  t.equal(d.length, data.length);
+  match(t, d[0], {
     u: 'a', v: 1, x: null, key: 0,
     un: 'a', up: 'a', vn: 1, vp: 1, xn: true, xp: null
   });
-  match(d[1], {
+  match(t, d[1], {
     u: null, v: 3, x: true, key: 1,
     un: 'b', up: 'a', vn: 3, vp: 3, xn: true, xp: true
   });
-  match(d[2], {
+  match(t, d[2], {
     u: null, x: false, key: 2,
     un: 'b', up: 'a', vn: 4, vp: 3, xn: false, xp: false
   });
-  match(d[3], {
+  match(t, d[3], {
     u: 'b', v: 4, x: undefined, key: 3,
     un: 'b', up: 'b', vn: 4, vp: 4, xn: null, xp: false
   });
+
+  t.end();
 });
 
-test('Window handles next_value with overwrite', () => {
+tape('Window handles next_value with overwrite', t => {
   const data = [
     {u: 'a',  v:1, x: null,      key:0},
     {u: null, v:3, x: true,      key:1},
@@ -466,14 +479,16 @@ test('Window handles next_value with overwrite', () => {
   // -- test add
   df.pulse(col, changeset().insert(data)).run();
   const d = out.value;
-  assert.strictEqual(d.length, data.length);
-  match(d[0], {key: 0, u: 'a', v: 1, x: true});
-  match(d[1], {key: 1, u: 'b', v: 3, x: true});
-  match(d[2], {key: 2, u: 'b', v: 4, x: false});
-  match(d[3], {key: 3, u: 'b', v: 4, x: null});
+  t.equal(d.length, data.length);
+  match(t, d[0], {key: 0, u: 'a', v: 1, x: true});
+  match(t, d[1], {key: 1, u: 'b', v: 3, x: true});
+  match(t, d[2], {key: 2, u: 'b', v: 4, x: false});
+  match(t, d[3], {key: 3, u: 'b', v: 4, x: null});
+
+  t.end();
 });
 
-test('Window handles prev_value with overwrite', () => {
+tape('Window handles prev_value with overwrite', t => {
   const data = [
     {u: 'a',  v:1, x: null,      key:0},
     {u: null, v:3, x: true,      key:1},
@@ -499,14 +514,16 @@ test('Window handles prev_value with overwrite', () => {
   // -- test add
   df.pulse(col, changeset().insert(data)).run();
   const d = out.value;
-  assert.strictEqual(d.length, data.length);
-  match(d[0], {key: 0, u: 'a', v: 1, x: null});
-  match(d[1], {key: 1, u: 'a', v: 3, x: true});
-  match(d[2], {key: 2, u: 'a', v: 3, x: false});
-  match(d[3], {key: 3, u: 'b', v: 4, x: false});
+  t.equal(d.length, data.length);
+  match(t, d[0], {key: 0, u: 'a', v: 1, x: null});
+  match(t, d[1], {key: 1, u: 'a', v: 3, x: true});
+  match(t, d[2], {key: 2, u: 'a', v: 3, x: false});
+  match(t, d[3], {key: 3, u: 'b', v: 4, x: false});
+
+  t.end();
 });
 
-test('Window fill operations handle partition state', () => {
+tape('Window fill operations handle partition state', t => {
   const data = [
     {u: 'a',  v: null, key:0, idx:0},
     {u: null, v: 'b',  key:1, idx:0}
@@ -532,19 +549,21 @@ test('Window fill operations handle partition state', () => {
   // -- test add
   df.pulse(col, changeset().insert(data)).run();
   const d = out.value;
-  assert.strictEqual(d.length, data.length);
-  match(d[0], {
+  t.equal(d.length, data.length);
+  match(t, d[0], {
     u: 'a', v: null, key: 0, idx: 0,
     un: 'a', up: 'a', vn: null, vp: null
   });
-  match(d[1], {
+  match(t, d[1], {
     u: null, v: 'b', key: 1, idx: 0,
     un: null, up: null, vn: 'b', vp: 'b'
   });
+
+  t.end();
 });
 
 
-test('Window handles negative frame offsets correctly', () => {
+tape('Window handles negative frame offsets correctly', t => {
   const data = [
     {value: 1}, {value: 2}, {value: 3}, {value: 4}, {value: 5}
   ];
@@ -571,14 +590,16 @@ test('Window handles negative frame offsets correctly', () => {
   // Note: For the first row, the window is empty, so Vega emits `undefined` (not 0).
   //       This is expected behavior for empty aggregate windows; we normalize it to 0 for comparison.
   const expected = [0, 1, 3, 6, 10];
-  assert.strictEqual(d.length, data.length, 'output row count');
+  t.equal(d.length, data.length, 'output row count');
   d.forEach((row, i) => {
     const actual = row.sum_prev == null ? 0 : row.sum_prev;
-    assert.strictEqual(actual, expected[i], `row ${i} sum_prev`);
+    t.equal(actual, expected[i], `row ${i} sum_prev`);
   });
+
+  t.end();
 });
 
-test('Window handles empty sorted range frames', () => {
+tape('Window handles empty sorted range frames', t => {
   const cases = [
     {
       frame: [1, null],
@@ -616,24 +637,25 @@ test('Window handles empty sorted range frames', () => {
     df.error = err => errors.push(err.message);
 
     df.pulse(col, changeset().insert(data)).run();
-    assert.deepStrictEqual(errors, [], 'sorted partitions finish without errors');
-    assert.deepStrictEqual(values(), initial, 'preserves peers and empty boundary frames');
+    t.deepEqual(errors, [], 'sorted partitions finish without errors');
+    t.deepEqual(values(), initial, 'preserves peers and empty boundary frames');
 
     df.pulse(col, changeset().modify(data[0], 'key', 3)).run();
-    assert.deepStrictEqual(errors, [], 'sort changes finish without errors');
-    assert.deepStrictEqual(values(), modified, 'recomputes peers after sort changes');
+    t.deepEqual(errors, [], 'sort changes finish without errors');
+    t.deepEqual(values(), modified, 'recomputes peers after sort changes');
 
     df.pulse(col, changeset().remove(() => true)).run();
-    assert.deepStrictEqual(errors, [], 'empty partitions finish without errors');
-    assert.deepStrictEqual(values(), [], 'removes all rows');
+    t.deepEqual(errors, [], 'empty partitions finish without errors');
+    t.deepEqual(values(), [], 'removes all rows');
 
     df.pulse(col, changeset().insert({group: 'a', key: 0, v: 9})).run();
-    assert.deepStrictEqual(errors, [], 'a reinserted singleton finishes without errors');
-    assert.deepStrictEqual(values(), [[0, undefined]], 'singleton has an empty frame');
+    t.deepEqual(errors, [], 'a reinserted singleton finishes without errors');
+    t.deepEqual(values(), [[0, undefined]], 'singleton has an empty frame');
   }
+  t.end();
 });
 
-test('Window computes sorted lag with a following frame', () => {
+tape('Window computes sorted lag with a following frame', t => {
   const data = Array.from({length: 24}, (_, i) => ({v: i})),
         errors = [],
         df = new Dataflow(),
@@ -650,14 +672,15 @@ test('Window computes sorted lag with a following frame', () => {
   df.error = err => errors.push(err.message);
 
   df.pulse(col, changeset().insert(data)).run();
-  assert.deepStrictEqual(errors, [], 'lag finishes without comparing past the last row');
-  assert.deepStrictEqual(out.value.map(d => d.lag_v), [
+  t.deepEqual(errors, [], 'lag finishes without comparing past the last row');
+  t.deepEqual(out.value.map(d => d.lag_v), [
     12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
     null, null, null, null, null, null, null, null, null, null, null, null
   ], 'lag uses the sorted partition independently of the frame');
+  t.end();
 });
 
-test('Window computes cume_dist and ntile for peers of the first row', () => {
+tape('Window computes cume_dist and ntile for peers of the first row', t => {
   const data = [
     {v: 1}, {v: 1}, {v: 2}, {v: 3}
   ];
@@ -675,6 +698,7 @@ test('Window computes cume_dist and ntile for peers of the first row', () => {
 
   df.pulse(col, changeset().insert(data)).run();
   const d = out.value;
-  assert.deepStrictEqual(d.map(_ => _.cume_dist), [0.5, 0.5, 0.75, 1]);
-  assert.deepStrictEqual(d.map(_ => _.ntile), [2, 2, 3, 4]);
+  t.deepEqual(d.map(_ => _.cume_dist), [0.5, 0.5, 0.75, 1]);
+  t.deepEqual(d.map(_ => _.ntile), [2, 2, 3, 4]);
+  t.end();
 });

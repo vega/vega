@@ -1,10 +1,9 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import {extend, field} from 'vega-util';
+import tape from 'tape';
+import {field} from 'vega-util';
 import {Dataflow, changeset} from 'vega-dataflow';
 import {collect as Collect, dotbin as DotBin} from '../index.js';
 
-test('DotBin assigns dot plot bin positions', () => {
+tape('DotBin assigns dot plot bin positions', t => {
   const data = [
     {key: 'a', value: 1},
     {key: 'a', value: 1},
@@ -28,49 +27,51 @@ test('DotBin assigns dot plot bin positions', () => {
 
   // Insert data
   df.pulse(c0, changeset().insert(data)).run();
-  assert.strictEqual(db.pulse.add.length, 7);
-  assert.strictEqual(db.pulse.rem.length, 0);
-  assert.strictEqual(db.pulse.mod.length, 0);
+  t.equal(db.pulse.add.length, 7);
+  t.equal(db.pulse.rem.length, 0);
+  t.equal(db.pulse.mod.length, 0);
 
   let d = c0.value;
-  assert.deepStrictEqual(extend({}, d[0]), {key: 'a', value: 1, x: 1.5});
-  assert.deepStrictEqual(extend({}, d[1]), {key: 'a', value: 1, x: 1.5});
-  assert.deepStrictEqual(extend({}, d[2]), {key: 'a', value: 2, x: 1.5});
-  assert.deepStrictEqual(extend({}, d[3]), {key: 'a', value: 4, x: 3.5});
-  assert.deepStrictEqual(extend({}, d[4]), {key: 'b', value: 3, x: 3.5});
-  assert.deepStrictEqual(extend({}, d[5]), {key: 'b', value: 5, x: 5.25});
-  assert.deepStrictEqual(extend({}, d[6]), {key: 'b', value: 5.5, x: 5.25});
+  t.deepEqual(d[0], {key: 'a', value: 1, x: 1.5});
+  t.deepEqual(d[1], {key: 'a', value: 1, x: 1.5});
+  t.deepEqual(d[2], {key: 'a', value: 2, x: 1.5});
+  t.deepEqual(d[3], {key: 'a', value: 4, x: 3.5});
+  t.deepEqual(d[4], {key: 'b', value: 3, x: 3.5});
+  t.deepEqual(d[5], {key: 'b', value: 5, x: 5.25});
+  t.deepEqual(d[6], {key: 'b', value: 5.5, x: 5.25});
 
   // Add groupby field
   df.update(gb, [field('key')]).run();
-  assert.strictEqual(db.pulse.add.length, 0);
-  assert.strictEqual(db.pulse.rem.length, 0);
-  assert.strictEqual(db.pulse.mod.length, 7);
+  t.equal(db.pulse.add.length, 0);
+  t.equal(db.pulse.rem.length, 0);
+  t.equal(db.pulse.mod.length, 7);
 
   d = c0.value;
-  assert.deepStrictEqual(extend({}, d[0]), {key: 'a', value: 1, x: 1.5});
-  assert.deepStrictEqual(extend({}, d[1]), {key: 'a', value: 1, x: 1.5});
-  assert.deepStrictEqual(extend({}, d[2]), {key: 'a', value: 2, x: 1.5});
-  assert.deepStrictEqual(extend({}, d[3]), {key: 'a', value: 4, x: 4});
-  assert.deepStrictEqual(extend({}, d[4]), {key: 'b', value: 3, x: 3});
-  assert.deepStrictEqual(extend({}, d[5]), {key: 'b', value: 5, x: 5.25});
-  assert.deepStrictEqual(extend({}, d[6]), {key: 'b', value: 5.5, x: 5.25});
+  t.deepEqual(d[0], {key: 'a', value: 1, x: 1.5});
+  t.deepEqual(d[1], {key: 'a', value: 1, x: 1.5});
+  t.deepEqual(d[2], {key: 'a', value: 2, x: 1.5});
+  t.deepEqual(d[3], {key: 'a', value: 4, x: 4});
+  t.deepEqual(d[4], {key: 'b', value: 3, x: 3});
+  t.deepEqual(d[5], {key: 'b', value: 5, x: 5.25});
+  t.deepEqual(d[6], {key: 'b', value: 5.5, x: 5.25});
 
   // Remove values
   df.pulse(c0, changeset().remove(t => t.value == 2 || t.value == 5.5)).run();
-  assert.strictEqual(db.pulse.add.length, 0);
-  assert.strictEqual(db.pulse.rem.length, 2);
-  assert.strictEqual(db.pulse.mod.length, 5); // reflow: non-adds/rems should be in mod
+  t.equal(db.pulse.add.length, 0);
+  t.equal(db.pulse.rem.length, 2);
+  t.equal(db.pulse.mod.length, 5); // reflow: non-adds/rems should be in mod
 
   d = c0.value;
-  assert.deepStrictEqual(extend({}, d[0]), {key: 'a', value: 1, x: 1});
-  assert.deepStrictEqual(extend({}, d[1]), {key: 'a', value: 1, x: 1});
-  assert.deepStrictEqual(extend({}, d[2]), {key: 'a', value: 4, x: 4});
-  assert.deepStrictEqual(extend({}, d[3]), {key: 'b', value: 3, x: 3});
-  assert.deepStrictEqual(extend({}, d[4]), {key: 'b', value: 5, x: 5});
+  t.deepEqual(d[0], {key: 'a', value: 1, x: 1});
+  t.deepEqual(d[1], {key: 'a', value: 1, x: 1});
+  t.deepEqual(d[2], {key: 'a', value: 4, x: 4});
+  t.deepEqual(d[3], {key: 'b', value: 3, x: 3});
+  t.deepEqual(d[4], {key: 'b', value: 5, x: 5});
+
+  t.end();
 });
 
-test('DotBin handles empty input', () => {
+tape('DotBin handles empty input', t => {
   const errors = [];
 
   var df = new Dataflow().logger({
@@ -90,16 +91,18 @@ test('DotBin handles empty input', () => {
 
   // Run with no data
   df.run();
-  assert.deepStrictEqual(errors, []);
-  assert.deepStrictEqual(c0.value, []);
+  t.deepEqual(errors, []);
+  t.deepEqual(c0.value, []);
 
   // Insert data, then remove all of it
   const data = [{value: 1}, {value: 3}];
   df.pulse(c0, changeset().insert(data)).run();
-  assert.deepStrictEqual(c0.value.map(tuple => extend({}, tuple)), [{value: 1, x: 1}, {value: 3, x: 3}]);
+  t.deepEqual(c0.value, [{value: 1, x: 1}, {value: 3, x: 3}]);
 
   df.pulse(c0, changeset().remove(data)).run();
-  assert.deepStrictEqual(errors, []);
-  assert.deepStrictEqual(c0.value, []);
-  assert.strictEqual(db.pulse.rem.length, 2);
+  t.deepEqual(errors, []);
+  t.deepEqual(c0.value, []);
+  t.equal(db.pulse.rem.length, 2);
+
+  t.end();
 });

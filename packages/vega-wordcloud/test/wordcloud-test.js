@@ -1,11 +1,10 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import { field } from 'vega-util';
 import { Dataflow, changeset } from 'vega-dataflow';
 import { collect as Collect } from 'vega-transforms';
 import { wordcloud as Wordcloud } from '../index.js';
 
-test('Wordcloud generates wordcloud layout', () => {
+tape('Wordcloud generates wordcloud layout', t => {
   const data = [
     {text: 'foo', size: 49, index: 0},
     {text: 'bar', size: 36, index: 1},
@@ -31,16 +30,18 @@ test('Wordcloud generates wordcloud layout', () => {
   rot.set(t => angles[t.index]);
 
   df.pulse(c0, changeset().insert(data)).run();
-  assert.strictEqual(c0.value.length, data.length);
-  assert.strictEqual(wc.stamp, df.stamp());
+  t.equal(c0.value.length, data.length);
+  t.equal(wc.stamp, df.stamp());
 
   for (var i=0, n=data.length; i<n; ++i) {
-    assert.ok(data[i].x != null && !Number.isNaN(data[i].x));
-    assert.ok(data[i].y != null && !Number.isNaN(data[i].y));
-    assert.strictEqual(data[i].font, 'sans-serif');
-    assert.strictEqual(data[i].fontSize, Math.sqrt(data[i].size));
-    assert.strictEqual(data[i].fontStyle, 'normal');
-    assert.strictEqual(data[i].fontWeight, 'normal');
-    assert.strictEqual(data[i].angle, angles[i]);
+    t.ok(data[i].x != null && !Number.isNaN(data[i].x));
+    t.ok(data[i].y != null && !Number.isNaN(data[i].y));
+    t.equal(data[i].font, 'sans-serif');
+    t.equal(data[i].fontSize, Math.sqrt(data[i].size));
+    t.equal(data[i].fontStyle, 'normal');
+    t.equal(data[i].fontWeight, 'normal');
+    t.equal(data[i].angle, angles[i]);
   }
+
+  t.end();
 });

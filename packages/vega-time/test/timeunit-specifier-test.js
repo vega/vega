@@ -1,40 +1,41 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import * as vega from '../index.js';
 
-test('timeUnitSpecifier produces specifier for single time units', () => {
-  assert.strictEqual(vega.timeUnitSpecifier('year'), '%Y');
-  assert.strictEqual(vega.timeUnitSpecifier('quarter'), 'Q%q');
-  assert.strictEqual(vega.timeUnitSpecifier('month'), '%b');
-  assert.strictEqual(vega.timeUnitSpecifier('week'), 'W%U');
-  assert.strictEqual(vega.timeUnitSpecifier('isoweek'), 'W%V');
-  assert.strictEqual(vega.timeUnitSpecifier('day'), '%a');
-  assert.strictEqual(vega.timeUnitSpecifier('date'), '%d');
-  assert.strictEqual(vega.timeUnitSpecifier('dayofyear'), '%j');
-  assert.strictEqual(vega.timeUnitSpecifier('hours'), '%H:00');
-  assert.strictEqual(vega.timeUnitSpecifier('minutes'), '00:%M');
-  assert.strictEqual(vega.timeUnitSpecifier('seconds'), ':%S');
-  assert.strictEqual(vega.timeUnitSpecifier('milliseconds'), '.%L');
+tape('timeUnitSpecifier produces specifier for single time units', t => {
+  t.equal(vega.timeUnitSpecifier('year'), '%Y');
+  t.equal(vega.timeUnitSpecifier('quarter'), 'Q%q');
+  t.equal(vega.timeUnitSpecifier('month'), '%b');
+  t.equal(vega.timeUnitSpecifier('week'), 'W%U');
+  t.equal(vega.timeUnitSpecifier('isoweek'), 'W%V');
+  t.equal(vega.timeUnitSpecifier('day'), '%a');
+  t.equal(vega.timeUnitSpecifier('date'), '%d');
+  t.equal(vega.timeUnitSpecifier('dayofyear'), '%j');
+  t.equal(vega.timeUnitSpecifier('hours'), '%H:00');
+  t.equal(vega.timeUnitSpecifier('minutes'), '00:%M');
+  t.equal(vega.timeUnitSpecifier('seconds'), ':%S');
+  t.equal(vega.timeUnitSpecifier('milliseconds'), '.%L');
+  t.end();
 });
 
-test('timeUnitSpecifier produces specifier for multiple time units', () => {
-  assert.strictEqual(vega.timeUnitSpecifier(['year', 'quarter']), '%Y Q%q');
-  assert.strictEqual(vega.timeUnitSpecifier(['year', 'month']), '%Y-%m');
-  assert.strictEqual(vega.timeUnitSpecifier(['year', 'month', 'date']), '%Y-%m-%d');
-  assert.strictEqual(vega.timeUnitSpecifier(['year', 'week']), '%Y W%U');
-  assert.strictEqual(vega.timeUnitSpecifier(['year', 'week', 'day']), '%Y W%U %a');
-  assert.strictEqual(vega.timeUnitSpecifier(['year', 'isoweek']), '%G W%V');
-  assert.strictEqual(vega.timeUnitSpecifier(['year', 'isoweek', 'day']), '%G W%V %a');
-  assert.strictEqual(vega.timeUnitSpecifier(['isoweek', 'day']), 'W%V %a');
-  assert.strictEqual(vega.timeUnitSpecifier(['year', 'dayofyear']), '%Y %j');
-  assert.strictEqual(vega.timeUnitSpecifier(['day', 'hours', 'minutes']), '%a %H:%M');
-  assert.strictEqual(vega.timeUnitSpecifier(['year', 'month', 'date', 'hours']), '%Y-%m-%d %H:00');
-  assert.strictEqual(vega.timeUnitSpecifier(['year', 'month', 'date', 'minutes']), '%Y-%m-%d 00:%M');
-  assert.strictEqual(vega.timeUnitSpecifier(['year', 'month', 'date', 'hours', 'minutes']), '%Y-%m-%d %H:%M');
-  assert.strictEqual(vega.timeUnitSpecifier(['hours', 'minutes', 'seconds', 'milliseconds']), '%H:%M:%S.%L');
+tape('timeUnitSpecifier produces specifier for multiple time units', t => {
+  t.equal(vega.timeUnitSpecifier(['year', 'quarter']), '%Y Q%q');
+  t.equal(vega.timeUnitSpecifier(['year', 'month']), '%Y-%m');
+  t.equal(vega.timeUnitSpecifier(['year', 'month', 'date']), '%Y-%m-%d');
+  t.equal(vega.timeUnitSpecifier(['year', 'week']), '%Y W%U');
+  t.equal(vega.timeUnitSpecifier(['year', 'week', 'day']), '%Y W%U %a');
+  t.equal(vega.timeUnitSpecifier(['year', 'isoweek']), '%G W%V');
+  t.equal(vega.timeUnitSpecifier(['year', 'isoweek', 'day']), '%G W%V %a');
+  t.equal(vega.timeUnitSpecifier(['isoweek', 'day']), 'W%V %a');
+  t.equal(vega.timeUnitSpecifier(['year', 'dayofyear']), '%Y %j');
+  t.equal(vega.timeUnitSpecifier(['day', 'hours', 'minutes']), '%a %H:%M');
+  t.equal(vega.timeUnitSpecifier(['year', 'month', 'date', 'hours']), '%Y-%m-%d %H:00');
+  t.equal(vega.timeUnitSpecifier(['year', 'month', 'date', 'minutes']), '%Y-%m-%d 00:%M');
+  t.equal(vega.timeUnitSpecifier(['year', 'month', 'date', 'hours', 'minutes']), '%Y-%m-%d %H:%M');
+  t.equal(vega.timeUnitSpecifier(['hours', 'minutes', 'seconds', 'milliseconds']), '%H:%M:%S.%L');
+  t.end();
 });
 
-test('timeUnitSpecifier supports configurable specifiers', () => {
+tape('timeUnitSpecifier supports configurable specifiers', t => {
   const specs = {
     'year': '%y',
     'month': 'M%m',
@@ -45,10 +46,11 @@ test('timeUnitSpecifier supports configurable specifiers', () => {
     'minutes': '%Mmin ',
     'hours-minutes': null
   };
-  assert.strictEqual(vega.timeUnitSpecifier(['year'], specs), '%y');
-  assert.strictEqual(vega.timeUnitSpecifier(['month'], specs), 'M%m');
-  assert.strictEqual(vega.timeUnitSpecifier(['year', 'month'], specs), '%y-%b');
-  assert.strictEqual(vega.timeUnitSpecifier(['year', 'month', 'date'], specs), '%y-%b-%d');
-  assert.strictEqual(vega.timeUnitSpecifier(['dayofyear'], specs), 'D%j');
-  assert.strictEqual(vega.timeUnitSpecifier(['hours', 'minutes'], specs), '%H %Mmin');
+  t.equal(vega.timeUnitSpecifier(['year'], specs), '%y');
+  t.equal(vega.timeUnitSpecifier(['month'], specs), 'M%m');
+  t.equal(vega.timeUnitSpecifier(['year', 'month'], specs), '%y-%b');
+  t.equal(vega.timeUnitSpecifier(['year', 'month', 'date'], specs), '%y-%b-%d');
+  t.equal(vega.timeUnitSpecifier(['dayofyear'], specs), 'D%j');
+  t.equal(vega.timeUnitSpecifier(['hours', 'minutes'], specs), '%H %Mmin');
+  t.end();
 });

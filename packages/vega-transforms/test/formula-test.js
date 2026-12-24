@@ -1,10 +1,9 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import {accessor, field} from 'vega-util';
 import {Dataflow, changeset} from 'vega-dataflow';
 import {collect as Collect, formula as Formula} from '../index.js';
 
-test('Formula extends tuples', () => {
+tape('Formula extends tuples', t => {
   const data = [
     {'id': 1, 'value': 'foo'},
     {'id': 3, 'value': 'bar'},
@@ -22,16 +21,18 @@ test('Formula extends tuples', () => {
 
   // add data
   df.pulse(c0, changeset().insert(data)).run();
-  assert.strictEqual(fb.pulse.add.length, 3);
-  assert.deepStrictEqual(c0.value.map(x), [2, 6, 10]);
-  assert.deepStrictEqual(c0.value.map(y), ['f', 'b', 'b']);
+  t.equal(fb.pulse.add.length, 3);
+  t.deepEqual(c0.value.map(x), [2, 6, 10]);
+  t.deepEqual(c0.value.map(y), ['f', 'b', 'b']);
 
   // modify data
   df.pulse(c0, changeset()
     .modify(data[0], 'value', 'doo')
     .modify(data[0], 'id', '2'))
     .run();
-  assert.strictEqual(fb.pulse.mod.length, 1);
-  assert.deepStrictEqual(c0.value.map(x), [4, 6, 10]);
-  assert.deepStrictEqual(c0.value.map(y), ['d', 'b', 'b']);
+  t.equal(fb.pulse.mod.length, 1);
+  t.deepEqual(c0.value.map(x), [4, 6, 10]);
+  t.deepEqual(c0.value.map(y), ['d', 'b', 'b']);
+
+  t.end();
 });

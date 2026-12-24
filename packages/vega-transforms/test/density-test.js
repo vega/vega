@@ -1,9 +1,8 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import {Dataflow, changeset} from 'vega-dataflow';
 import {collect as Collect, density as Density} from '../index.js';
 
-test('Density keeps its output as the pulse source when nothing changes', () => {
+tape('Density keeps its output as the pulse source when nothing changes', t => {
   var df = new Dataflow(),
       col = df.add(Collect),
       den = df.add(Density, {
@@ -16,6 +15,8 @@ test('Density keeps its output as the pulse source when nothing changes', () => 
   df.pulse(col, changeset().insert([{v:1}])).run();
   const n = den.value.length;
   df.pulse(col, changeset()).run();
-  assert.strictEqual(den.pulse.source, den.value);
-  assert.strictEqual(den.pulse.source.length, n);
+  t.equal(den.pulse.source, den.value);
+  t.equal(den.pulse.source.length, n);
+
+  t.end();
 });

@@ -1,8 +1,7 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import { parse } from '../index.js';
 
-test('Parser parses Vega specs with marks', () => {
+tape('Parser parses Vega specs with marks', t => {
   const spec = {
     'signals': [
       { 'name': 'color', 'value': 'steelblue' }
@@ -43,5 +42,7 @@ test('Parser parses Vega specs with marks', () => {
 
   const dfs = parse(spec);
 
-  assert.strictEqual(dfs.operators.length, 26);
+  t.equal(dfs.operators.length, 26);
+
+  t.end();
 });

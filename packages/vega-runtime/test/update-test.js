@@ -1,10 +1,9 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import tape from 'tape';
 import { Dataflow } from 'vega-dataflow';
 import * as runtime from '../index.js';
 import { events, fire } from './events.js';
 
-test('Parser parses event-driven operator updates', () => {
+tape('Parser parses event-driven operator updates', t => {
 
   const spec = {
     operators: [
@@ -36,23 +35,25 @@ test('Parser parses event-driven operator updates', () => {
       ops = ctx.nodes;
 
   df.update(ops[0], 2).run();
-  assert.strictEqual(ops[0].value, 2);
-  assert.strictEqual(ops[1].value, 0);
-  assert.strictEqual(ops[2].value, 1);
+  t.equal(ops[0].value, 2);
+  t.equal(ops[1].value, 0);
+  t.equal(ops[2].value, 1);
 
   df.fire('window', 'mousedown', {});
-  assert.strictEqual(ops[0].value, 2);
-  assert.strictEqual(ops[1].value, 0);
-  assert.strictEqual(ops[2].value, 2);
+  t.equal(ops[0].value, 2);
+  t.equal(ops[1].value, 0);
+  t.equal(ops[2].value, 2);
 
   df.fire('window', 'mousemove', {buttons: 1});
-  assert.strictEqual(ops[0].value, -1);
-  assert.strictEqual(ops[1].value, 5);
-  assert.strictEqual(ops[2].value, 2);
+  t.equal(ops[0].value, -1);
+  t.equal(ops[1].value, 5);
+  t.equal(ops[2].value, 2);
 
   df.fire('window', 'mouseup', {});
   df.fire('window', 'mousemove', {buttons: 1});
-  assert.strictEqual(ops[0].value, -1);
-  assert.strictEqual(ops[1].value, 5);
-  assert.strictEqual(ops[2].value, 2);
+  t.equal(ops[0].value, -1);
+  t.equal(ops[1].value, 5);
+  t.equal(ops[2].value, 2);
+
+  t.end();
 });
