@@ -34,8 +34,9 @@ export function addEncoders(object, enter, update) {
   }
 }
 
+// Keep in sync with RESERVED_ITEM_KEYS in packages/vega-functions/src/functions/modify.js
 const ReservedEncodeChannels = new Set([
-  'mark', 'bounds', 'items', 'datum',
+  'mark', 'bounds', 'items', 'datum', 'context',
   'pathCache', 'dirty', 'exit', 'clip_id'
 ]);
 

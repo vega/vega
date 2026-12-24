@@ -1,11 +1,12 @@
 import tape from 'tape';
 import vm from 'vm';
 import { Dataflow, ingest } from 'vega-dataflow';
+import { Item } from 'vega-scenegraph';
 import { modify } from '../index.js';
 
-async function context(rows = [{a: 1}]) {
+async function context(rows = [{a: 1}], {raw = false} = {}) {
   const dataflow = new Dataflow(),
-        input = dataflow.add(rows.map(ingest));
+        input = dataflow.add(raw ? rows : rows.map(ingest));
   await dataflow.runAsync();
   // stand-in for a collect operator, so the changeset sees the tuples
   input.pulse = {source: input.value};
@@ -27,14 +28,12 @@ tape('modify refuses functions in insert, remove and toggle', async t => {
         df = ctx.context.dataflow;
   let calls = 0;
   const fn = () => { ++calls; };
-  // a function that was inserted before carries a tuple id
-  const tupleFn = ingest(() => { ++calls; });
 
+  t.throws(() => ingest(() => { ++calls; }), /plain objects or arrays/);
   t.throws(() => modify.call(ctx, 'd', fn), /not a function/);
   t.throws(() => modify.call(ctx, 'd', [{a: 2}, fn]), /not a function/);
   t.throws(() => modify.call(ctx, 'd', null, fn), /not a function/);
-  t.throws(() => modify.call(ctx, 'd', null, tupleFn), /not a function/);
-  t.throws(() => modify.call(ctx, 'd', null, [tupleFn]), /not a function/);
+  t.throws(() => modify.call(ctx, 'd', null, [fn]), /not a function/);
   t.throws(() => modify.call(ctx, 'd', null, null, fn), /not a function/);
   t.throws(() => modify.call(ctx, 'd', null, null, [fn]), /not a function/);
 
@@ -97,7 +96,7 @@ tape('modify refuses non-plain objects and accepts plain null-prototype tuples',
         map = new Map(),
         nullProto = Object.assign(Object.create(null), {a: 10});
 
-  const ctx = await context([el, map, nullProto]),
+  const ctx = await context([el, map, ingest(nullProto)], {raw: true}),
         df = ctx.context.dataflow,
         op = df.add(0);
 
@@ -123,6 +122,43 @@ tape('modify refuses non-plain objects and accepts plain null-prototype tuples',
   t.equal(el.innerHTML, '');
   t.equal(map.__vegaTestProp, undefined);
   t.equal(nullProto.a, 20);
+});
+
+tape('modify guards scenegraph items and reserved item fields', async t => {
+  const dataTuple = ingest({a: 1}),
+        sgItem = ingest({x: 1}),
+        ctx = await context([dataTuple, sgItem], {raw: true}),
+        df = ctx.context.dataflow;
+  Item.call(sgItem, {items: [sgItem]});
+
+  // scenegraph items cannot be inserted/removed/toggled as data rows
+  t.throws(() => modify.call(ctx, 'd', sgItem), /plain data/);
+  t.throws(() => modify.call(ctx, 'd', null, sgItem), /plain data/);
+  t.throws(() => modify.call(ctx, 'd', null, null, sgItem), /plain data/);
+
+  // reject built-in namespace singletons (Math, JSON, Reflect)
+  t.throws(() => modify.call(ctx, 'd', Math), /prototype objects/);
+  t.throws(() => modify.call(ctx, 'd', null, null, null, JSON, {parse: 1}), /prototype objects/);
+
+  // modifying reserved fields on a scenegraph item is rejected
+  for (const key of ['bounds', 'mark', 'items', 'datum', 'context', 'pathCache', 'dirty', 'exit', 'clip_id', '_svg', '_bounds']) {
+    t.throws(
+      () => modify.call(ctx, 'd', null, null, null, sgItem, {[key]: 'bad'}),
+      /invalid property name/,
+      `modify scenegraph item ${key}`
+    );
+  }
+
+  // control: ordinary properties on scenegraph items (e.g. force fx/fy) still work
+  t.equal(modify.call(ctx, 'd', null, null, null, sgItem, {fx: 10, fy: 20}), 1);
+  // control: ordinary data tuples can still set fields named bounds or _id
+  t.equal(modify.call(ctx, 'd', null, null, null, dataTuple, {bounds: 5, _id: 'k'}), 1);
+
+  await df.touch(df.add(0)).runAsync();
+  t.equal(sgItem.fx, 10);
+  t.equal(sgItem.fy, 20);
+  t.equal(dataTuple.bounds, 5);
+  t.equal(dataTuple._id, 'k');
 });
 
 tape('modify ignores inherited keys on values when Object.prototype is polluted', async t => {
