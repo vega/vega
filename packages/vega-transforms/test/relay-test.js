@@ -1,9 +1,10 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { field, truthy } from 'vega-util';
 import { Dataflow, changeset } from 'vega-dataflow';
 import { collect as Collect, relay as Relay } from '../index.js';
 
-tape('Relay propagates pulse', t => {
+test('Relay propagates pulse', () => {
   const data = [{'id': 0}, {'id': 1}];
 
   var df = new Dataflow(),
@@ -13,16 +14,14 @@ tape('Relay propagates pulse', t => {
 
   df.pulse(c, changeset().insert(data)).run();
   p = n.pulse;
-  t.equal(p, c.pulse);
-  t.equal(p.source, c.value);
-  t.equal(p.add.length, 2);
-  t.equal(p.rem.length, 0);
-  t.equal(p.mod.length, 0);
-
-  t.end();
+  assert.strictEqual(p, c.pulse);
+  assert.strictEqual(p.source, c.value);
+  assert.strictEqual(p.add.length, 2);
+  assert.strictEqual(p.rem.length, 0);
+  assert.strictEqual(p.mod.length, 0);
 });
 
-tape('Relay relays derived tuples', t => {
+test('Relay relays derived tuples', () => {
   const data = [{'id': 0}, {'id': 1}];
 
   var id = field('id'),
@@ -34,12 +33,12 @@ tape('Relay relays derived tuples', t => {
   // test initial insert
   df.pulse(c, changeset().insert(data)).run();
   p = r.pulse;
-  t.equal(p.add.length, 2);
-  t.equal(p.rem.length, 0);
-  t.equal(p.mod.length, 0);
-  t.notEqual(p.add[0], data[0]);
-  t.notEqual(p.add[1], data[1]);
-  t.deepEqual(p.add.map(id), [0, 1]);
+  assert.strictEqual(p.add.length, 2);
+  assert.strictEqual(p.rem.length, 0);
+  assert.strictEqual(p.mod.length, 0);
+  assert.notStrictEqual(p.add[0], data[0]);
+  assert.notStrictEqual(p.add[1], data[1]);
+  assert.deepStrictEqual(p.add.map(id), [0, 1]);
 
   // test simultaneous remove and add
   // fake changeset to test invalid configuration
@@ -51,41 +50,39 @@ tape('Relay relays derived tuples', t => {
     }
   }).run();
   p = r.pulse;
-  t.equal(p.add.length, 1);
-  t.equal(p.rem.length, 1);
-  t.equal(p.mod.length, 0);
-  t.notEqual(p.add[0], data[0]);
-  t.notEqual(p.rem[0], data[0]);
-  t.equal(id(p.add[0]), 0);
-  t.equal(id(p.rem[0]), 0);
+  assert.strictEqual(p.add.length, 1);
+  assert.strictEqual(p.rem.length, 1);
+  assert.strictEqual(p.mod.length, 0);
+  assert.notStrictEqual(p.add[0], data[0]);
+  assert.notStrictEqual(p.rem[0], data[0]);
+  assert.strictEqual(id(p.add[0]), 0);
+  assert.strictEqual(id(p.rem[0]), 0);
 
   // test tuple modification
   df.pulse(c, changeset()
     .modify(() => 1, 'id', t => t.id + 2))
     .run();
   p = r.pulse;
-  t.equal(p.add.length, 0);
-  t.equal(p.rem.length, 0);
-  t.equal(p.mod.length, 2);
-  t.notEqual(p.mod[0], data[0]);
-  t.notEqual(p.mod[1], data[1]);
-  t.deepEqual(p.mod.map(id), [2, 3]);
+  assert.strictEqual(p.add.length, 0);
+  assert.strictEqual(p.rem.length, 0);
+  assert.strictEqual(p.mod.length, 2);
+  assert.notStrictEqual(p.mod[0], data[0]);
+  assert.notStrictEqual(p.mod[1], data[1]);
+  assert.deepStrictEqual(p.mod.map(id), [2, 3]);
 
   // test tuple removal
   df.pulse(c, changeset().remove(data)).run();
   p = r.pulse;
-  t.equal(p.add.length, 0);
-  t.equal(p.rem.length, 2);
-  t.equal(p.mod.length, 0);
+  assert.strictEqual(p.add.length, 0);
+  assert.strictEqual(p.rem.length, 2);
+  assert.strictEqual(p.mod.length, 0);
   p.rem.sort((a, b) => a.id - b.id);
-  t.notEqual(p.rem[0], data[0]);
-  t.notEqual(p.rem[1], data[1]);
-  t.deepEqual(p.rem.map(id), [2, 3]);
-
-  t.end();
+  assert.notStrictEqual(p.rem[0], data[0]);
+  assert.notStrictEqual(p.rem[1], data[1]);
+  assert.deepStrictEqual(p.rem.map(id), [2, 3]);
 });
 
-tape('Relay flags modified fields and handles multi-pulse', t => {
+test('Relay flags modified fields and handles multi-pulse', () => {
   var data1 = [{id: 0, foo: 1}, {id: 1, foo: 2}],
       data2 = [{id: 4, bar: 3}, {id: 5, bar: 4}];
 
@@ -101,27 +98,25 @@ tape('Relay flags modified fields and handles multi-pulse', t => {
     .pulse(c2, changeset().insert(data2))
     .run();
   p = r.pulse;
-  t.equal(p.add.length, 4);
-  t.equal(p.rem.length, 0);
-  t.equal(p.mod.length, 0);
-  t.notEqual(p.add[0], data1[0]);
-  t.notEqual(p.add[1], data1[1]);
-  t.deepEqual(p.add.map(id), [0, 1, 4, 5]);
+  assert.strictEqual(p.add.length, 4);
+  assert.strictEqual(p.rem.length, 0);
+  assert.strictEqual(p.mod.length, 0);
+  assert.notStrictEqual(p.add[0], data1[0]);
+  assert.notStrictEqual(p.add[1], data1[1]);
+  assert.deepStrictEqual(p.add.map(id), [0, 1, 4, 5]);
 
   // test tuple modification
   df.pulse(c1, changeset()
     .modify(truthy, 'id', t => t.id + 2))
     .run();
   p = r.pulse;
-  t.ok(p.modified('id'));
-  t.ok(p.modified('foo'));
-  t.notOk(p.modified('bar'));
-  t.equal(p.add.length, 0);
-  t.equal(p.rem.length, 0);
-  t.equal(p.mod.length, 2);
-  t.notEqual(p.mod[0], data1[0]);
-  t.notEqual(p.mod[1], data1[1]);
-  t.deepEqual(p.mod.map(id), [2, 3]);
-
-  t.end();
+  assert.ok(p.modified('id'));
+  assert.ok(p.modified('foo'));
+  assert.ok(!p.modified('bar'));
+  assert.strictEqual(p.add.length, 0);
+  assert.strictEqual(p.rem.length, 0);
+  assert.strictEqual(p.mod.length, 2);
+  assert.notStrictEqual(p.mod[0], data1[0]);
+  assert.notStrictEqual(p.mod[1], data1[1]);
+  assert.deepStrictEqual(p.mod.map(id), [2, 3]);
 });

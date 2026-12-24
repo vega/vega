@@ -1,9 +1,10 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import {field} from 'vega-util';
 import {Dataflow, changeset} from 'vega-dataflow';
 import {collect as Collect, project as Project} from '../index.js';
 
-tape('Project copies tuples', t => {
+test('Project copies tuples', () => {
   const data = [{'id': 0}, {'id': 1}];
 
   var id = field('id'),
@@ -15,12 +16,12 @@ tape('Project copies tuples', t => {
   // test initial insert
   df.pulse(c, changeset().insert(data)).run();
   p = r.pulse;
-  t.equal(p.add.length, 2);
-  t.equal(p.rem.length, 0);
-  t.equal(p.mod.length, 0);
-  t.notEqual(p.add[0], data[0]);
-  t.notEqual(p.add[1], data[1]);
-  t.deepEqual(p.add.map(id), [0, 1]);
+  assert.strictEqual(p.add.length, 2);
+  assert.strictEqual(p.rem.length, 0);
+  assert.strictEqual(p.mod.length, 0);
+  assert.notStrictEqual(p.add[0], data[0]);
+  assert.notStrictEqual(p.add[1], data[1]);
+  assert.deepStrictEqual(p.add.map(id), [0, 1]);
 
   // test simultaneous remove and add
   // fake changeset to test invalid configuration
@@ -32,41 +33,39 @@ tape('Project copies tuples', t => {
     }
   }).run();
   p = r.pulse;
-  t.equal(p.add.length, 1);
-  t.equal(p.rem.length, 1);
-  t.equal(p.mod.length, 0);
-  t.notEqual(p.add[0], data[0]);
-  t.notEqual(p.rem[0], data[0]);
-  t.equal(id(p.add[0]), 0);
-  t.equal(id(p.rem[0]), 0);
+  assert.strictEqual(p.add.length, 1);
+  assert.strictEqual(p.rem.length, 1);
+  assert.strictEqual(p.mod.length, 0);
+  assert.notStrictEqual(p.add[0], data[0]);
+  assert.notStrictEqual(p.rem[0], data[0]);
+  assert.strictEqual(id(p.add[0]), 0);
+  assert.strictEqual(id(p.rem[0]), 0);
 
   // test tuple modification
   df.pulse(c, changeset()
     .modify(() => 1, 'id', t => t.id + 2))
     .run();
   p = r.pulse;
-  t.equal(p.add.length, 0);
-  t.equal(p.rem.length, 0);
-  t.equal(p.mod.length, 2);
-  t.notEqual(p.mod[0], data[0]);
-  t.notEqual(p.mod[1], data[1]);
-  t.deepEqual(p.mod.map(id), [2, 3]);
+  assert.strictEqual(p.add.length, 0);
+  assert.strictEqual(p.rem.length, 0);
+  assert.strictEqual(p.mod.length, 2);
+  assert.notStrictEqual(p.mod[0], data[0]);
+  assert.notStrictEqual(p.mod[1], data[1]);
+  assert.deepStrictEqual(p.mod.map(id), [2, 3]);
 
   // test tuple removal
   df.pulse(c, changeset().remove(data)).run();
   p = r.pulse;
-  t.equal(p.add.length, 0);
-  t.equal(p.rem.length, 2);
-  t.equal(p.mod.length, 0);
+  assert.strictEqual(p.add.length, 0);
+  assert.strictEqual(p.rem.length, 2);
+  assert.strictEqual(p.mod.length, 0);
   p.rem.sort((a, b) => a.id - b.id);
-  t.notEqual(p.rem[0], data[0]);
-  t.notEqual(p.rem[1], data[1]);
-  t.deepEqual(p.rem.map(id), [2, 3]);
-
-  t.end();
+  assert.notStrictEqual(p.rem[0], data[0]);
+  assert.notStrictEqual(p.rem[1], data[1]);
+  assert.deepStrictEqual(p.rem.map(id), [2, 3]);
 });
 
-tape('Project projects tuples', t => {
+test('Project projects tuples', () => {
   const data = [{'id': 0, 'foo': 'a'}, {'id': 1, 'foo': 'b'}];
 
   var id = field('id'),
@@ -81,12 +80,12 @@ tape('Project projects tuples', t => {
   // test initial insert
   df.pulse(c, changeset().insert(data)).run();
   p = r.pulse;
-  t.equal(p.add.length, 2);
-  t.equal(p.rem.length, 0);
-  t.equal(p.mod.length, 0);
-  t.notEqual(p.add[0], data[0]);
-  t.notEqual(p.add[1], data[1]);
-  t.deepEqual(p.add.map(id), [0, 1]);
+  assert.strictEqual(p.add.length, 2);
+  assert.strictEqual(p.rem.length, 0);
+  assert.strictEqual(p.mod.length, 0);
+  assert.notStrictEqual(p.add[0], data[0]);
+  assert.notStrictEqual(p.add[1], data[1]);
+  assert.deepStrictEqual(p.add.map(id), [0, 1]);
 
   // test simultaneous remove and add
   // fake changeset to test invalid configuration
@@ -98,41 +97,39 @@ tape('Project projects tuples', t => {
     }
   }).run();
   p = r.pulse;
-  t.equal(p.add.length, 1);
-  t.equal(p.rem.length, 1);
-  t.equal(p.mod.length, 0);
-  t.notEqual(p.add[0], data[0]);
-  t.notEqual(p.rem[0], data[0]);
-  t.equal(id(p.add[0]), 0);
-  t.equal(id(p.rem[0]), 0);
+  assert.strictEqual(p.add.length, 1);
+  assert.strictEqual(p.rem.length, 1);
+  assert.strictEqual(p.mod.length, 0);
+  assert.notStrictEqual(p.add[0], data[0]);
+  assert.notStrictEqual(p.rem[0], data[0]);
+  assert.strictEqual(id(p.add[0]), 0);
+  assert.strictEqual(id(p.rem[0]), 0);
 
   // test tuple modification
   df.pulse(c, changeset()
     .modify(() => 1, 'id', t => t.id + 2))
     .run();
   p = r.pulse;
-  t.equal(p.add.length, 0);
-  t.equal(p.rem.length, 0);
-  t.equal(p.mod.length, 2);
-  t.notEqual(p.mod[0], data[0]);
-  t.notEqual(p.mod[1], data[1]);
-  t.deepEqual(p.mod.map(id), [2, 3]);
+  assert.strictEqual(p.add.length, 0);
+  assert.strictEqual(p.rem.length, 0);
+  assert.strictEqual(p.mod.length, 2);
+  assert.notStrictEqual(p.mod[0], data[0]);
+  assert.notStrictEqual(p.mod[1], data[1]);
+  assert.deepStrictEqual(p.mod.map(id), [2, 3]);
 
   // test tuple removal
   df.pulse(c, changeset().remove(data)).run();
   p = r.pulse;
-  t.equal(p.add.length, 0);
-  t.equal(p.rem.length, 2);
-  t.equal(p.mod.length, 0);
+  assert.strictEqual(p.add.length, 0);
+  assert.strictEqual(p.rem.length, 2);
+  assert.strictEqual(p.mod.length, 0);
   p.rem.sort((a, b) => a.id - b.id);
-  t.notEqual(p.rem[0], data[0]);
-  t.notEqual(p.rem[1], data[1]);
-  t.deepEqual(p.rem.map(id), [2, 3]);
-
-  t.end();
+  assert.notStrictEqual(p.rem[0], data[0]);
+  assert.notStrictEqual(p.rem[1], data[1]);
+  assert.deepStrictEqual(p.rem.map(id), [2, 3]);
 });
 
-tape('Project aliases tuples', t => {
+test('Project aliases tuples', () => {
   const data = [{'id': 0, 'foo': 'a'}, {'id': 1, 'foo': 'b'}];
 
   var id = field('id'),
@@ -150,13 +147,13 @@ tape('Project aliases tuples', t => {
   // test initial insert
   df.pulse(c, changeset().insert(data)).run();
   p = r.pulse;
-  t.equal(p.add.length, 2);
-  t.equal(p.rem.length, 0);
-  t.equal(p.mod.length, 0);
-  t.notEqual(p.add[0], data[0]);
-  t.notEqual(p.add[1], data[1]);
-  t.deepEqual(p.add.map(key), [0, 1]);
-  t.deepEqual(p.add.map(foo), ['a', 'b']);
+  assert.strictEqual(p.add.length, 2);
+  assert.strictEqual(p.rem.length, 0);
+  assert.strictEqual(p.mod.length, 0);
+  assert.notStrictEqual(p.add[0], data[0]);
+  assert.notStrictEqual(p.add[1], data[1]);
+  assert.deepStrictEqual(p.add.map(key), [0, 1]);
+  assert.deepStrictEqual(p.add.map(foo), ['a', 'b']);
 
   // test simultaneous remove and add
   // fake changeset to test invalid configuration
@@ -168,43 +165,41 @@ tape('Project aliases tuples', t => {
     }
   }).run();
   p = r.pulse;
-  t.equal(p.add.length, 1);
-  t.equal(p.rem.length, 1);
-  t.equal(p.mod.length, 0);
-  t.notEqual(p.add[0], data[0]);
-  t.notEqual(p.rem[0], data[0]);
-  t.equal(key(p.add[0]), 0);
-  t.equal(key(p.rem[0]), 0);
+  assert.strictEqual(p.add.length, 1);
+  assert.strictEqual(p.rem.length, 1);
+  assert.strictEqual(p.mod.length, 0);
+  assert.notStrictEqual(p.add[0], data[0]);
+  assert.notStrictEqual(p.rem[0], data[0]);
+  assert.strictEqual(key(p.add[0]), 0);
+  assert.strictEqual(key(p.rem[0]), 0);
 
   // test tuple modification
   df.pulse(c, changeset()
     .modify(() => 1, 'id', t => t.id + 2))
     .run();
   p = r.pulse;
-  t.equal(p.add.length, 0);
-  t.equal(p.rem.length, 0);
-  t.equal(p.mod.length, 2);
-  t.notEqual(p.mod[0], data[0]);
-  t.notEqual(p.mod[1], data[1]);
-  t.deepEqual(p.mod.map(key), [2, 3]);
-  t.deepEqual(p.mod.map(foo), ['a', 'b']);
+  assert.strictEqual(p.add.length, 0);
+  assert.strictEqual(p.rem.length, 0);
+  assert.strictEqual(p.mod.length, 2);
+  assert.notStrictEqual(p.mod[0], data[0]);
+  assert.notStrictEqual(p.mod[1], data[1]);
+  assert.deepStrictEqual(p.mod.map(key), [2, 3]);
+  assert.deepStrictEqual(p.mod.map(foo), ['a', 'b']);
 
   // test tuple removal
   df.pulse(c, changeset().remove(data)).run();
   p = r.pulse;
-  t.equal(p.add.length, 0);
-  t.equal(p.rem.length, 2);
-  t.equal(p.mod.length, 0);
+  assert.strictEqual(p.add.length, 0);
+  assert.strictEqual(p.rem.length, 2);
+  assert.strictEqual(p.mod.length, 0);
   p.rem.sort((a, b) => a.key - b.key);
-  t.notEqual(p.rem[0], data[0]);
-  t.notEqual(p.rem[1], data[1]);
-  t.deepEqual(p.rem.map(key), [2, 3]);
-  t.deepEqual(p.rem.map(foo), ['a', 'b']);
-
-  t.end();
+  assert.notStrictEqual(p.rem[0], data[0]);
+  assert.notStrictEqual(p.rem[1], data[1]);
+  assert.deepStrictEqual(p.rem.map(key), [2, 3]);
+  assert.deepStrictEqual(p.rem.map(foo), ['a', 'b']);
 });
 
-tape('Project projects tuples with nested properties', t => {
+test('Project projects tuples with nested properties', () => {
   const data = [
     {'id': 0, 'obj': {'foo': {'bar': 'a'}}},
     {'id': 1, 'obj': {'foo': {'bar': 'b'}}}
@@ -225,13 +220,13 @@ tape('Project projects tuples with nested properties', t => {
   // test initial insert
   df.pulse(c, changeset().insert(data)).run();
   p = r.pulse;
-  t.equal(p.add.length, 2);
-  t.equal(p.rem.length, 0);
-  t.equal(p.mod.length, 0);
-  t.notEqual(p.add[0], data[0]);
-  t.notEqual(p.add[1], data[1]);
-  t.deepEqual(p.add.map(id), [0, 1]);
-  t.deepEqual(p.add.map(foo), ['a', 'b']);
+  assert.strictEqual(p.add.length, 2);
+  assert.strictEqual(p.rem.length, 0);
+  assert.strictEqual(p.mod.length, 0);
+  assert.notStrictEqual(p.add[0], data[0]);
+  assert.notStrictEqual(p.add[1], data[1]);
+  assert.deepStrictEqual(p.add.map(id), [0, 1]);
+  assert.deepStrictEqual(p.add.map(foo), ['a', 'b']);
 
   // test simultaneous remove and add
   // fake changeset to test invalid configuration
@@ -243,38 +238,36 @@ tape('Project projects tuples with nested properties', t => {
     }
   }).run();
   p = r.pulse;
-  t.equal(p.add.length, 1);
-  t.equal(p.rem.length, 1);
-  t.equal(p.mod.length, 0);
-  t.notEqual(p.add[0], data[0]);
-  t.notEqual(p.rem[0], data[0]);
-  t.equal(id(p.add[0]), 0);
-  t.equal(id(p.rem[0]), 0);
+  assert.strictEqual(p.add.length, 1);
+  assert.strictEqual(p.rem.length, 1);
+  assert.strictEqual(p.mod.length, 0);
+  assert.notStrictEqual(p.add[0], data[0]);
+  assert.notStrictEqual(p.rem[0], data[0]);
+  assert.strictEqual(id(p.add[0]), 0);
+  assert.strictEqual(id(p.rem[0]), 0);
 
   // test tuple modification
   df.pulse(c, changeset()
     .modify(() => 1, 'id', t => t.id + 2))
     .run();
   p = r.pulse;
-  t.equal(p.add.length, 0);
-  t.equal(p.rem.length, 0);
-  t.equal(p.mod.length, 2);
-  t.notEqual(p.mod[0], data[0]);
-  t.notEqual(p.mod[1], data[1]);
-  t.deepEqual(p.mod.map(id), [2, 3]);
-  t.deepEqual(p.mod.map(foo), ['a', 'b']);
+  assert.strictEqual(p.add.length, 0);
+  assert.strictEqual(p.rem.length, 0);
+  assert.strictEqual(p.mod.length, 2);
+  assert.notStrictEqual(p.mod[0], data[0]);
+  assert.notStrictEqual(p.mod[1], data[1]);
+  assert.deepStrictEqual(p.mod.map(id), [2, 3]);
+  assert.deepStrictEqual(p.mod.map(foo), ['a', 'b']);
 
   // test tuple removal
   df.pulse(c, changeset().remove(data)).run();
   p = r.pulse;
-  t.equal(p.add.length, 0);
-  t.equal(p.rem.length, 2);
-  t.equal(p.mod.length, 0);
+  assert.strictEqual(p.add.length, 0);
+  assert.strictEqual(p.rem.length, 2);
+  assert.strictEqual(p.mod.length, 0);
   p.rem.sort((a, b) => a.id - b.id);
-  t.notEqual(p.rem[0], data[0]);
-  t.notEqual(p.rem[1], data[1]);
-  t.deepEqual(p.rem.map(id), [2, 3]);
-  t.deepEqual(p.rem.map(foo), ['a', 'b']);
-
-  t.end();
+  assert.notStrictEqual(p.rem[0], data[0]);
+  assert.notStrictEqual(p.rem[1], data[1]);
+  assert.deepStrictEqual(p.rem.map(id), [2, 3]);
+  assert.deepStrictEqual(p.rem.map(foo), ['a', 'b']);
 });

@@ -30,7 +30,7 @@
     "prebuild": "del-cli build",
     "build": "rollup -c rollup.config.js",
     "pretest": "npm run build -- --config-test",
-    "test": "tape 'test/**/*-test.js'",
+    "test": "node --test 'test/**/*-test.js'",
     "prepublishOnly": "npm test && npm run build"
   },
   "dependencies": {

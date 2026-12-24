@@ -7,11 +7,9 @@
         {
             "type": "node",
             "request": "launch",
-            "name": "Tape Current File",
-            "program": "${workspaceFolder}/node_modules/tape/bin/tape",
-            "args": [
-                "${file}"
-            ],
+            "name": "Node Test Current File",
+            "runtimeArgs": ["--test"],
+            "program": "${file}",
             "console": "internalConsole"
         }
     ]

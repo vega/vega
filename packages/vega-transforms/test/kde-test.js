@@ -1,9 +1,10 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import {field} from 'vega-util';
 import {Dataflow, changeset} from 'vega-dataflow';
 import {collect as Collect, kde as KDE} from '../index.js';
 
-tape('KDE computes kernel density estimates', t => {
+test('KDE computes kernel density estimates', () => {
   const data = [
     {k:'a', v:1}, {k:'a', v:2}, {k:'a', v:2}, {k:'a', v:3},
     {k:'b', v:1}, {k:'b', v:1}, {k:'b', v:2}
@@ -25,18 +26,16 @@ tape('KDE computes kernel density estimates', t => {
   // -- test adds
   df.pulse(col, changeset().insert(data)).run();
   const d = out.value;
-  t.equal(d.length, 22);
-  t.equal(d[10].k, 'a');
-  t.equal(d[10].value, 3);
-  t.ok(d[10].density > 0.8);
-  t.equal(d[21].k, 'b');
-  t.equal(d[21].value, 2);
-  t.ok(d[21].density > 0.8);
-
-  t.end();
+  assert.strictEqual(d.length, 22);
+  assert.strictEqual(d[10].k, 'a');
+  assert.strictEqual(d[10].value, 3);
+  assert.ok(d[10].density > 0.8);
+  assert.strictEqual(d[21].k, 'b');
+  assert.strictEqual(d[21].value, 2);
+  assert.ok(d[21].density > 0.8);
 });
 
-tape('KDE computes estimates with shared configurations', t => {
+test('KDE computes estimates with shared configurations', () => {
   const data = [
     {k:'a', v:1}, {k:'a', v:2}, {k:'a', v:2}, {k:'a', v:3},
     {k:'b', v:1}, {k:'b', v:1}, {k:'b', v:2}
@@ -58,15 +57,13 @@ tape('KDE computes estimates with shared configurations', t => {
   // -- test adds
   df.pulse(col, changeset().insert(data)).run();
   const d = out.value;
-  t.equal(d.length, 22);
+  assert.strictEqual(d.length, 22);
   for (let i=0; i<11; ++i) {
-    t.equal(d[i].value, d[i+11].value);
+    assert.strictEqual(d[i].value, d[i+11].value);
   }
-
-  t.end();
 });
 
-tape('KDE computes unnormalized kernel density estimates', t => {
+test('KDE computes unnormalized kernel density estimates', () => {
   const data = [
     {k:'a', v:1}, {k:'a', v:2}, {k:'a', v:2}, {k:'a', v:3},
     {k:'b', v:1}, {k:'b', v:1}, {k:'b', v:2}
@@ -89,18 +86,16 @@ tape('KDE computes unnormalized kernel density estimates', t => {
   // -- test adds
   df.pulse(col, changeset().insert(data)).run();
   const d = out.value;
-  t.equal(d.length, 22);
-  t.equal(d[10].k, 'a');
-  t.equal(d[10].value, 3);
-  t.ok(d[10].density > 4 * 0.8);
-  t.equal(d[21].k, 'b');
-  t.equal(d[21].value, 2);
-  t.ok(d[21].density > 3 * 0.8);
-
-  t.end();
+  assert.strictEqual(d.length, 22);
+  assert.strictEqual(d[10].k, 'a');
+  assert.strictEqual(d[10].value, 3);
+  assert.ok(d[10].density > 4 * 0.8);
+  assert.strictEqual(d[21].k, 'b');
+  assert.strictEqual(d[21].value, 2);
+  assert.ok(d[21].density > 3 * 0.8);
 });
 
-tape('KDE keeps its output as the pulse source when nothing changes', t => {
+test('KDE keeps its output as the pulse source when nothing changes', () => {
   const data = [{v:1}, {v:2}, {v:2}, {v:3}];
 
   var df = new Dataflow(),
@@ -110,8 +105,6 @@ tape('KDE keeps its output as the pulse source when nothing changes', t => {
   df.pulse(col, changeset().insert(data)).run();
   const n = kde.value.length;
   df.pulse(col, changeset()).run();
-  t.equal(kde.pulse.source, kde.value);
-  t.equal(kde.pulse.source.length, n);
-
-  t.end();
+  assert.strictEqual(kde.pulse.source, kde.value);
+  assert.strictEqual(kde.pulse.source.length, n);
 });

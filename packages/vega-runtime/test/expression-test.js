@@ -1,10 +1,11 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { field } from 'vega-util';
 import { Dataflow } from 'vega-dataflow';
 import * as transforms from 'vega-transforms';
 import * as runtime from '../index.js';
 
-tape('Parser parses expressions', t => {
+test('Parser parses expressions', () => {
   const values = [
     {'x': 1,  'y': 28},
     {'x': 2,  'y': 43},
@@ -41,21 +42,19 @@ tape('Parser parses expressions', t => {
       ids = Object.keys(ops),
       z = field('z');
 
-  t.equal(ids.length, spec.operators.length);
+  assert.strictEqual(ids.length, spec.operators.length);
 
   df.run();
-  t.equal(ids.reduce((sum, id) => sum + +(ops[id].stamp === df.stamp()), 0), spec.operators.length);
+  assert.strictEqual(ids.reduce((sum, id) => sum + +(ops[id].stamp === df.stamp()), 0), spec.operators.length);
 
-  t.equal(typeof ops[1]._update, 'function');
-  t.equal(ops[1].value, 100);
+  assert.strictEqual(typeof ops[1]._update, 'function');
+  assert.strictEqual(ops[1].value, 100);
 
-  t.deepEqual(ops[2].value.map(z), [28, 86, 243, 76]);
-  t.deepEqual(ops[5].value.map(z), [243]);
-
-  t.end();
+  assert.deepStrictEqual(ops[2].value.map(z), [28, 86, 243, 76]);
+  assert.deepStrictEqual(ops[5].value.map(z), [243]);
 });
 
-tape('Runtime parameter parsing and encode ignore inherited prototype properties', t => {
+test('Runtime parameter parsing and encode ignore inherited prototype properties', () => {
   let executed = false;
   globalThis.__vegaRuntimeProtoGuardTest = () => { executed = true; };
 
@@ -114,13 +113,13 @@ tape('Runtime parameter parsing and encode ignore inherited prototype properties
       }
     });
     const parsedParams = ctx.parseParameters(spec.operators[1].params);
-    t.equal(Object.prototype.hasOwnProperty.call(parsedParams, '__vegaRuntimeInherited'), false);
-    t.equal(Object.prototype.hasOwnProperty.call(parsedParams.encoders, '__vegaRuntimeInherited'), false);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(parsedParams, '__vegaRuntimeInherited'), false);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(parsedParams.encoders, '__vegaRuntimeInherited'), false);
 
     const item = {datum: {}};
     parsedParams.encoders.enter(item, {});
-    t.equal(item.x, 10);
-    t.equal(executed, false);
+    assert.strictEqual(item.x, 10);
+    assert.strictEqual(executed, false);
 
     // Context.add must also ignore inherited keys on spec.data
     ctx.parse({
@@ -128,15 +127,13 @@ tape('Runtime parameter parsing and encode ignore inherited prototype properties
         {id: 0, type: 'Collect', data: {src: ['input']}}
       ]
     });
-    t.equal(Object.prototype.hasOwnProperty.call(ctx.data, 'src'), true);
-    t.equal(Object.prototype.hasOwnProperty.call(ctx.data, '__vegaRuntimeInherited'), false);
-    t.equal(Object.prototype.__vegaRuntimeInherited.input, undefined);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(ctx.data, 'src'), true);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(ctx.data, '__vegaRuntimeInherited'), false);
+    assert.strictEqual(Object.prototype.__vegaRuntimeInherited.input, undefined);
   } finally {
     delete Object.prototype.__vegaRuntimeInherited;
     delete Array.prototype.$expr;
     delete Array.prototype.code;
     delete globalThis.__vegaRuntimeProtoGuardTest;
   }
-
-  t.end();
 });

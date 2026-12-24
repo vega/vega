@@ -1,9 +1,10 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { Dataflow, changeset } from 'vega-dataflow';
 import { collect as Collect } from 'vega-transforms';
 import { force as Force } from '../index.js';
 
-tape('Force places points', t => {
+test('Force places points', () => {
   const data = [
     {label: 'a'},
     {label: 'b'},
@@ -25,12 +26,10 @@ tape('Force places points', t => {
   });
 
   df.pulse(c0, changeset().insert(data)).run();
-  t.equal(c0.value.length, data.length);
+  assert.strictEqual(c0.value.length, data.length);
 
   for (var i=0, n=data.length; i<n; ++i) {
-    t.ok(data[i].x != null && !Number.isNaN(data[i].x));
-    t.ok(data[i].y != null && !Number.isNaN(data[i].y));
+    assert.ok(data[i].x != null && !Number.isNaN(data[i].x));
+    assert.ok(data[i].y != null && !Number.isNaN(data[i].y));
   }
-
-  t.end();
 });

@@ -1,9 +1,10 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import {field} from 'vega-util';
 import {Dataflow, changeset} from 'vega-dataflow';
 import {collect as Collect, lookup as Lookup, tupleindex as TupleIndex} from '../index.js';
 
-tape('Lookup looks up matching tuples', t => {
+test('Lookup looks up matching tuples', () => {
   const lut = [
     {'id': 1, 'value': 'foo'},
     {'id': 3, 'value': 'bar'},
@@ -34,26 +35,24 @@ tape('Lookup looks up matching tuples', t => {
 
   // add lookup table
   df.pulse(c0, changeset().insert(lut)).run();
-  t.equal(ti.value.size, 3);
+  assert.strictEqual(ti.value.size, 3);
 
   // add primary data
   df.pulse(c1, changeset().insert(data)).run();
   let p = lu.pulse.add;
-  t.equal(p.length, 4);
-  t.deepEqual(p.map(uv), ['baz', 'bar', 'foo', 'bar']);
-  t.deepEqual(p.map(vv), ['foo', 'baz', 'baz', 'bar']);
+  assert.strictEqual(p.length, 4);
+  assert.deepStrictEqual(p.map(uv), ['baz', 'bar', 'foo', 'bar']);
+  assert.deepStrictEqual(p.map(vv), ['foo', 'baz', 'baz', 'bar']);
 
   // swap lookup keys
   df.update(lk, [y,x]).run();
   p = lu.pulse.mod;
-  t.equal(p.length, 4);
-  t.deepEqual(p.map(vv), ['baz', 'bar', 'foo', 'bar']);
-  t.deepEqual(p.map(uv), ['foo', 'baz', 'baz', 'bar']);
-
-  t.end();
+  assert.strictEqual(p.length, 4);
+  assert.deepStrictEqual(p.map(vv), ['baz', 'bar', 'foo', 'bar']);
+  assert.deepStrictEqual(p.map(uv), ['foo', 'baz', 'baz', 'bar']);
 });
 
-tape('Lookup looks up matching values', t => {
+test('Lookup looks up matching values', () => {
   const lut = [
     {'id': 1, 'value': 'foo'},
     {'id': 3, 'value': 'bar'},
@@ -83,25 +82,23 @@ tape('Lookup looks up matching values', t => {
 
   // add lookup table
   df.pulse(c0, changeset().insert(lut)).run();
-  t.equal(ti.value.size, 3);
+  assert.strictEqual(ti.value.size, 3);
 
   // add primary data
   df.pulse(c1, changeset().insert(data)).run();
   let p = lu.pulse.add;
-  t.equal(p.length, 4);
-  t.deepEqual(p.map(value), ['baz', 'bar', 'foo', 'bar']);
+  assert.strictEqual(p.length, 4);
+  assert.deepStrictEqual(p.map(value), ['baz', 'bar', 'foo', 'bar']);
 
   // swap lookup keys
   df.update(lk, [y]).run();
   p = lu.pulse.mod;
-  t.equal(p.length, 4);
-  t.deepEqual(p.map(value), ['foo', 'baz', 'baz', 'bar']);
+  assert.strictEqual(p.length, 4);
+  assert.deepStrictEqual(p.map(value), ['foo', 'baz', 'baz', 'bar']);
 
   // modify lookup table
   df.pulse(c0, changeset().modify(lut[0], 'value', 'fud')).run();
   p = lu.pulse.mod;
-  t.equal(p.length, 4);
-  t.deepEqual(p.map(value), ['fud', 'baz', 'baz', 'bar']);
-
-  t.end();
+  assert.strictEqual(p.length, 4);
+  assert.deepStrictEqual(p.map(value), ['fud', 'baz', 'baz', 'bar']);
 });

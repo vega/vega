@@ -1,4 +1,5 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import fs from 'fs';
 import {canvas} from 'vega-canvas';
 import {CanvasRenderer as Renderer, sceneFromJSON} from '../index.js';
@@ -15,7 +16,7 @@ function load(file) {
   return fs.readFileSync(res + file, 'utf8');
 }
 
-tape('CanvasRenderer should support supplied external canvas context', t => {
+test('CanvasRenderer should support supplied external canvas context', () => {
   const scene = sceneFromJSON(load('scenegraph-rect.json')),
         externalCanvas = canvas(400, 400),
         externalContext = externalCanvas.getContext('2d'),
@@ -35,6 +36,5 @@ tape('CanvasRenderer should support supplied external canvas context', t => {
   const image = externalCanvas.toBuffer();
   generate('png/external-context-rect.png', image);
   const file = load('png/external-context-rect.png');
-  t.ok(image+'' == file);
-  t.end();
+  assert.ok(image+'' == file);
 });

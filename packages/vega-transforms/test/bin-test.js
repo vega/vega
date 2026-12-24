@@ -1,10 +1,11 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import {field, isFunction} from 'vega-util';
 import {Dataflow, changeset} from 'vega-dataflow';
 import {bin as Bin, collect as Collect} from '../index.js';
 const TOLERANCE = 2e-14;
 
-tape('Bin discretizes values', t => {
+test('Bin discretizes values', () => {
   var df = new Dataflow(),
       extent = df.add([0, 10]),
       step = df.add(10 / 20),
@@ -34,18 +35,16 @@ tape('Bin discretizes values', t => {
       df.update(extent, e)
         .update(step, (e[1] - e[0]) / d)
         .run();
-      testBin(t, bin.value, extent.value, step.value);
+      testBin(bin.value, extent.value, step.value);
     });
   });
-
-  t.end();
 });
 
-function testBin(t, b, extent, step) {
-  t.ok(isFunction(b));
-  t.equal(b.start, extent[0]);
-  t.equal(b.stop, extent[1]);
-  t.equal(b.step, step);
+function testBin(b, extent, step) {
+  assert.ok(isFunction(b));
+  assert.strictEqual(b.start, extent[0]);
+  assert.strictEqual(b.stop, extent[1]);
+  assert.strictEqual(b.step, step);
 
   var lo = extent[0],
       hi = extent[1],
@@ -55,22 +54,22 @@ function testBin(t, b, extent, step) {
 
   for (i=0; i<steps; ++i) {
     z = f(i);
-    t.equal(b({v: z}), z);
-    t.equal(b({v: f(i + 0.5)}), z);
-    t.equal(b({v: f(i + (1 - TOLERANCE))}), z);
+    assert.strictEqual(b({v: z}), z);
+    assert.strictEqual(b({v: f(i + 0.5)}), z);
+    assert.strictEqual(b({v: f(i + (1 - TOLERANCE))}), z);
   }
 
   // test bins that precede extent
-  t.equal(b({v: f(-1)}), -Infinity);
+  assert.strictEqual(b({v: f(-1)}), -Infinity);
 
   // test very last, inclusive bin
-  t.equal(b({v: f(steps)}), f(steps - 1));
+  assert.strictEqual(b({v: f(steps)}), f(steps - 1));
 
   // test bins that exceed extent
-  t.equal(b({v: f(steps+1)}), Infinity);
+  assert.strictEqual(b({v: f(steps+1)}), Infinity);
 }
 
-tape('Bin handles tail aggregation for last bin', t => {
+test('Bin handles tail aggregation for last bin', () => {
   var df = new Dataflow(),
       bin = df.add(Bin, {
         field:   field('v'),
@@ -80,18 +79,16 @@ tape('Bin handles tail aggregation for last bin', t => {
       });
 
   df.run();
-  testBin(t, bin.value, [0, 30], 5);
+  testBin(bin.value, [0, 30], 5);
 
   // inspired by vega/vega#2181
-  t.equal(bin.value({v:28}), 25);
-  t.equal(bin.value({v:29}), 25);
-  t.equal(bin.value({v:30}), 25);
-  t.equal(bin.value({v:31}), Infinity);
-
-  t.end();
+  assert.strictEqual(bin.value({v:28}), 25);
+  assert.strictEqual(bin.value({v:29}), 25);
+  assert.strictEqual(bin.value({v:30}), 25);
+  assert.strictEqual(bin.value({v:31}), Infinity);
 });
 
-tape('Bin keeps the extent maximum in the last bin', t => {
+test('Bin keeps the extent maximum in the last bin', () => {
   // stop = start + n * step can land a few ulps below extent[1]
   [
     {extent: [-0.0099, -0.0065], maxbins: 10, last: -0.007},
@@ -103,14 +100,12 @@ tape('Bin keeps the extent maximum in the last bin', t => {
         bin = df.add(Bin, {field: field('v'), extent, maxbins});
 
     df.run();
-    t.ok(Math.abs(bin.value({v: extent[1]}) - last) < TOLERANCE);
-    t.equal(bin.value({v: extent[1] + bin.value.step}), Infinity);
+    assert.ok(Math.abs(bin.value({v: extent[1]}) - last) < TOLERANCE);
+    assert.strictEqual(bin.value({v: extent[1] + bin.value.step}), Infinity);
   });
-
-  t.end();
 });
 
-tape('Bin supports point output', t => {
+test('Bin supports point output', () => {
   const data = [{v: 5.5}];
 
   var df = new Dataflow(),
@@ -125,18 +120,16 @@ tape('Bin supports point output', t => {
       });
 
   df.pulse(c, changeset().insert(data)).run();
-  t.equal(b.pulse.rem.length, 0);
-  t.equal(b.pulse.add.length, 1);
-  t.equal(b.pulse.mod.length, 0);
-  t.equal(b.pulse.add[0].bin0, 5);
-  t.equal(b.pulse.add[0].bin1, undefined);
-  t.equal(b.pulse.fields.bin0, true);
-  t.equal(b.pulse.fields.bin1, undefined);
-
-  t.end();
+  assert.strictEqual(b.pulse.rem.length, 0);
+  assert.strictEqual(b.pulse.add.length, 1);
+  assert.strictEqual(b.pulse.mod.length, 0);
+  assert.strictEqual(b.pulse.add[0].bin0, 5);
+  assert.strictEqual(b.pulse.add[0].bin1, undefined);
+  assert.strictEqual(b.pulse.fields.bin0, true);
+  assert.strictEqual(b.pulse.fields.bin1, undefined);
 });
 
-tape('Bin ignores invalid values', t => {
+test('Bin ignores invalid values', () => {
   var df = new Dataflow(),
       extent = df.add([0, 10]),
       step = df.add(10 / 20),
@@ -149,11 +142,9 @@ tape('Bin ignores invalid values', t => {
 
   df.run();
 
-  t.equal(bin.value({v: 0}), 0);
-  t.equal(bin.value({v: null}), null);
-  t.equal(bin.value({v: undefined}), null);
-  t.equal(bin.value({v: NaN}), NaN);
-  t.equal(bin.value({v: ''}), null);
-
-  t.end();
+  assert.strictEqual(bin.value({v: 0}), 0);
+  assert.strictEqual(bin.value({v: null}), null);
+  assert.strictEqual(bin.value({v: undefined}), null);
+  assert.strictEqual(bin.value({v: NaN}), NaN);
+  assert.strictEqual(bin.value({v: ''}), null);
 });

@@ -1,56 +1,50 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { indexof, join, lastindexof, replace, reverse, slice, sort } from '../index.js';
 
-tape('indexof finds first index', t => {
-  t.deepEqual(indexof([1, 2, 2, 3], 2), [1, 2, 2, 3].indexOf(2));
-  t.equal(indexof('hello world', 'l'), 2);
-  t.throws(() => indexof({indexof: v => v + 1}, 1));
-  t.end();
+test('indexof finds first index', () => {
+  assert.deepStrictEqual(indexof([1, 2, 2, 3], 2), [1, 2, 2, 3].indexOf(2));
+  assert.strictEqual(indexof('hello world', 'l'), 2);
+  assert.throws(() => indexof({indexof: v => v + 1}, 1));
 });
 
-tape('lastindexof finds last index', t => {
-  t.deepEqual(lastindexof([1, 2, 2, 3], 2), [1, 2, 2, 3].lastIndexOf(2));
-  t.equal(lastindexof('hello world', 'l'), 9);
-  t.throws(() => lastindexof({lastindexof: v => v + 1}, 1));
-  t.end();
+test('lastindexof finds last index', () => {
+  assert.deepStrictEqual(lastindexof([1, 2, 2, 3], 2), [1, 2, 2, 3].lastIndexOf(2));
+  assert.strictEqual(lastindexof('hello world', 'l'), 9);
+  assert.throws(() => lastindexof({lastindexof: v => v + 1}, 1));
 });
 
-tape('replace replaces substrings', t => {
-  t.equal(replace('hello world', /hello/, 'goodbye'), 'goodbye world');
-  t.throws(() => replace('evil', /.*/,  d => d));
-  t.end();
+test('replace replaces substrings', () => {
+  assert.strictEqual(replace('hello world', /hello/, 'goodbye'), 'goodbye world');
+  assert.throws(() => replace('evil', /.*/,  d => d));
 });
 
-tape('reverse reverses an array', t => {
-  t.deepEqual(reverse([1, 2, 3]), [1, 2, 3].reverse());
-  t.throws(() => reverse({reverse: v => v + 1}));
-  t.end();
+test('reverse reverses an array', () => {
+  assert.deepStrictEqual(reverse([1, 2, 3]), [1, 2, 3].reverse());
+  assert.throws(() => reverse({reverse: v => v + 1}));
 });
 
-tape('slice selects a subsequence', t => {
-  t.deepEqual(slice([1, 2, 3], 1), [1, 2, 3].slice(1));
-  t.deepEqual(slice([1, 2, 3], -1), [1, 2, 3].slice(-1));
-  t.deepEqual(slice([1, 2, 3], 1, -1), [1, 2, 3].slice(1, -1));
-  t.equal(slice('123', 1), '123'.slice(1));
-  t.equal(slice('123', -1), '123'.slice(-1));
-  t.equal(slice('123', 0, 1), '123'.slice(0, 1));
-  t.throws(() => slice({slice: v => v + 1}, 1));
-  t.end();
+test('slice selects a subsequence', () => {
+  assert.deepStrictEqual(slice([1, 2, 3], 1), [1, 2, 3].slice(1));
+  assert.deepStrictEqual(slice([1, 2, 3], -1), [1, 2, 3].slice(-1));
+  assert.deepStrictEqual(slice([1, 2, 3], 1, -1), [1, 2, 3].slice(1, -1));
+  assert.strictEqual(slice('123', 1), '123'.slice(1));
+  assert.strictEqual(slice('123', -1), '123'.slice(-1));
+  assert.strictEqual(slice('123', 0, 1), '123'.slice(0, 1));
+  assert.throws(() => slice({slice: v => v + 1}, 1));
 });
 
-tape('join combines elements into a string', t => {
-  t.deepEqual(join([1, 2, 3]), [1, 2, 3].join());
-  t.deepEqual(join([1, 2, 3], ', '), [1, 2, 3].join(', '));
-  t.throws(() => join({join: v => v + 1}, 1));
-  t.end();
+test('join combines elements into a string', () => {
+  assert.deepStrictEqual(join([1, 2, 3]), [1, 2, 3].join());
+  assert.deepStrictEqual(join([1, 2, 3], ', '), [1, 2, 3].join(', '));
+  assert.throws(() => join({join: v => v + 1}, 1));
 });
 
-tape('sort handles strings, numbers, dates, and missing data in ascending order', t => {
-  t.deepEqual(sort([3, 1, 2]), [1, 2, 3]);
-  t.deepEqual(sort(['c', 'a', 'b']), ['a', 'b', 'c']);
-  t.deepEqual(sort([2, null, 1]), [null, 1, 2]);
-  t.deepEqual(sort([2, undefined, 1]), [1, 2, undefined]);
-  t.deepEqual(sort([1, NaN, 2]), [NaN, 1, 2]);
-  t.deepEqual(sort([new Date('2019-01-01'), new Date('2018-01-01')]), [new Date('2018-01-01'), new Date('2019-01-01')]);
-  t.end();
+test('sort handles strings, numbers, dates, and missing data in ascending order', () => {
+  assert.deepStrictEqual(sort([3, 1, 2]), [1, 2, 3]);
+  assert.deepStrictEqual(sort(['c', 'a', 'b']), ['a', 'b', 'c']);
+  assert.deepStrictEqual(sort([2, null, 1]), [null, 1, 2]);
+  assert.deepStrictEqual(sort([2, undefined, 1]), [1, 2, undefined]);
+  assert.deepStrictEqual(sort([1, NaN, 2]), [NaN, 1, 2]);
+  assert.deepStrictEqual(sort([new Date('2019-01-01'), new Date('2018-01-01')]), [new Date('2018-01-01'), new Date('2019-01-01')]);
 });

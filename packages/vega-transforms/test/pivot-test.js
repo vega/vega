@@ -1,9 +1,10 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import {field} from 'vega-util';
 import {Dataflow, changeset} from 'vega-dataflow';
 import {collect as Collect, pivot as Pivot} from '../index.js';
 
-tape('Pivot pivots values', t => {
+test('Pivot pivots values', () => {
   const data = [
     {a:'A', b:'u', c:1},
     {a:'A', b:'v', c:2},
@@ -25,50 +26,48 @@ tape('Pivot pivots values', t => {
   // -- process adds
   df.pulse(c0, changeset().insert(data)).run();
   d = out.value;
-  t.equal(d.length, 3);
-  t.equal(d[0].a, 'A');
-  t.equal(d[0].u, 1);
-  t.equal(d[0].v, 2);
-  t.equal(d[1].a, 'B');
-  t.equal(d[1].u, 3);
-  t.equal(d[1].v, 4);
-  t.equal(d[2].a, 'C');
-  t.equal(d[2].u, 5);
-  t.equal(d[2].v, 6);
+  assert.strictEqual(d.length, 3);
+  assert.strictEqual(d[0].a, 'A');
+  assert.strictEqual(d[0].u, 1);
+  assert.strictEqual(d[0].v, 2);
+  assert.strictEqual(d[1].a, 'B');
+  assert.strictEqual(d[1].u, 3);
+  assert.strictEqual(d[1].v, 4);
+  assert.strictEqual(d[2].a, 'C');
+  assert.strictEqual(d[2].u, 5);
+  assert.strictEqual(d[2].v, 6);
 
   // -- process mods
   df.pulse(c0, changeset().modify(data[1], 'c', 9)).run();
   d = out.value;
-  t.equal(d[0].a, 'A');
-  t.equal(d[0].u, 1);
-  t.equal(d[0].v, 9);
+  assert.strictEqual(d[0].a, 'A');
+  assert.strictEqual(d[0].u, 1);
+  assert.strictEqual(d[0].v, 9);
 
   // -- process block rems
   df.pulse(c0, changeset().remove(data.slice(4))).run();
   d = out.value;
-  t.equal(d.length, 2);
-  t.equal(d[0].a, 'A');
-  t.equal(d[0].u, 1);
-  t.equal(d[0].v, 9);
-  t.equal(d[1].a, 'B');
-  t.equal(d[1].u, 3);
-  t.equal(d[1].v, 4);
+  assert.strictEqual(d.length, 2);
+  assert.strictEqual(d[0].a, 'A');
+  assert.strictEqual(d[0].u, 1);
+  assert.strictEqual(d[0].v, 9);
+  assert.strictEqual(d[1].a, 'B');
+  assert.strictEqual(d[1].u, 3);
+  assert.strictEqual(d[1].v, 4);
 
   // -- process partial rems
   df.pulse(c0, changeset().remove([data[0], data[3]])).run();
   d = out.value;
-  t.equal(d.length, 2);
-  t.equal(d[0].a, 'A');
-  t.equal(d[0].u, undefined);
-  t.equal(d[0].v, 9);
-  t.equal(d[1].a, 'B');
-  t.equal(d[1].u, 3);
-  t.equal(d[1].v, undefined);
-
-  t.end();
+  assert.strictEqual(d.length, 2);
+  assert.strictEqual(d[0].a, 'A');
+  assert.strictEqual(d[0].u, undefined);
+  assert.strictEqual(d[0].v, 9);
+  assert.strictEqual(d[1].a, 'B');
+  assert.strictEqual(d[1].u, 3);
+  assert.strictEqual(d[1].v, undefined);
 });
 
-tape('Pivot pivots values within limit', t => {
+test('Pivot pivots values within limit', () => {
   const data = [
     {a:'A', b:'u', c:1},
     {a:'A', b:'v', c:2},
@@ -90,22 +89,20 @@ tape('Pivot pivots values within limit', t => {
   // -- process adds
   df.pulse(c0, changeset().insert(data)).run();
   d = out.value;
-  t.equal(d.length, 2);
-  t.equal(Object.keys(d[0]).length, 3);
-  t.equal(d[0].a, 'A');
-  t.equal(d[0].u, 1);
-  t.equal(d[0].v, 2);
-  t.equal(d[0].w, undefined);
-  t.equal(Object.keys(d[1]).length, 3);
-  t.equal(d[1].a, 'B');
-  t.equal(d[1].u, 4);
-  t.equal(d[1].v, 5);
-  t.equal(d[1].w, undefined);
-
-  t.end();
+  assert.strictEqual(d.length, 2);
+  assert.strictEqual(Object.keys(d[0]).length, 3);
+  assert.strictEqual(d[0].a, 'A');
+  assert.strictEqual(d[0].u, 1);
+  assert.strictEqual(d[0].v, 2);
+  assert.strictEqual(d[0].w, undefined);
+  assert.strictEqual(Object.keys(d[1]).length, 3);
+  assert.strictEqual(d[1].a, 'B');
+  assert.strictEqual(d[1].u, 4);
+  assert.strictEqual(d[1].v, 5);
+  assert.strictEqual(d[1].w, undefined);
 });
 
-tape('Pivot handles count aggregate', t => {
+test('Pivot handles count aggregate', () => {
   const data = [
     {a:'A', b:'u', c:1},
     {a:'A', b:'v', c:null},
@@ -125,16 +122,14 @@ tape('Pivot handles count aggregate', t => {
   // -- process adds
   df.pulse(c0, changeset().insert(data)).run();
   d = out.value;
-  t.equal(d.length, 3);
-  t.equal(d[0].a, 'A');
-  t.equal(d[0].u, 1);
-  t.equal(d[0].v, 1);
-  t.equal(d[1].a, 'B');
-  t.equal(d[1].u, 0);
-  t.equal(d[1].v, 1);
-  t.equal(d[2].a, 'C');
-  t.equal(d[2].u, 1);
-  t.equal(d[2].v, 0);
-
-  t.end();
+  assert.strictEqual(d.length, 3);
+  assert.strictEqual(d[0].a, 'A');
+  assert.strictEqual(d[0].u, 1);
+  assert.strictEqual(d[0].v, 1);
+  assert.strictEqual(d[1].a, 'B');
+  assert.strictEqual(d[1].u, 0);
+  assert.strictEqual(d[1].v, 1);
+  assert.strictEqual(d[2].a, 'C');
+  assert.strictEqual(d[2].u, 1);
+  assert.strictEqual(d[2].v, 0);
 });

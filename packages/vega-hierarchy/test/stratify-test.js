@@ -1,10 +1,11 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import {field} from 'vega-util';
 import {Dataflow, changeset} from 'vega-dataflow';
 import {collect as Collect} from 'vega-transforms';
 import { stratify as Stratify } from '../index.js';
 
-tape('Stratify tuples', t => {
+test('Stratify tuples', () => {
   const data = [
     {id: 'a'},
     {id: 'b', pid: 'a'},
@@ -24,18 +25,16 @@ tape('Stratify tuples', t => {
 
   // build tree
   df.pulse(collect, changeset().insert(data)).run();
-  t.deepEqual(out.value.slice(), data);
+  assert.deepStrictEqual(out.value.slice(), data);
   var root = out.value.root;
-  t.equal(root.data, data[0]);
-  t.equal(root.children[0].data, data[1]);
-  t.equal(root.children[1].data, data[2]);
-  t.equal(root.children[1].children[0].data, data[3]);
-  t.equal(Object.keys(root.lookup).length, data.length);
-
-  t.end();
+  assert.strictEqual(root.data, data[0]);
+  assert.strictEqual(root.children[0].data, data[1]);
+  assert.strictEqual(root.children[1].data, data[2]);
+  assert.strictEqual(root.children[1].children[0].data, data[3]);
+  assert.strictEqual(Object.keys(root.lookup).length, data.length);
 });
 
-tape('Stratify empty data', t => {
+test('Stratify empty data', () => {
   // Setup tree stratification
   var df = new Dataflow(),
       collect = df.add(Collect),
@@ -47,10 +46,8 @@ tape('Stratify empty data', t => {
       out = df.add(Collect, {pulse: nest});
 
   df.pulse(collect, changeset().insert([])).run();
-  t.equal(out.value.length, 0);
+  assert.strictEqual(out.value.length, 0);
   var root = out.value.root;
-  t.equal(root.children, undefined);
-  t.deepEqual(root.lookup, {});
-
-  t.end();
+  assert.strictEqual(root.children, undefined);
+  assert.deepStrictEqual(root.lookup, {});
 });

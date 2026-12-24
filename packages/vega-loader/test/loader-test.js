@@ -1,4 +1,5 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
 import * as vega from '../index.js';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
@@ -24,170 +25,115 @@ const server = createServer((req, res) => {
   }
 });
 
-function testSanitize(t, uri, options, result) {
-  if (result != null) {
-    return loader.sanitize(uri, options)
-      .then(opt => { t.equal(opt.href, result); })
-      .catch(e => { t.fail(e); });
+before(async () => {
+  await once(server.listen(0, host), 'listening');
+  const port = server.address().port;
+  base = `http://${host}:${port}${dir}`;
+  url = base + uri;
+  rel = `//${host}:${port}${dir}${uri}`;
+});
+
+after(async () => {
+  if (server.listening) {
+    const closed = once(server, 'close');
+    server.close();
+    await closed;
+  }
+});
+
+async function testSanitize(uri, options, result) {
+  const sanitized = loader.sanitize(uri, options);
+  if (result == null) {
+    await assert.rejects(sanitized);
   } else {
-    return loader.sanitize(uri, options)
-      .then(() => { t.fail(); })
-      .catch(() => { t.pass('fails appropriately'); });
+    assert.strictEqual((await sanitized).href, result);
   }
 }
 
-tape('loader should sanitize url', t => {
-  Promise.all([
-      testSanitize(t, 'a.txt', {mode: 'file'}, 'a.txt'),
-      testSanitize(t, 'a.txt', {mode: 'http', baseURL: 'hostname'}, 'hostname/a.txt'),
-      testSanitize(t, 'a.txt', {mode: 'http', baseURL: 'hostname/'}, 'hostname/a.txt'),
-      testSanitize(t, '//h.com/a.txt', {}, 'http://h.com/a.txt'),
-      testSanitize(t, '//h.com/a.txt', {defaultProtocol: 'https'}, 'https://h.com/a.txt'),
-      testSanitize(t, undefined, {}, null),
-      testSanitize(t, null, {}, null),
-      testSanitize(t, 'javascript:alert("hello")', {}, null)
-    ])
-    .then(() => { t.end(); })
-    .catch(() => { t.end(); });
+test('loader should sanitize url', () => {
+  return Promise.all([
+    testSanitize('a.txt', {mode: 'file'}, 'a.txt'),
+    testSanitize('a.txt', {mode: 'http', baseURL: 'hostname'}, 'hostname/a.txt'),
+    testSanitize('a.txt', {mode: 'http', baseURL: 'hostname/'}, 'hostname/a.txt'),
+    testSanitize('//h.com/a.txt', {}, 'http://h.com/a.txt'),
+    testSanitize('//h.com/a.txt', {defaultProtocol: 'https'}, 'https://h.com/a.txt'),
+    testSanitize(undefined, {}, null),
+    testSanitize(null, {}, null),
+    testSanitize('javascript:alert("hello")', {}, null)
+  ]);
 });
 
-tape('loader should resolve error for missing url', t => {
-  loader.load(undefined)
-    .then(() => { t.fail(); t.end(); })
-    .catch(() => { t.pass('fails appropriately'); t.end(); });
+test('loader should resolve error for missing url', () => {
+  return assert.rejects(loader.load(undefined));
 });
 
-tape('loader should resolve error for empty url string', t => {
-  loader.load('')
-    .then(() => { t.fail(); t.end(); })
-    .catch(() => { t.pass('fails appropriately'); t.end(); });
+test('loader should resolve error for empty url string', () => {
+  return assert.rejects(loader.load(''));
 });
 
-tape('loader should load from file path', t => {
-  loader.load(file, {file: true})
-    .then(data => {
-      t.equal(data+'', text);
-      t.end();
-    })
-    .catch(e => { t.fail(e); t.end(); });
+test('loader should load from file path', async () => {
+  const data = await loader.load(file, {file: true});
+  assert.strictEqual(data + '', text);
 });
 
-tape('loader should infer file load in node', t => {
-  loader.load(file)
-    .then(data => {
-      t.equal(data+'', text);
-      t.end();
-    })
-    .catch(e => { t.fail(e); t.end(); });
+test('loader should infer file load in node', async () => {
+  const data = await loader.load(file);
+  assert.strictEqual(data + '', text);
 });
 
-tape('loader should load from file url', t => {
-  loader.load('file://' + file)
-    .then(data => {
-      t.equal(data+'', text);
-      t.end();
-    })
-    .catch(e => { t.fail(e); t.end(); });
+test('loader should load from file url', async () => {
+  const data = await loader.load('file://' + file);
+  assert.strictEqual(data + '', text);
 });
 
-tape('start the HTTP fixture server', async t => {
-  try {
-    await once(server.listen(0, host), 'listening');
-    const port = server.address().port;
-    base = `http://${host}:${port}${dir}`;
-    url = base + uri;
-    rel = `//${host}:${port}${dir}${uri}`;
-  } catch (e) {
-    t.fail(e);
-  } finally {
-    t.end();
-  }
+test('loader should load from http url', async () => {
+  const data = await loader.load(url);
+  assert.strictEqual(data, text);
 });
 
-tape('loader should load from http url', t => {
-  loader.load(url)
-    .then(data => {
-      t.equal(data, text);
-      t.end();
-    })
-    .catch(e => { t.fail(e); t.end(); });
+test('loader should load from http with headers', async () => {
+  const data = await loader.load(url, {http: {headers: {'User-Agent': 'vega'}}});
+  assert.strictEqual(data, text);
+  assert.strictEqual(userAgent, 'vega');
 });
 
-tape('loader should load from http with headers', t => {
-  loader.load(url, {http: {headers: {'User-Agent': 'vega'}}})
-    .then(data => {
-      t.equal(data, text);
-      t.equal(userAgent, 'vega');
-      t.end();
-    })
-    .catch(e => { t.fail(e); t.end(); });
-});
-
-tape('loader should pass the response type to http', async t => {
+test('loader should pass the response type to http', async () => {
   const fetch = globalThis.fetch;
   const bytes = new Uint8Array([1, 2, 3]);
   globalThis.fetch = async () => new Response(bytes);
   try {
     const data = await loader.load(url, {context: 'dataflow', response: 'arrayBuffer'});
-    t.ok(data instanceof ArrayBuffer);
-    t.deepEqual(new Uint8Array(data), bytes);
-  } catch (e) {
-    t.fail(e);
+    assert.ok(data instanceof ArrayBuffer);
+    assert.deepStrictEqual(new Uint8Array(data), bytes);
   } finally {
     globalThis.fetch = fetch;
-    t.end();
   }
 });
 
-tape('loader should resolve error with invalid url', t => {
-  loader.load(url + '.invalid')
-    .then(() => { t.fail('expected a 404 rejection'); t.end(); })
-    .catch(e => { t.equal(e.message, '404Not Found'); t.end(); });
+test('loader should resolve error with invalid url', () => {
+  return assert.rejects(loader.load(url + '.invalid'), {message: '404Not Found'});
 });
 
-tape('loader should load from http base url + uri', t => {
-  loader.load(uri, {mode: 'http', baseURL: base})
-    .then(data => {
-      t.equal(data+'', text);
-      t.end();
-    })
-    .catch(e => { t.fail(e); t.end(); });
+test('loader should load from http base url + uri', async () => {
+  const data = await loader.load(uri, {mode: 'http', baseURL: base});
+  assert.strictEqual(data + '', text);
 });
 
-tape('loader should load from relative protocol http url', t => {
-  loader.load(rel, {defaultProtocol: 'http'})
-    .then(data => {
-      t.equal(data+'', text);
-      t.end();
-    })
-    .catch(e => { t.fail(e); t.end(); });
+test('loader should load from relative protocol http url', async () => {
+  const data = await loader.load(rel, {defaultProtocol: 'http'});
+  assert.strictEqual(data + '', text);
 });
 
-tape('loader should resolve error on failed request', t => {
+test('loader should resolve error on failed request', () => {
   // Sending HTTPS to the HTTP fixture server causes a transport error.
-  loader.load('https:' + rel)
-    .then(() => { t.fail(); t.end(); })
-    .catch(e => { t.ok(e instanceof TypeError, 'fetch rejects the request'); t.end(); });
+  return assert.rejects(loader.load('https:' + rel), TypeError);
 });
 
-tape('stop the HTTP fixture server', t => {
-  server.close(e => {
-    t.error(e);
-    t.end();
-  });
+test('loader should load from relative protocol file url', async () => {
+  const data = await loader.load('//' + file, {defaultProtocol: 'file'});
+  assert.strictEqual(data + '', text);
 });
 
-tape('loader should load from relative protocol file url', t => {
-  loader.load('//'+file, {defaultProtocol: 'file'})
-    .then(data => {
-      t.equal(data+'', text);
-      t.end();
-    })
-    .catch(e => { t.fail(e); t.end(); });
-});
-
-tape('loader should resolve error for invalid protocol', t => {
-  loader.load('htsp://globalhost/invalid.dne')
-    .then(() => { t.fail(); t.end(); })
-    .catch(() => { t.pass('fails appropriately'); t.end(); });
+test('loader should resolve error for invalid protocol', () => {
+  return assert.rejects(loader.load('htsp://globalhost/invalid.dne'));
 });

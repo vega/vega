@@ -1,4 +1,5 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { error, extend } from 'vega-util';
 import { Dataflow } from 'vega-dataflow';
 import * as vs from 'vega-scale';
@@ -13,7 +14,7 @@ function scale(params) {
   return e ? error(e) : s.value;
 }
 
-tape('Scale respects domain configuration', t => {
+test('Scale respects domain configuration', () => {
   var s, params = {
     type: 'linear',
     domain: [1, 9.5]
@@ -21,36 +22,34 @@ tape('Scale respects domain configuration', t => {
 
   // test zero inclusion
   s = scale(params);
-  t.deepEqual(s.domain(), [0, 9.5]);
+  assert.deepStrictEqual(s.domain(), [0, 9.5]);
   s = scale(extend({zero: true}, params));
-  t.deepEqual(s.domain(), [0, 9.5]);
+  assert.deepStrictEqual(s.domain(), [0, 9.5]);
   s = scale(extend({zero: false}, params));
-  t.deepEqual(s.domain(), [1, 9.5]);
+  assert.deepStrictEqual(s.domain(), [1, 9.5]);
 
   // test nice domain
   s = scale(extend({nice: true}, params));
-  t.deepEqual(s.domain(), [0, 10]);
+  assert.deepStrictEqual(s.domain(), [0, 10]);
 
   // test domain min/max
   s = scale(extend({domainMin: -1, domainMax: 10}, params));
-  t.deepEqual(s.domain(), [-1, 10]);
+  assert.deepStrictEqual(s.domain(), [-1, 10]);
 
   // domain min overrides zero
   s = scale(extend({zero: true, domainMin: 0.5, domainMax: 10}, params));
-  t.deepEqual(s.domain(), [0.5, 10]);
+  assert.deepStrictEqual(s.domain(), [0.5, 10]);
 
   // test domain mid
   s = scale(extend({domainMid: 5}, params));
-  t.deepEqual(s.domain(), [0, 5, 9.5]);
+  assert.deepStrictEqual(s.domain(), [0, 5, 9.5]);
 
   // test domain raw
   s = scale(extend({domainRaw: [2, 11]}, params));
-  t.deepEqual(s.domain(), [2, 11]);
-
-  t.end();
+  assert.deepStrictEqual(s.domain(), [2, 11]);
 });
 
-tape('Scale respects domain padding', t => {
+test('Scale respects domain padding', () => {
   let d;
 
   // test linear scale padding
@@ -61,7 +60,7 @@ tape('Scale respects domain padding', t => {
     padding: 5,
     zero: false
   }).domain();
-  t.deepEqual(d, [0, 100]);
+  assert.deepStrictEqual(d, [0, 100]);
 
   d = scale({
     type: 'linear',
@@ -72,7 +71,7 @@ tape('Scale respects domain padding', t => {
     domainMax: 95,
     zero: false
   }).domain();
-  t.deepEqual(d, [0, 100]);
+  assert.deepStrictEqual(d, [0, 100]);
 
   // test log scale padding
   d = scale({
@@ -82,8 +81,8 @@ tape('Scale respects domain padding', t => {
     padding: 20,
     zero: false
   }).domain();
-  t.ok(Math.abs(d[0] - 0.1) < 1e-8);
-  t.ok(Math.abs(d[1] - 100) < 1e-8);
+  assert.ok(Math.abs(d[0] - 0.1) < 1e-8);
+  assert.ok(Math.abs(d[1] - 100) < 1e-8);
 
   // test sqrt scale padding
   d = scale({
@@ -93,8 +92,8 @@ tape('Scale respects domain padding', t => {
     padding: 20,
     zero: false
   }).domain();
-  t.ok(Math.abs(d[0] - 1*1) < 1e-8);
-  t.ok(Math.abs(d[1] - 4*4) < 1e-8);
+  assert.ok(Math.abs(d[0] - 1*1) < 1e-8);
+  assert.ok(Math.abs(d[1] - 4*4) < 1e-8);
 
   // test power scale padding
   d = scale({
@@ -105,13 +104,11 @@ tape('Scale respects domain padding', t => {
     padding: 20,
     zero: false
   }).domain();
-  t.ok(Math.abs(d[0] - 1*1*1) < 1e-8);
-  t.ok(Math.abs(d[1] - 4*4*4) < 1e-8);
-
-  t.end();
+  assert.ok(Math.abs(d[0] - 1*1*1) < 1e-8);
+  assert.ok(Math.abs(d[1] - 4*4*4) < 1e-8);
 });
 
-tape('Ordinal scale respects domainImplicit', t => {
+test('Ordinal scale respects domainImplicit', () => {
   var s, params = {
     type: 'ordinal',
     domain: [],
@@ -119,24 +116,22 @@ tape('Ordinal scale respects domainImplicit', t => {
   };
 
   s = scale(params);
-  t.equal(s('foo'), undefined);
-  t.equal(s('bar'), undefined);
-  t.equal(s('foo'), undefined);
+  assert.strictEqual(s('foo'), undefined);
+  assert.strictEqual(s('bar'), undefined);
+  assert.strictEqual(s('foo'), undefined);
 
   s = scale(extend({domainImplicit: false}, params));
-  t.equal(s('foo'), undefined);
-  t.equal(s('bar'), undefined);
-  t.equal(s('foo'), undefined);
+  assert.strictEqual(s('foo'), undefined);
+  assert.strictEqual(s('bar'), undefined);
+  assert.strictEqual(s('foo'), undefined);
 
   s = scale(extend({domainImplicit: true}, params));
-  t.equal(s('foo'), 'a');
-  t.equal(s('bar'), 'b');
-  t.equal(s('foo'), 'a');
-
-  t.end();
+  assert.strictEqual(s('foo'), 'a');
+  assert.strictEqual(s('bar'), 'b');
+  assert.strictEqual(s('foo'), 'a');
 });
 
-tape('Scale respects range configuration', t => {
+test('Scale respects range configuration', () => {
   var s, params = {
     type: 'linear',
     domain: [0, 10],
@@ -145,13 +140,13 @@ tape('Scale respects range configuration', t => {
 
   // round
   s = scale(params);
-  t.equal(s(0.5), 0.5);
+  assert.strictEqual(s(0.5), 0.5);
   s = scale(extend({round: true}, params));
-  t.equal(s(0.5), 1);
+  assert.strictEqual(s(0.5), 1);
 
   // reverse
   s = scale(extend({reverse: true}, params));
-  t.deepEqual(s.range(), [10, 0]);
+  assert.deepStrictEqual(s.range(), [10, 0]);
 
   // rangeStep
   params = {
@@ -161,81 +156,77 @@ tape('Scale respects range configuration', t => {
     padding: 0
   };
   s = scale(params);
-  t.deepEqual(s.range(), [0, 60]);
-  t.equal(s.bandwidth(), 20);
+  assert.deepStrictEqual(s.range(), [0, 60]);
+  assert.strictEqual(s.bandwidth(), 20);
 
-  s = t.throws(() => {
+  assert.throws(() => {
     scale(extend({}, params, {type: 'linear'}));
   });
-
-  t.end();
 });
 
-tape('Scale respects range color schemes', t => {
+test('Scale respects range color schemes', () => {
   var s, u, v;
 
   // performs scheme lookup
   s = scale({type: 'ordinal', scheme: 'category10'});
-  t.equal(s.range().length, 10);
+  assert.strictEqual(s.range().length, 10);
 
   // throws on invalid scheme
-  t.throws(() => {
+  assert.throws(() => {
     scale({type: 'ordinal', scheme: 'foobarbaz'});
   });
-  t.throws(() => {
+  assert.throws(() => {
     scale({type: 'sequential', scheme: 'foobarbaz'});
   });
 
   // handles interpolating schemes and extents
   s = scale({type: 'sequential', scheme: 'viridis'});
   u = s.interpolator();
-  t.equal(typeof u, 'function');
+  assert.strictEqual(typeof u, 'function');
 
   s = scale({type: 'sequential', scheme: 'viridis', schemeExtent: [0.2, 0.9]});
   v = s.interpolator();
-  t.equal(typeof v, 'function');
-  t.equal(v(0), u(0.2));
-  t.equal(v(1), u(0.9));
+  assert.strictEqual(typeof v, 'function');
+  assert.strictEqual(v(0), u(0.2));
+  assert.strictEqual(v(1), u(0.9));
 
   s = scale({type: 'sequential', scheme: 'viridis', schemeExtent: [0.2, 0.9], reverse: true});
   v = s.interpolator();
-  t.equal(typeof v, 'function');
-  t.equal(v(0), u(0.9));
-  t.equal(v(1), u(0.2));
+  assert.strictEqual(typeof v, 'function');
+  assert.strictEqual(v(0), u(0.9));
+  assert.strictEqual(v(1), u(0.2));
 
   // generate interpolator as needed
   s = scale({type: 'sequential', range: ['#000', '#f00']});
   v = s.interpolator();
-  t.equal(typeof v, 'function');
-  t.equal(v(0), 'rgb(0, 0, 0)');
-  t.equal(v(1), 'rgb(255, 0, 0)');
+  assert.strictEqual(typeof v, 'function');
+  assert.strictEqual(v(0), 'rgb(0, 0, 0)');
+  assert.strictEqual(v(1), 'rgb(255, 0, 0)');
 
   // quantize to provided scheme count
   s = scale({type: 'quantize', scheme: 'viridis', schemeCount: 3});
   v = s.range();
-  t.equal(v.length, 3);
-  t.equal(v[0], u(1/4));
-  t.equal(v[1], u(2/4));
-  t.equal(v[2], u(3/4));
+  assert.strictEqual(v.length, 3);
+  assert.strictEqual(v[0], u(1/4));
+  assert.strictEqual(v[1], u(2/4));
+  assert.strictEqual(v[2], u(3/4));
 
   // fallback ordinal scheme count for initially empty implicit domain
   s = scale({type: 'ordinal', scheme: 'blues', domain: [], domainImplicit: true});
   v = s.range();
-  t.equal(v.length, 5);
-  t.notEqual(s('foo'), undefined);
+  assert.strictEqual(v.length, 5);
+  assert.notStrictEqual(s('foo'), undefined);
 
   // quantize ordinal schemes to the explicit domain cardinality
   s = scale({type: 'ordinal', scheme: 'blues', domain: ['a', 'b'], domainImplicit: true});
-  t.equal(s.range().length, 2);
+  assert.strictEqual(s.range().length, 2);
 
   // respect explicit schemeCount override for ordinal schemes
   s = scale({type: 'ordinal', scheme: 'blues', domain: ['a', 'b'], domainImplicit: true, schemeCount: 3});
-  t.equal(s.range().length, 3);
-
-  t.end();
+  assert.strictEqual(s.range().length, 3);
 });
 
-tape('Scale warns for zero in log domain', t => {
+test('Scale warns for zero in log domain', () => {
   function logScale(domain) {
     return function() {
       var df = new Dataflow(), e;
@@ -246,17 +237,15 @@ tape('Scale warns for zero in log domain', t => {
     };
   }
 
-  t.throws(logScale([0, 1]));
-  t.throws(logScale([-1, 0]));
-  t.throws(logScale([-1, 1]));
-  t.throws(logScale([1, 0, 2]));
-  t.doesNotThrow(logScale([1, 2]));
-  t.doesNotThrow(logScale([-2, -1]));
-
-  t.end();
+  assert.throws(logScale([0, 1]));
+  assert.throws(logScale([-1, 0]));
+  assert.throws(logScale([-1, 1]));
+  assert.throws(logScale([1, 0, 2]));
+  assert.doesNotThrow(logScale([1, 2]));
+  assert.doesNotThrow(logScale([-2, -1]));
 });
 
-tape('Scale infers scale key from type, domain, and range', t => {
+test('Scale infers scale key from type, domain, and range', () => {
   function key(params) {
     const df = new Dataflow(),
           s = df.add(encode.scale, params);
@@ -266,18 +255,18 @@ tape('Scale infers scale key from type, domain, and range', t => {
 
   // numeric domain scales should adapt
   [vs.Linear, vs.Log, vs.Pow, vs.Sqrt, vs.Symlog].forEach(st => {
-    t.equal(key({type: st, domain:[0,1], range:[0,1]}), st);
-    t.equal(key({type: st, domain:[0,1], range:[true,false]}), st);
+    assert.strictEqual(key({type: st, domain:[0,1], range:[0,1]}), st);
+    assert.strictEqual(key({type: st, domain:[0,1], range:[true,false]}), st);
 
     // direct color range specification
-    t.equal(key({type: st, domain:[0,1], range:['blue','red']}), `${vs.Sequential}-${st}`);
-    t.equal(key({type: st, domain:[0,1,2], range:['blue','red']}), `${vs.Diverging}-${st}`);
-    t.equal(key({type: st, domain:[0,1,2,3], range:['blue','red']}), st);
+    assert.strictEqual(key({type: st, domain:[0,1], range:['blue','red']}), `${vs.Sequential}-${st}`);
+    assert.strictEqual(key({type: st, domain:[0,1,2], range:['blue','red']}), `${vs.Diverging}-${st}`);
+    assert.strictEqual(key({type: st, domain:[0,1,2,3], range:['blue','red']}), st);
 
     // color scheme range specification
-    t.equal(key({type: st, domain:[0,1], scheme:'blues'}), `${vs.Sequential}-${st}`);
-    t.equal(key({type: st, domain:[0,1,2], scheme:'blues'}), `${vs.Diverging}-${st}`);
-    t.equal(key({type: st, domain:[0,1,2,3], scheme:'blues'}), st);
+    assert.strictEqual(key({type: st, domain:[0,1], scheme:'blues'}), `${vs.Sequential}-${st}`);
+    assert.strictEqual(key({type: st, domain:[0,1,2], scheme:'blues'}), `${vs.Diverging}-${st}`);
+    assert.strictEqual(key({type: st, domain:[0,1,2,3], scheme:'blues'}), st);
   });
 
   // temporal domain scales should not adapt
@@ -287,29 +276,27 @@ tape('Scale infers scale key from type, domain, and range', t => {
           t2 = new Date(2012, 0, 1),
           t3 = new Date(2013, 0, 1);
 
-    t.equal(key({type: st, domain:[t0,t1], range:[0,1]}), st);
-    t.equal(key({type: st, domain:[t0,t1], range:[true,false]}), st);
+    assert.strictEqual(key({type: st, domain:[t0,t1], range:[0,1]}), st);
+    assert.strictEqual(key({type: st, domain:[t0,t1], range:[true,false]}), st);
 
     // direct color range specification
-    t.equal(key({type: st, domain:[t0,t1], range:['blue','red']}), st);
-    t.equal(key({type: st, domain:[t0,t1,t2], range:['blue','red']}), st);
-    t.equal(key({type: st, domain:[t0,t1,t2,t3], range:['blue','red']}), st);
+    assert.strictEqual(key({type: st, domain:[t0,t1], range:['blue','red']}), st);
+    assert.strictEqual(key({type: st, domain:[t0,t1,t2], range:['blue','red']}), st);
+    assert.strictEqual(key({type: st, domain:[t0,t1,t2,t3], range:['blue','red']}), st);
 
     // color scheme range specification
-    t.equal(key({type: st, domain:[t0,t1], scheme:'blues'}), st);
-    t.equal(key({type: st, domain:[t0,t1,t2], scheme:'blues'}), st);
-    t.equal(key({type: st, domain:[t0,t1,t2,t3], scheme:'blues'}), st);
+    assert.strictEqual(key({type: st, domain:[t0,t1], scheme:'blues'}), st);
+    assert.strictEqual(key({type: st, domain:[t0,t1,t2], scheme:'blues'}), st);
+    assert.strictEqual(key({type: st, domain:[t0,t1,t2,t3], scheme:'blues'}), st);
   });
 
   // sequential should work for backwards compatibility
   const st = vs.Sequential;
-  t.equal(key({type: st, domain:[0,1], range:['blue','red']}), `${st}-${vs.Linear}`);
-  t.equal(key({type: st, domain:[0,1], scheme:'blues'}), `${st}-${vs.Linear}`);
-
-  t.end();
+  assert.strictEqual(key({type: st, domain:[0,1], range:['blue','red']}), `${st}-${vs.Linear}`);
+  assert.strictEqual(key({type: st, domain:[0,1], scheme:'blues'}), `${st}-${vs.Linear}`);
 });
 
-tape('Scale respects bins parameter', t => {
+test('Scale respects bins parameter', () => {
   var bins = {start: 0, stop: 10, step: 2},
       vals = [0, 2, 4, 6, 8, 10],
       val6 = [0, 2, 4, 6],
@@ -317,41 +304,39 @@ tape('Scale respects bins parameter', t => {
 
   // generates bins array
   s = scale({type: 'linear', domain: [0, 10], bins});
-  t.deepEqual(s.bins, vals);
-  t.deepEqual(s.domain(), [0, 10]);
+  assert.deepStrictEqual(s.bins, vals);
+  assert.deepStrictEqual(s.domain(), [0, 10]);
 
   // generates bins array clipped to domain
   s = scale({type: 'linear', domain: [0, 6], bins});
-  t.deepEqual(s.bins, val6);
-  t.deepEqual(s.domain(), [0, 6]);
+  assert.deepStrictEqual(s.bins, val6);
+  assert.deepStrictEqual(s.domain(), [0, 6]);
 
   // infers start, stop from domain
   s = scale({type: 'linear', domain: [0, 10], bins: {step: 2}});
-  t.deepEqual(s.bins, vals);
-  t.deepEqual(s.domain(), [0, 10]);
+  assert.deepStrictEqual(s.bins, vals);
+  assert.deepStrictEqual(s.domain(), [0, 10]);
 
   // accepts explicit bin boundaries
   s = scale({type: 'linear', domain: [0, 10], bins: val6});
-  t.deepEqual(s.bins, val6);
-  t.deepEqual(s.domain(), [0, 10]);
+  assert.deepStrictEqual(s.bins, val6);
+  assert.deepStrictEqual(s.domain(), [0, 10]);
 
   // throws if no step parameter is defined
-  t.throws(() => scale({type: 'linear', bins: {}}));
+  assert.throws(() => scale({type: 'linear', bins: {}}));
 
   // bin-ordinal scale copies domain to bins
   s = scale({type: 'bin-ordinal', domain: [0, 5, 10]});
-  t.deepEqual(s.bins, [0, 5, 10]);
-  t.deepEqual(s.domain(), [0, 5, 10]);
+  assert.deepStrictEqual(s.bins, [0, 5, 10]);
+  assert.deepStrictEqual(s.domain(), [0, 5, 10]);
 
   // bin-ordinal scale copies bins to domain
   s = scale({type: 'bin-ordinal', bins});
-  t.deepEqual(s.bins, vals);
-  t.deepEqual(s.domain(), vals);
+  assert.deepStrictEqual(s.bins, vals);
+  assert.deepStrictEqual(s.domain(), vals);
 
   // bin-ordinal scale copies bins to domain
   s = scale({type: 'bin-ordinal', bins: vals});
-  t.deepEqual(s.bins, vals);
-  t.deepEqual(s.domain(), vals);
-
-  t.end();
+  assert.deepStrictEqual(s.bins, vals);
+  assert.deepStrictEqual(s.domain(), vals);
 });

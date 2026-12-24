@@ -1,19 +1,18 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import * as vega from '../index.js';
 
-tape('ingest wraps primitive values and dates', t => {
+test('ingest wraps primitive values and dates', () => {
   const date = new Date(2020, 0, 1);
   const tuple = vega.ingest(date);
-  t.notEqual(tuple, date);
-  t.equal(tuple.data, date);
-  t.equal(vega.ingest(5).data, 5);
-  t.equal(vega.ingest('a').data, 'a');
-  t.end();
+  assert.notStrictEqual(tuple, date);
+  assert.strictEqual(tuple.data, date);
+  assert.strictEqual(vega.ingest(5).data, 5);
+  assert.strictEqual(vega.ingest('a').data, 'a');
 });
 
-tape('ingest keeps objects as tuples', t => {
+test('ingest keeps objects as tuples', () => {
   const object = {value: 1};
-  t.equal(vega.ingest(object), object);
-  t.ok(vega.tupleid(object));
-  t.end();
+  assert.strictEqual(vega.ingest(object), object);
+  assert.ok(vega.tupleid(object));
 });

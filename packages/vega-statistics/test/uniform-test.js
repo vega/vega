@@ -1,52 +1,48 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { randomUniform } from '../index.js';
 var uniform = { randomUniform }.randomUniform;
 
-tape('uniform generates random values', t => {
+test('uniform generates random values', () => {
   let s = uniform().sample();
-  t.ok(s >= 0 && s < 1);
+  assert.ok(s >= 0 && s < 1);
 
   s = uniform(10).sample();
-  t.ok(s >= 0 && s < 10);
+  assert.ok(s >= 0 && s < 10);
 
   s = uniform(5, 10).sample();
-  t.ok(s >= 5 && s < 10);
-
-  t.end();
+  assert.ok(s >= 5 && s < 10);
 });
 
-tape('uniform evaluates the pdf', t => {
+test('uniform evaluates the pdf', () => {
   const n1 = uniform(-1, 1);
-  t.equal(n1.pdf(-2), 0.0);
-  t.equal(n1.pdf(2), 0.0);
-  t.equal(n1.pdf(0), 0.5);
-  t.equal(n1.pdf(-0.5), n1.pdf(0.5));
-  t.equal(n1.pdf(-1), n1.pdf(1));
-  t.end();
+  assert.strictEqual(n1.pdf(-2), 0.0);
+  assert.strictEqual(n1.pdf(2), 0.0);
+  assert.strictEqual(n1.pdf(0), 0.5);
+  assert.strictEqual(n1.pdf(-0.5), n1.pdf(0.5));
+  assert.strictEqual(n1.pdf(-1), n1.pdf(1));
 });
 
-tape('uniform evaluates the cdf', t => {
+test('uniform evaluates the cdf', () => {
   const n1 = uniform(-1, 1);
   // extreme values
-  t.equal(n1.cdf(-2), 0);
-  t.equal(n1.cdf(2), 1);
+  assert.strictEqual(n1.cdf(-2), 0);
+  assert.strictEqual(n1.cdf(2), 1);
   // in range values
-  t.equal(n1.cdf(0), 0.50);
-  t.equal(n1.cdf(-0.5), 0.25);
-  t.equal(n1.cdf(0.5), 0.75);
-  t.end();
+  assert.strictEqual(n1.cdf(0), 0.50);
+  assert.strictEqual(n1.cdf(-0.5), 0.25);
+  assert.strictEqual(n1.cdf(0.5), 0.75);
 });
 
-tape('uniform evaluates the inverse cdf', t => {
+test('uniform evaluates the inverse cdf', () => {
   const n1 = uniform(-1, 1);
   // extreme values
-  t.ok(Number.isNaN(n1.icdf(-2)));
-  t.ok(Number.isNaN(n1.icdf(2)));
-  t.equal(n1.icdf(0), -1);
-  t.equal(n1.icdf(1), 1);
+  assert.ok(Number.isNaN(n1.icdf(-2)));
+  assert.ok(Number.isNaN(n1.icdf(2)));
+  assert.strictEqual(n1.icdf(0), -1);
+  assert.strictEqual(n1.icdf(1), 1);
   // in range values
-  t.equal(n1.icdf(0.5), 0);
-  t.equal(n1.icdf(0.25), -0.5);
-  t.equal(n1.icdf(0.75), 0.5);
-  t.end();
+  assert.strictEqual(n1.icdf(0.5), 0);
+  assert.strictEqual(n1.icdf(0.25), -0.5);
+  assert.strictEqual(n1.icdf(0.75), 0.5);
 });

@@ -1,5 +1,6 @@
 import fs from 'fs';
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { loader } from 'vega-loader';
 import { Bounds, SVGStringRenderer as Renderer, markup, resetSVGDefIds, sceneFromJSON, sceneToJSON } from '../index.js';
 import GENERATE from './resources/generate-tests.js';
@@ -30,48 +31,44 @@ function render(scene, w, h) {
     .svg();
 }
 
-function renderAsync(scene, w, h, callback) {
+async function renderAsync(scene, w, h) {
   resetSVGDefIds();
-  new Renderer(loader({mode: 'http', baseURL: './test/resources/'}))
+  const renderer = await new Renderer(loader({mode: 'http', baseURL: './test/resources/'}))
     .initialize(null, w, h)
-    .renderAsync(scene)
-    .then(r => { callback(r.svg()); });
+    .renderAsync(scene);
+  return renderer.svg();
 }
 
-tape('SVGStringRenderer should build empty group for item-less area mark', t => {
+test('SVGStringRenderer should build empty group for item-less area mark', () => {
   const r = new Renderer();
   const str = r.mark(markup(), {marktype: 'area', items:[]}) + '';
   generate('svg/marks-itemless-area.svg', str);
   const file = load('svg/marks-itemless-area.svg');
-  t.equal(str, file);
-  t.end();
+  assert.strictEqual(str, file);
 });
 
-tape('SVGStringRenderer should build empty group for item-less line mark', t => {
+test('SVGStringRenderer should build empty group for item-less line mark', () => {
   const r = new Renderer();
   const str = r.mark(markup(), {marktype: 'line', items:[]}) + '';
   generate('svg/marks-itemless-line.svg', str);
   const file = load('svg/marks-itemless-line.svg');
-  t.equal(str, file);
-  t.end();
+  assert.strictEqual(str, file);
 });
 
-tape('SVGStringRenderer should render scenegraph to SVG string', t => {
+test('SVGStringRenderer should render scenegraph to SVG string', () => {
   const scene = loadScene('scenegraph-rect.json');
   const str = render(scene, 400, 200);
   generate('svg/scenegraph-rect.svg', str);
   const file = load('svg/scenegraph-rect.svg');
-  t.equal(str, file);
-  t.end();
+  assert.strictEqual(str, file);
 });
 
-tape('SVGStringRenderer should support descriptions', t => {
+test('SVGStringRenderer should support descriptions', () => {
   const scene = loadScene('scenegraph-description.json');
   const str = render(scene, 400, 200);
   generate('svg/scenegraph-description.svg', str);
   const file = load('svg/scenegraph-description.svg');
-  t.equal(str, file);
-  t.end();
+  assert.strictEqual(str, file);
 });
 
 function guideScene(role, datum, description) {
@@ -92,44 +89,40 @@ function guideScene(role, datum, description) {
   };
 }
 
-tape('SVGStringRenderer should generate default aria-labels for guides', t => {
+test('SVGStringRenderer should generate default aria-labels for guides', () => {
   const axis = render(guideScene('axis', {scale: 'x'}), 400, 200);
-  t.ok(axis.includes(
+  assert.ok(axis.includes(
     'role="graphics-symbol" aria-roledescription="axis" '
     + 'aria-label="X-axis for a discrete scale with 3 values: a, b, c"'
   ));
 
   const legend = render(guideScene('legend', {type: 'symbol', scales: {fill: 'color'}}), 400, 200);
-  t.ok(legend.includes(
+  assert.ok(legend.includes(
     'role="graphics-symbol" aria-roledescription="legend" '
     + 'aria-label="Symbol legend for fill color with 3 values: a, b, c"'
   ));
-
-  t.end();
 });
 
-tape('SVGStringRenderer should use guide descriptions as aria-labels', t => {
+test('SVGStringRenderer should use guide descriptions as aria-labels', () => {
   const axis = render(guideScene('axis', {scale: 'x'}, 'A custom axis description'), 400, 200);
-  t.ok(axis.includes(
+  assert.ok(axis.includes(
     'role="graphics-symbol" aria-roledescription="axis" '
     + 'aria-label="A custom axis description"'
   ));
 
   const legend = render(guideScene('legend', {type: 'symbol', scales: {fill: 'color'}}, 'A custom legend description'), 400, 200);
-  t.ok(legend.includes(
+  assert.ok(legend.includes(
     'role="graphics-symbol" aria-roledescription="legend" '
     + 'aria-label="A custom legend description"'
   ));
-
-  t.end();
 });
 
-tape('SVGStringRenderer should support clipping and gradients', t => {
+test('SVGStringRenderer should support clipping and gradients', () => {
   const scene = loadScene('scenegraph-defs.json');
   let str = render(scene, 102, 102);
   generate('svg/scenegraph-defs.svg', str);
   let file = load('svg/scenegraph-defs.svg');
-  t.equal(str, file);
+  assert.strictEqual(str, file);
 
   const scene2 = loadScene('scenegraph-defs.json');
   delete scene2.items[0].clip;
@@ -137,21 +130,18 @@ tape('SVGStringRenderer should support clipping and gradients', t => {
   str = render(scene2, 102, 102);
   generate('svg/scenegraph-defs2.svg', str);
   file = load('svg/scenegraph-defs2.svg');
-  t.equal(str, file);
-
-  t.end();
+  assert.strictEqual(str, file);
 });
 
-tape('SVGStringRenderer should support axes, legends and sub-groups', t => {
+test('SVGStringRenderer should support axes, legends and sub-groups', () => {
   const scene = loadScene('scenegraph-barley.json');
   const str = render(scene, 360, 740);
   generate('svg/scenegraph-barley.svg', str);
   const file = load('svg/scenegraph-barley.svg');
-  t.equal(str, file);
-  t.end();
+  assert.strictEqual(str, file);
 });
 
-tape('SVGStringRenderer should support full redraw', t => {
+test('SVGStringRenderer should support full redraw', () => {
   resetSVGDefIds();
 
   const scene = loadScene('scenegraph-rect.json');
@@ -170,7 +160,7 @@ tape('SVGStringRenderer should support full redraw', t => {
   let str = r.svg();
   generate('svg/scenegraph-full-redraw.svg', str);
   let file = load('svg/scenegraph-full-redraw.svg');
-  t.equal(str, file);
+  assert.strictEqual(str, file);
 
   mark.pop();
   r.render(scene);
@@ -178,12 +168,10 @@ tape('SVGStringRenderer should support full redraw', t => {
   str = r.svg();
   generate('svg/scenegraph-single-redraw.svg', str);
   file = load('svg/scenegraph-single-redraw.svg');
-  t.equal(str, file);
-
-  t.end();
+  assert.strictEqual(str, file);
 });
 
-tape('SVGStringRenderer should support enter-item redraw', t => {
+test('SVGStringRenderer should support enter-item redraw', () => {
   resetSVGDefIds();
 
   const scene = loadScene('scenegraph-rect.json');
@@ -207,12 +195,10 @@ tape('SVGStringRenderer should support enter-item redraw', t => {
   const str = r.render(scene, [rect1, rect2]).svg();
   generate('svg/scenegraph-enter-redraw.svg', str);
   const file = load('svg/scenegraph-enter-redraw.svg');
-  t.equal(str, file);
-
-  t.end();
+  assert.strictEqual(str, file);
 });
 
-tape('SVGStringRenderer should support exit-item redraw', t => {
+test('SVGStringRenderer should support exit-item redraw', () => {
   resetSVGDefIds();
 
   const scene = loadScene('scenegraph-rect.json');
@@ -228,12 +214,10 @@ tape('SVGStringRenderer should support exit-item redraw', t => {
   const str = r.svg();
   generate('svg/scenegraph-exit-redraw.svg', str);
   const file = load('svg/scenegraph-exit-redraw.svg');
-  t.equal(str, file);
-
-  t.end();
+  assert.strictEqual(str, file);
 });
 
-tape('SVGStringRenderer should support single-item redraw', t => {
+test('SVGStringRenderer should support single-item redraw', () => {
   resetSVGDefIds();
 
   const scene = loadScene('scenegraph-rect.json');
@@ -250,12 +234,10 @@ tape('SVGStringRenderer should support single-item redraw', t => {
   const str = r.svg();
   generate('svg/scenegraph-single-redraw.svg', str);
   const file = load('svg/scenegraph-single-redraw.svg');
-  t.equal(str, file);
-
-  t.end();
+  assert.strictEqual(str, file);
 });
 
-tape('SVGStringRenderer should support multi-item redraw', t => {
+test('SVGStringRenderer should support multi-item redraw', () => {
   resetSVGDefIds();
 
   const scene = sceneFromJSON(sceneToJSON(marks['line-1']));
@@ -272,12 +254,10 @@ tape('SVGStringRenderer should support multi-item redraw', t => {
   const str = r.render(scene, [line1, line2, line3]).svg();
   generate('svg/scenegraph-line-redraw.svg', str);
   const file = load('svg/scenegraph-line-redraw.svg');
-  t.equal(str, file);
-
-  t.end();
+  assert.strictEqual(str, file);
 });
 
-tape('SVGStringRenderer should support enter-group redraw', t => {
+test('SVGStringRenderer should support enter-group redraw', () => {
   resetSVGDefIds();
 
   const scene = loadScene('scenegraph-barley.json');
@@ -294,12 +274,10 @@ tape('SVGStringRenderer should support enter-group redraw', t => {
   const str = r.render(scene, [group]).svg();
   generate('svg/scenegraph-enter-group-redraw.svg', str);
   const file = load('svg/scenegraph-enter-group-redraw.svg');
-  t.equal(str, file);
-
-  t.end();
+  assert.strictEqual(str, file);
 });
 
-tape('SVGStringRenderer should handle empty item sets', t => {
+test('SVGStringRenderer should handle empty item sets', () => {
   const types = [
     'arc',
     'area',
@@ -319,137 +297,117 @@ tape('SVGStringRenderer should handle empty item sets', t => {
     file = 'svg/marks-empty-' + types[i] + '.svg';
     str = render(scene, 500, 500);
     generate(file, str);
-    t.equal(str, load(file));
+    assert.strictEqual(str, load(file));
   }
-
-  t.end();
 });
 
-tape('SVGStringRenderer should render arc mark', t => {
+test('SVGStringRenderer should render arc mark', () => {
   const svg = render(marks.arc, 500, 500);
   generate('svg/marks-arc.svg', svg);
   const file = load('svg/marks-arc.svg');
-  t.equal(svg, file);
-  t.end();
+  assert.strictEqual(svg, file);
 });
 
-tape('SVGStringRenderer should render horizontal area mark', t => {
+test('SVGStringRenderer should render horizontal area mark', () => {
   const svg = render(marks['area-h'], 500, 500);
   generate('svg/marks-area-h.svg', svg);
   const file = load('svg/marks-area-h.svg');
-  t.equal(svg, file);
-  t.end();
+  assert.strictEqual(svg, file);
 });
 
-tape('SVGStringRenderer should render vertical area mark', t => {
+test('SVGStringRenderer should render vertical area mark', () => {
   const svg = render(marks['area-v'], 500, 500);
   generate('svg/marks-area-v.svg', svg);
   const file = load('svg/marks-area-v.svg');
-  t.equal(svg, file);
-  t.end();
+  assert.strictEqual(svg, file);
 });
 
-tape('SVGStringRenderer should render area mark with breaks', t => {
+test('SVGStringRenderer should render area mark with breaks', () => {
   const svg = render(marks['area-breaks'], 500, 500);
   generate('svg/marks-area-breaks.svg', svg);
   const file = load('svg/marks-area-breaks.svg');
-  t.equal(svg, file);
-  t.end();
+  assert.strictEqual(svg, file);
 });
 
-tape('SVGStringRenderer should render trail mark', t => {
+test('SVGStringRenderer should render trail mark', () => {
   const svg = render(marks['trail'], 500, 500);
   generate('svg/marks-area-trail.svg', svg);
   const file = load('svg/marks-area-trail.svg');
-  t.equal(svg, file);
-  t.end();
+  assert.strictEqual(svg, file);
 });
 
-tape('SVGStringRenderer should render group mark', t => {
+test('SVGStringRenderer should render group mark', () => {
   const svg = render(marks.group, 500, 500);
   generate('svg/marks-group.svg', svg);
   const file = load('svg/marks-group.svg');
-  t.equal(svg, file);
-  t.end();
+  assert.strictEqual(svg, file);
 });
 
-tape('SVGStringRenderer should render image mark', t => {
-  renderAsync(marks.image, 500, 500, svg => {
-    generate('svg/marks-image.svg', svg);
-    const file = load('svg/marks-image.svg');
-    t.equal(svg, file);
-    t.end();
-  });
+test('SVGStringRenderer should render image mark', async () => {
+  const svg = await renderAsync(marks.image, 500, 500);
+  generate('svg/marks-image.svg', svg);
+  const file = load('svg/marks-image.svg');
+  assert.strictEqual(svg, file);
 });
 
-tape('SVGStringRenderer should render line mark', t => {
+test('SVGStringRenderer should render line mark', () => {
   let svg = render(marks['line-1'], 500, 500);
   generate('svg/marks-line-1.svg', svg);
   let file = load('svg/marks-line-1.svg');
-  t.equal(svg, file);
+  assert.strictEqual(svg, file);
 
   svg = render(marks['line-2'], 500, 500);
   generate('svg/marks-line-2.svg', svg);
   file = load('svg/marks-line-2.svg');
-  t.equal(svg, file);
-
-  t.end();
+  assert.strictEqual(svg, file);
 });
 
-tape('SVGStringRenderer should render line mark with breaks', t => {
+test('SVGStringRenderer should render line mark with breaks', () => {
   const svg = render(marks['line-breaks'], 500, 500);
   generate('svg/marks-line-breaks.svg', svg);
   const file = load('svg/marks-line-breaks.svg');
-  t.equal(svg, file);
-  t.end();
+  assert.strictEqual(svg, file);
 });
 
-tape('SVGStringRenderer should render path mark', t => {
+test('SVGStringRenderer should render path mark', () => {
   const svg = render(marks.path, 500, 500);
   generate('svg/marks-path.svg', svg);
   const file = load('svg/marks-path.svg');
-  t.equal(svg, file);
-  t.end();
+  assert.strictEqual(svg, file);
 });
 
-tape('SVGStringRenderer should render rect mark', t => {
+test('SVGStringRenderer should render rect mark', () => {
   const svg = render(marks.rect, 500, 500);
   generate('svg/marks-rect.svg', svg);
   const file = load('svg/marks-rect.svg');
-  t.equal(svg, file);
-  t.end();
+  assert.strictEqual(svg, file);
 });
 
-tape('SVGStringRenderer should render rule mark', t => {
+test('SVGStringRenderer should render rule mark', () => {
   const svg = render(marks.rule, 500, 500);
   generate('svg/marks-rule.svg', svg);
   const file = load('svg/marks-rule.svg');
-  t.equal(svg, file);
-  t.end();
+  assert.strictEqual(svg, file);
 });
 
-tape('SVGStringRenderer should render symbol mark', t => {
+test('SVGStringRenderer should render symbol mark', () => {
   const svg = render(marks.symbol, 500, 500);
   generate('svg/marks-symbol.svg', svg);
   const file = load('svg/marks-symbol.svg');
-  t.equal(svg, file);
-  t.end();
+  assert.strictEqual(svg, file);
 });
 
-tape('SVGStringRenderer should render text mark', t => {
+test('SVGStringRenderer should render text mark', () => {
   const svg = render(marks.text, 500, 500);
   generate('svg/marks-text.svg', svg);
   const file = load('svg/marks-text.svg');
-  t.equal(svg, file);
-  t.end();
+  assert.strictEqual(svg, file);
 });
 
-tape('SVGStringRenderer should inject hyperlinks', t => {
+test('SVGStringRenderer should inject hyperlinks', async () => {
   const scene = loadScene('scenegraph-href.json');
-  renderAsync(scene, 400, 200, svg => {
-    generate('svg/scenegraph-href.svg', svg);
-    const file = load('svg/scenegraph-href.svg');
-    t.equal(svg, file);
-    t.end();
-  });
+  const svg = await renderAsync(scene, 400, 200);
+  generate('svg/scenegraph-href.svg', svg);
+  const file = load('svg/scenegraph-href.svg');
+  assert.strictEqual(svg, file);
 });

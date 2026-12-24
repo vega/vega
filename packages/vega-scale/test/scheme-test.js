@@ -1,12 +1,12 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import * as vega from '../index.js';
 
-tape('scheme registers a single color scheme', t => {
+test('scheme registers a single color scheme', () => {
   var name = 'rgb',
       colors = ['#f00', '#0f0', '#00f'];
 
-  t.equal(vega.scheme(name), undefined);
+  assert.strictEqual(vega.scheme(name), undefined);
   vega.scheme(name, colors);
-  t.deepEqual(vega.scheme(name), colors);
-  t.end();
+  assert.deepStrictEqual(vega.scheme(name), colors);
 });

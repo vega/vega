@@ -1,5 +1,6 @@
 import fs from 'fs';
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import * as vega from 'vega';
 import * as interp from '../index.js';
 import specsValid from '../../vega/test/specs-valid.json' with { type: 'json' };
@@ -28,10 +29,8 @@ vega.setRandom(vega.randomLCG(123456789));
 // Standardize font metrics to suppress cross-platform variance.
 vega.textMetrics.canvas(false);
 
-tape('Vega generates scenegraphs for specifications', t => {
-  let count = specs.length;
-
-  specs.forEach(async function(name, index) {
+test('Vega generates scenegraphs for specifications', async () => {
+  const results = await Promise.allSettled(specs.map(async (name, index) => {
     try {
       const path = testdir + name + '.json',
             spec = JSON.parse(fs.readFileSync(specdir + name + '.vg.json')),
@@ -59,13 +58,13 @@ tape('Vega generates scenegraphs for specifications', t => {
         });
       }
 
-      t.ok(isEqual, 'scene: ' + name);
+      assert.ok(isEqual, 'scene: ' + name);
     } catch (err) {
-      // eslint-disable-next-line no-console
-      console.error('ERROR', err);
-      t.fail(name);
-    } finally {
-      if (--count === 0) t.end();
+      throw new Error('scene: ' + name, {cause: err});
     }
-  });
+  }));
+  const errors = results.filter(result => result.status === 'rejected').map(result => result.reason);
+  if (errors.length) {
+    throw new AggregateError(errors, errors.map(error => error.message).join(', '));
+  }
 });

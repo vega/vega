@@ -1,4 +1,5 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import * as vega from '../index.js';
 
 function parse(str) {
@@ -7,98 +8,92 @@ function parse(str) {
   };
 }
 
-tape('Parser should allow literal boolean expressions', t => {
-  t.deepEqual(parse('true')(), {
+test('Parser should allow literal boolean expressions', () => {
+  assert.deepStrictEqual(parse('true')(), {
     type: 'Literal',
     value: true,
     raw: 'true'
   });
-  t.doesNotThrow(parse('false'));
-  t.end();
+  assert.doesNotThrow(parse('false'));
 });
 
-tape('Parser should allow literal number expressions', t => {
-  t.deepEqual(parse('3')(), {
+test('Parser should allow literal number expressions', () => {
+  assert.deepStrictEqual(parse('3')(), {
     type: 'Literal',
     value: 3,
     raw: '3'
   });
-  t.doesNotThrow(parse('3.4'));
-  t.doesNotThrow(parse('3e5'));
-  t.doesNotThrow(parse('3e+5'));
+  assert.doesNotThrow(parse('3.4'));
+  assert.doesNotThrow(parse('3e5'));
+  assert.doesNotThrow(parse('3e+5'));
 
-  t.throws(parse('0x'));
-  t.throws(parse('0x0H'));
-  t.throws(parse('3e+H'));
+  assert.throws(parse('0x'));
+  assert.throws(parse('0x0H'));
+  assert.throws(parse('3e+H'));
   // octal is disabled in strict mode
-  t.throws(parse('012'));
+  assert.throws(parse('012'));
   // 9 and A are not octal digits.
-  t.throws(parse('09'));
-  t.throws(parse('01A'));
-  t.end();
+  assert.throws(parse('09'));
+  assert.throws(parse('01A'));
 });
 
-tape('Parser should allow literal string expressions', t => {
-  t.deepEqual(parse("'a'")(), {
+test('Parser should allow literal string expressions', () => {
+  assert.deepStrictEqual(parse("'a'")(), {
     type: 'Literal',
     value: 'a',
     raw: "'a'"
   });
-  t.doesNotThrow(parse('"b"'));
-  t.doesNotThrow(parse('"escaped newline\\\r\n"'));
+  assert.doesNotThrow(parse('"b"'));
+  assert.doesNotThrow(parse('"escaped newline\\\r\n"'));
 
-  t.throws(parse('"unterminated'));
-  t.throws(parse('"unterminated\r\n'));
-  t.end();
+  assert.throws(parse('"unterminated'));
+  assert.throws(parse('"unterminated\r\n'));
 });
 
-tape('Parser should allow literal regular expressions', t => {
-  t.deepEqual(parse('/a/')(), {
+test('Parser should allow literal regular expressions', () => {
+  assert.deepStrictEqual(parse('/a/')(), {
     type: 'Literal',
     value: {},
     raw: '/a/',
     regex: { pattern: 'a', flags: ''}
   });
   // Empty regex
-  t.throws(parse('//'));
-  t.doesNotThrow(parse('/[0-9]+/gi'));
-  t.doesNotThrow(parse('/a\\u{41}/u'));
-  t.throws(parse('/a\\u{110000}/u'));
+  assert.throws(parse('//'));
+  assert.doesNotThrow(parse('/[0-9]+/gi'));
+  assert.doesNotThrow(parse('/a\\u{41}/u'));
+  assert.throws(parse('/a\\u{110000}/u'));
 
-  t.doesNotThrow(parse('/a/gimuy'));
+  assert.doesNotThrow(parse('/a/gimuy'));
 
-  t.throws(parse('/a/a'));
-  t.throws(parse('/a/\\u0067'));
-  t.throws(parse('/unterminated'));
-  t.throws(parse('/unterminated\n'));
-  t.throws(parse('/cannot escape newline\\\n/'));
-
-  t.end();
+  assert.throws(parse('/a/a'));
+  assert.throws(parse('/a/\\u0067'));
+  assert.throws(parse('/unterminated'));
+  assert.throws(parse('/unterminated\n'));
+  assert.throws(parse('/cannot escape newline\\\n/'));
 });
 
-tape('Parser should allow literal array expressions', t => {
-  t.deepEqual(parse('[]')(), {
+test('Parser should allow literal array expressions', () => {
+  assert.deepStrictEqual(parse('[]')(), {
     type: 'ArrayExpression',
     elements: []
   });
-  t.doesNotThrow(parse('[0,1,2]'));
-  t.doesNotThrow(parse('["a","b","c"]'));
-  t.deepEqual(parse('[0,,]')(), {
+  assert.doesNotThrow(parse('[0,1,2]'));
+  assert.doesNotThrow(parse('["a","b","c"]'));
+  assert.deepStrictEqual(parse('[0,,]')(), {
     type: 'ArrayExpression',
     elements: [
       {type: 'Literal', value: 0, raw: '0'},
       null
     ]
   });
-  t.end();
 });
 
-tape('Parser should allow literal object expressions', t => {
-  t.deepEqual(parse('{}')(), {
+test('Parser should allow literal object expressions', () => {
+  assert.deepStrictEqual(parse('{}')(), {
     type: 'ObjectExpression',
     properties: []
   });
-  t.deepEqual(parse('{a:1, b:"c"}')(), {
+  assert.deepStrictEqual(parse('{a:1, b:"c"}')(), {
     type: 'ObjectExpression',
     properties: [
       {
@@ -115,19 +110,18 @@ tape('Parser should allow literal object expressions', t => {
       }
     ]
   });
-  t.doesNotThrow(parse('{a:[0,1,2], b:[{a:1},{a:2}]}'));
-  t.doesNotThrow(parse('{1:1}'));
+  assert.doesNotThrow(parse('{a:[0,1,2], b:[{a:1},{a:2}]}'));
+  assert.doesNotThrow(parse('{1:1}'));
 
   // disallow duplicate keys
-  t.throws(parse('{a: 1, a: 2}'));
-  t.throws(parse('{'));
-  t.throws(parse('{01:true}'));
-  t.throws(parse('{/regex/:true}'));
-  t.end();
+  assert.throws(parse('{a: 1, a: 2}'));
+  assert.throws(parse('{'));
+  assert.throws(parse('{01:true}'));
+  assert.throws(parse('{/regex/:true}'));
 });
 
-tape('Parser should allow unary expressions', t => {
-  t.deepEqual(parse('+"1"')(), {
+test('Parser should allow unary expressions', () => {
+  assert.deepStrictEqual(parse('+"1"')(), {
     type: 'UnaryExpression',
     operator: '+',
     prefix: true,
@@ -137,144 +131,136 @@ tape('Parser should allow unary expressions', t => {
       raw: '"1"'
     }
   });
-  t.doesNotThrow(parse('+1'));
-  t.doesNotThrow(parse('-1'));
-  t.doesNotThrow(parse('~1'));
-  t.doesNotThrow(parse('!1'));
-  t.end();
+  assert.doesNotThrow(parse('+1'));
+  assert.doesNotThrow(parse('-1'));
+  assert.doesNotThrow(parse('~1'));
+  assert.doesNotThrow(parse('!1'));
 });
 
-tape('Parser should allow binary expressions', t => {
-  t.deepEqual(parse('1+2')(), {
+test('Parser should allow binary expressions', () => {
+  assert.deepStrictEqual(parse('1+2')(), {
     type: 'BinaryExpression',
     operator: '+',
     left: {type: 'Literal', value: 1, raw: '1'},
     right: {type: 'Literal', value: 2, raw: '2'}
   });
-  t.doesNotThrow(parse('1-2'));
-  t.doesNotThrow(parse('1*2'));
-  t.doesNotThrow(parse('1/2'));
-  t.doesNotThrow(parse('1%2'));
-  t.doesNotThrow(parse('1&2'));
-  t.doesNotThrow(parse('1|2'));
-  t.doesNotThrow(parse('1>>2'));
-  t.doesNotThrow(parse('1<<2'));
-  t.doesNotThrow(parse('1>>>2'));
-  t.doesNotThrow(parse('1^2'));
-  t.doesNotThrow(parse('"a"+"b"'));
-  t.doesNotThrow(parse('1 in a'));
-  t.end();
+  assert.doesNotThrow(parse('1-2'));
+  assert.doesNotThrow(parse('1*2'));
+  assert.doesNotThrow(parse('1/2'));
+  assert.doesNotThrow(parse('1%2'));
+  assert.doesNotThrow(parse('1&2'));
+  assert.doesNotThrow(parse('1|2'));
+  assert.doesNotThrow(parse('1>>2'));
+  assert.doesNotThrow(parse('1<<2'));
+  assert.doesNotThrow(parse('1>>>2'));
+  assert.doesNotThrow(parse('1^2'));
+  assert.doesNotThrow(parse('"a"+"b"'));
+  assert.doesNotThrow(parse('1 in a'));
 });
 
-tape('Parser should allow logical expressions', t => {
-  t.deepEqual(parse('1 && 2')(), {
+test('Parser should allow logical expressions', () => {
+  assert.deepStrictEqual(parse('1 && 2')(), {
     type: 'LogicalExpression',
     operator: '&&',
     left: {type: 'Literal', value: 1, raw: '1'},
     right: {type: 'Literal', value: 2, raw: '2'}
   });
-  t.doesNotThrow(parse('1 || 2'));
-  t.end();
+  assert.doesNotThrow(parse('1 || 2'));
 });
 
-tape('Parser should allow comparison expressions', t => {
-  t.deepEqual(parse('1 < 2')(), {
+test('Parser should allow comparison expressions', () => {
+  assert.deepStrictEqual(parse('1 < 2')(), {
     type: 'BinaryExpression',
     operator: '<',
     left: {type: 'Literal', value: 1, raw: '1'},
     right: {type: 'Literal', value: 2, raw: '2'}
   });
-  t.doesNotThrow(parse('1 > 2'));
-  t.doesNotThrow(parse('1 <= 2'));
-  t.doesNotThrow(parse('1 >= 2'));
-  t.doesNotThrow(parse('1 == 2'));
-  t.doesNotThrow(parse('1 === 2'));
-  t.doesNotThrow(parse('1 != 2'));
-  t.doesNotThrow(parse('1 !== 2'));
-  t.end();
+  assert.doesNotThrow(parse('1 > 2'));
+  assert.doesNotThrow(parse('1 <= 2'));
+  assert.doesNotThrow(parse('1 >= 2'));
+  assert.doesNotThrow(parse('1 == 2'));
+  assert.doesNotThrow(parse('1 === 2'));
+  assert.doesNotThrow(parse('1 != 2'));
+  assert.doesNotThrow(parse('1 !== 2'));
 });
 
-tape('Parser should allow complex expressions', t => {
-  t.doesNotThrow(parse('1 + 2 - 3 / 4 * a.a + 4 & 3'));
-  t.end();
+test('Parser should allow complex expressions', () => {
+  assert.doesNotThrow(parse('1 + 2 - 3 / 4 * a.a + 4 & 3'));
 });
 
-tape('Parser should allow ternary conditional expressions', t => {
-  t.deepEqual(parse('a ? b : c')(), {
+test('Parser should allow ternary conditional expressions', () => {
+  assert.deepStrictEqual(parse('a ? b : c')(), {
     type: 'ConditionalExpression',
     test: {type: 'Identifier', name: 'a'},
     consequent: {type: 'Identifier', name: 'b'},
     alternate: {type: 'Identifier', name: 'c'}
   });
-  t.doesNotThrow(parse('1 ? 2 : 3'));
-  t.end();
+  assert.doesNotThrow(parse('1 ? 2 : 3'));
 });
 
-tape('Parser should allow identifier expressions', t => {
-  t.deepEqual(parse('a')(), {
+test('Parser should allow identifier expressions', () => {
+  assert.deepStrictEqual(parse('a')(), {
     type: 'Identifier',
     name: 'a'
   });
-  t.doesNotThrow(parse('a3'));
-  t.doesNotThrow(parse('µ'));
-  t.doesNotThrow(parse('$f'));
-  t.doesNotThrow(parse('_'));
+  assert.doesNotThrow(parse('a3'));
+  assert.doesNotThrow(parse('µ'));
+  assert.doesNotThrow(parse('$f'));
+  assert.doesNotThrow(parse('_'));
   // JS identifiers can contain escape sequences!
-  t.deepEqual(parse('\\u0041')(), {
+  assert.deepStrictEqual(parse('\\u0041')(), {
     type: 'Identifier',
     name: 'A'
   });
-  t.deepEqual(parse('A\\u0041')(), {
+  assert.deepStrictEqual(parse('A\\u0041')(), {
     type: 'Identifier',
     name: 'AA'
   });
 
   // but only \uXXXX escapes
-  t.throws(parse('id\\n'));
-  t.throws(parse('\\n'));
-  t.throws(parse('\\x4E'));
+  assert.throws(parse('id\\n'));
+  assert.throws(parse('\\n'));
+  assert.throws(parse('\\x4E'));
   // And the unescaped character must be otherwise valid.
-  t.throws(parse('\\u0030')); // \u0030 = '0', not allowed at start of identifier
-  t.throws(parse('id\\u0020')); // \u0020 is a control character
-  t.end();
+  assert.throws(parse('\\u0030')); // \u0030 = '0', not allowed at start of identifier
+  assert.throws(parse('id\\u0020')); // \u0020 is a control character
 });
 
-tape('Parser should allow member expressions', t => {
-  t.deepEqual(parse('a[0]')(), {
+test('Parser should allow member expressions', () => {
+  assert.deepStrictEqual(parse('a[0]')(), {
     type: 'MemberExpression',
     computed: true,
     object: {type: 'Identifier', name: 'a'},
     property: {type: 'Literal', value: 0, raw: '0'}
   });
-  t.deepEqual(parse('a.b')(), {
+  assert.deepStrictEqual(parse('a.b')(), {
     type: 'MemberExpression',
     computed: false,
     object: {type: 'Identifier', name: 'a'},
     property: {type: 'Identifier', name: 'b', member: true}
   });
-  t.doesNotThrow(parse('a["b"]'));
-  t.doesNotThrow(parse('a["two words"]'));
-  t.deepEqual(parse('a.true')(), {
+  assert.doesNotThrow(parse('a["b"]'));
+  assert.doesNotThrow(parse('a["two words"]'));
+  assert.deepStrictEqual(parse('a.true')(), {
     type: 'MemberExpression',
     computed: false,
     object: {type: 'Identifier', name: 'a'},
     property: {type: 'Identifier', name: 'true', member: true}
   });
-  t.doesNotThrow(parse('a.function'));
-  t.doesNotThrow(parse('a.null'));
+  assert.doesNotThrow(parse('a.function'));
+  assert.doesNotThrow(parse('a.null'));
 
-  t.throws(parse('a.+'));
-  t.throws(parse('a."hello"'));
-  t.end();
+  assert.throws(parse('a.+'));
+  assert.throws(parse('a."hello"'));
 });
 
-tape('Parser should allow call expressions', function(t) {
-  t.deepEqual(parse('a()')(), {
+test('Parser should allow call expressions', function() {
+  assert.deepStrictEqual(parse('a()')(), {
     type: 'CallExpression',
     callee: {type: 'Identifier', name: 'a'},
     arguments: []
   });
-  t.deepEqual(parse('a(0,1,2)')(), {
+  assert.deepStrictEqual(parse('a(0,1,2)')(), {
     type: 'CallExpression',
     callee: {type: 'Identifier', name: 'a'},
     arguments: [
@@ -283,263 +269,226 @@ tape('Parser should allow call expressions', function(t) {
       {type: 'Literal', value: 2, raw: '2'}
     ]
   });
-  t.doesNotThrow(parse('A()'));
-  t.doesNotThrow(parse('A(0,1,2)'));
-  t.doesNotThrow(parse('foo.bar(0,1,2)'));
-  t.end();
+  assert.doesNotThrow(parse('A()'));
+  assert.doesNotThrow(parse('A(0,1,2)'));
+  assert.doesNotThrow(parse('foo.bar(0,1,2)'));
 });
 
-tape('Parser should not allow illegal identifier expressions', t => {
-  t.throws(parse('3a'));
-  t.throws(parse('#e'));
-  t.throws(parse('@e'));
-  t.end();
+test('Parser should not allow illegal identifier expressions', () => {
+  assert.throws(parse('3a'));
+  assert.throws(parse('#e'));
+  assert.throws(parse('@e'));
 });
 
-tape('Parser should not allow illegal member expressions', t => {
-  t.throws(parse('a.3'));
-  t.end();
+test('Parser should not allow illegal member expressions', () => {
+  assert.throws(parse('a.3'));
 });
 
-tape('Parser should not allow single-line comments', t => {
-  t.throws(parse('3 // comment'));
-  t.end();
+test('Parser should not allow single-line comments', () => {
+  assert.throws(parse('3 // comment'));
 });
 
-tape('Parser should not allow multi-line comments', t => {
-  t.throws(parse('/* comment */ 3'));
-  t.throws(parse('3 /* comment */'));
-  t.end();
+test('Parser should not allow multi-line comments', () => {
+  assert.throws(parse('/* comment */ 3'));
+  assert.throws(parse('3 /* comment */'));
 });
 
-tape('Parser should not allow empty statements', t => {
-  t.throws(parse(''));
-  t.throws(parse(' '));
-  t.end();
+test('Parser should not allow empty statements', () => {
+  assert.throws(parse(''));
+  assert.throws(parse(' '));
 });
 
-tape('Parser should not allow debugger statements', t => {
-  t.throws(parse('debugger'));
-  t.end();
+test('Parser should not allow debugger statements', () => {
+  assert.throws(parse('debugger'));
 });
 
-tape('Parser should not allow continue statements', t => {
-  t.throws(parse('continue'));
-  t.end();
+test('Parser should not allow continue statements', () => {
+  assert.throws(parse('continue'));
 });
 
-tape('Parser should not allow break statements', t => {
-  t.throws(parse('break'));
-  t.end();
+test('Parser should not allow break statements', () => {
+  assert.throws(parse('break'));
 });
 
-tape('Parser should not allow reserved keywords', t => {
+test('Parser should not allow reserved keywords', () => {
   // future reserved words
-  t.throws(parse('class'));
-  t.throws(parse('enum'));
-  t.throws(parse('export'));
-  t.throws(parse('extends'));
-  t.throws(parse('import'));
-  t.throws(parse('super'));
+  assert.throws(parse('class'));
+  assert.throws(parse('enum'));
+  assert.throws(parse('export'));
+  assert.throws(parse('extends'));
+  assert.throws(parse('import'));
+  assert.throws(parse('super'));
   // strict mode reserved words
-  t.throws(parse('implements'));
-  t.throws(parse('interface'));
-  t.throws(parse('package'));
-  t.throws(parse('private'));
-  t.throws(parse('protected'));
-  t.throws(parse('public'));
-  t.throws(parse('static'));
-  t.throws(parse('yield'));
-  t.throws(parse('let'));
-  t.end();
+  assert.throws(parse('implements'));
+  assert.throws(parse('interface'));
+  assert.throws(parse('package'));
+  assert.throws(parse('private'));
+  assert.throws(parse('protected'));
+  assert.throws(parse('public'));
+  assert.throws(parse('static'));
+  assert.throws(parse('yield'));
+  assert.throws(parse('let'));
 });
 
-tape('Parser should not allow object get/set expressions', t => {
-  t.throws(parse('{get b() {}}'));
-  t.throws(parse('{set b(x) {}}'));
-  t.end();
+test('Parser should not allow object get/set expressions', () => {
+  assert.throws(parse('{get b() {}}'));
+  assert.throws(parse('{set b(x) {}}'));
 });
 
-tape('Parser should not allow assignment expressions', t => {
-  t.throws(parse('index = 3'));
-  t.throws(parse('index += 3'));
-  t.throws(parse('index -= 3'));
-  t.throws(parse('index *= 3'));
-  t.throws(parse('index /= 3'));
-  t.throws(parse('index %= 3'));
-  t.throws(parse('index >>= 1'));
-  t.throws(parse('index <<= 1'));
-  t.throws(parse('index >>>= 1'));
-  t.throws(parse('index &= 1'));
-  t.throws(parse('index |= 1'));
-  t.throws(parse('index ^= 1'));
-  t.end();
+test('Parser should not allow assignment expressions', () => {
+  assert.throws(parse('index = 3'));
+  assert.throws(parse('index += 3'));
+  assert.throws(parse('index -= 3'));
+  assert.throws(parse('index *= 3'));
+  assert.throws(parse('index /= 3'));
+  assert.throws(parse('index %= 3'));
+  assert.throws(parse('index >>= 1'));
+  assert.throws(parse('index <<= 1'));
+  assert.throws(parse('index >>>= 1'));
+  assert.throws(parse('index &= 1'));
+  assert.throws(parse('index |= 1'));
+  assert.throws(parse('index ^= 1'));
 });
 
-tape('Parser should not allow postfix update expressions', t => {
-  t.throws(parse('index++'));
-  t.throws(parse('index--'));
-  t.end();
+test('Parser should not allow postfix update expressions', () => {
+  assert.throws(parse('index++'));
+  assert.throws(parse('index--'));
 });
 
-tape('Parser should not allow prefix update expressions', t => {
-  t.throws(parse('++index'));
-  t.throws(parse('--index'));
-  t.end();
+test('Parser should not allow prefix update expressions', () => {
+  assert.throws(parse('++index'));
+  assert.throws(parse('--index'));
 });
 
-tape('Parser should not allow sequence expressions', t => {
-  t.throws(parse('(3, 4)'));
-  t.throws(parse('("a", 3+4)'));
-  t.end();
+test('Parser should not allow sequence expressions', () => {
+  assert.throws(parse('(3, 4)'));
+  assert.throws(parse('("a", 3+4)'));
 });
 
-tape('Parser should not allow multiple statements', t => {
-  t.throws(parse('3; 4'));
-  t.throws(parse('"a"; 3+4'));
-  t.end();
+test('Parser should not allow multiple statements', () => {
+  assert.throws(parse('3; 4'));
+  assert.throws(parse('"a"; 3+4'));
 });
 
-tape('Parser should not allow variable statements', t => {
-  t.throws(parse('var x = 4'));
-  t.end();
+test('Parser should not allow variable statements', () => {
+  assert.throws(parse('var x = 4'));
 });
 
-tape('Parser should not allow return statements', t => {
-  t.throws(parse('return 4'));
-  t.end();
+test('Parser should not allow return statements', () => {
+  assert.throws(parse('return 4'));
 });
 
-tape('Parser should not allow function declarations', t => {
-  t.throws(parse('function f() {}'));
-  t.throws(parse('function f() { 1 }'));
-  t.throws(parse('function f() { return 1; }'));
-  t.end();
+test('Parser should not allow function declarations', () => {
+  assert.throws(parse('function f() {}'));
+  assert.throws(parse('function f() { 1 }'));
+  assert.throws(parse('function f() { return 1; }'));
 });
 
-tape('Parser should not allow function expressions', t => {
-  t.throws(parse('function() {}'));
-  t.throws(parse('function() { 1 }'));
-  t.throws(parse('function() { return 1; }'));
-  t.end();
+test('Parser should not allow function expressions', () => {
+  assert.throws(parse('function() {}'));
+  assert.throws(parse('function() { 1 }'));
+  assert.throws(parse('function() { return 1; }'));
 });
 
-tape('Parser should not allow new statements', t => {
-  t.throws(parse('new Date()'));
-  t.throws(parse('new Array(3)'));
-  t.end();
+test('Parser should not allow new statements', () => {
+  assert.throws(parse('new Date()'));
+  assert.throws(parse('new Array(3)'));
 });
 
-tape('Parser should not allow block statements', t => {
-  t.throws(parse('{3+4}'));
-  t.throws(parse('{"a"}'));
-  t.end();
+test('Parser should not allow block statements', () => {
+  assert.throws(parse('{3+4}'));
+  assert.throws(parse('{"a"}'));
 });
 
-tape('Parser should not allow labeled statements', t => {
-  t.throws(parse('label: 3'));
-  t.end();
+test('Parser should not allow labeled statements', () => {
+  assert.throws(parse('label: 3'));
 });
 
-tape('Parser should not allow with statements', t => {
-  t.throws(parse('with({a:1,b:2}) { a }'));
-  t.end();
+test('Parser should not allow with statements', () => {
+  assert.throws(parse('with({a:1,b:2}) { a }'));
 });
 
-tape('Parser should not allow try/catch statements', t => {
-  t.throws(parse('try { 3 } catch (err) { 4 }'));
-  t.throws(parse('try { undefined() } catch (err) { 4 }'));
-  t.end();
+test('Parser should not allow try/catch statements', () => {
+  assert.throws(parse('try { 3 } catch (err) { 4 }'));
+  assert.throws(parse('try { undefined() } catch (err) { 4 }'));
 });
 
-tape('Parser should not allow if statements', t => {
-  t.throws(parse('if (1<2) 4; else 5'));
-  t.throws(parse('if (2<1) 4; else 5'));
-  t.end();
+test('Parser should not allow if statements', () => {
+  assert.throws(parse('if (1<2) 4; else 5'));
+  assert.throws(parse('if (2<1) 4; else 5'));
 });
 
-tape('Parser should not allow switch statements', t => {
-  t.throws(parse('switch("a") { default: 3; }'));
-  t.throws(parse('switch("a") { case "a": 4; break; default: 3; }'));
-  t.end();
+test('Parser should not allow switch statements', () => {
+  assert.throws(parse('switch("a") { default: 3; }'));
+  assert.throws(parse('switch("a") { case "a": 4; break; default: 3; }'));
 });
 
-tape('Parser should not allow for statements', t => {
-  t.throws(parse('for (; index>5; ) { index; }'));
-  t.end();
+test('Parser should not allow for statements', () => {
+  assert.throws(parse('for (; index>5; ) { index; }'));
 });
 
-tape('Parser should not allow for-in statements', t => {
-  t.throws(parse('for (i in self) { 3; }'));
-  t.end();
+test('Parser should not allow for-in statements', () => {
+  assert.throws(parse('for (i in self) { 3; }'));
 });
 
-tape('Parser should not allow while statements', t => {
-  t.throws(parse('while (1 < 2) { 3; }'));
-  t.throws(parse('while (1 > 2) { 3; }'));
-  t.end();
+test('Parser should not allow while statements', () => {
+  assert.throws(parse('while (1 < 2) { 3; }'));
+  assert.throws(parse('while (1 > 2) { 3; }'));
 });
 
-tape('Parser should not allow do-while statements', t => {
-  t.throws(parse('do { 3 } while (1 < 2)'));
-  t.throws(parse('do { 3 } while (1 > 2)'));
-  t.end();
+test('Parser should not allow do-while statements', () => {
+  assert.throws(parse('do { 3 } while (1 < 2)'));
+  assert.throws(parse('do { 3 } while (1 > 2)'));
 });
 
-tape('Parser should not allow octal literals or escape sequences', t => {
+test('Parser should not allow octal literals or escape sequences', () => {
   // octal literals are not allowed in strict mode.
-  t.throws(parse('"\\01"'));
-  t.throws(parse('012'));
-  t.end();
+  assert.throws(parse('"\\01"'));
+  assert.throws(parse('012'));
 });
 
-tape('Parser should not allow void expressions', t => {
-  t.throws(parse('void(0)'));
-  t.end();
+test('Parser should not allow void expressions', () => {
+  assert.throws(parse('void(0)'));
 });
 
-tape('Parser should not allow delete expressions', t => {
-  t.throws(parse('delete a.x'));
-  t.end();
+test('Parser should not allow delete expressions', () => {
+  assert.throws(parse('delete a.x'));
 });
 
-tape('Parser should not allow typeof expressions', t => {
-  t.throws(parse('typeof "hello"'));
-  t.end();
+test('Parser should not allow typeof expressions', () => {
+  assert.throws(parse('typeof "hello"'));
 });
 
-tape('Parser should parse escape sequences', t => {
-  t.deepEqual(parse('"\\\n\\b\\f\\n\\r\\t\\v\\z\\u0023\\u{41}\\u{2F804}"')(), {
+test('Parser should parse escape sequences', () => {
+  assert.deepStrictEqual(parse('"\\\n\\b\\f\\n\\r\\t\\v\\z\\u0023\\u{41}\\u{2F804}"')(), {
     type: 'Literal',
     value: '\b\f\n\r\t\vz\u0023\u0041\uD87E\uDC04',
     raw: '"\\\n\\b\\f\\n\\r\\t\\v\\z\\u0023\\u{41}\\u{2F804}"'
   });
   // \0 is a special case, not an octal literal
-  t.doesNotThrow(parse('"\\0"'));
+  assert.doesNotThrow(parse('"\\0"'));
 
   // octal literals are not allowed in strict mode
-  t.throws(parse('"\\251"'));
+  assert.throws(parse('"\\251"'));
   // malformed hex escape
-  // t.throws(parse('"\\xhi"')); // TODO
+  // assert.throws(parse('"\\xhi"')); // TODO
   // unicode codepoint is too large
-  t.throws(parse('"\\u{110000}"'));
+  assert.throws(parse('"\\u{110000}"'));
   // malformed unicode codepoint escape
-  t.throws(parse('"\\u{}"'));
-  t.end();
+  assert.throws(parse('"\\u{}"'));
 });
 
-tape('Parser should ignore whitespace', t => {
+test('Parser should ignore whitespace', () => {
   const tree = {
     type: 'BinaryExpression',
     operator: '+',
     left: {type: 'Literal', value: 1, raw: '1'},
     right: {type: 'Literal', value: 2, raw: '2'}
   };
-  t.deepEqual(parse('1+ 2')(), tree);
-  t.deepEqual(parse('1+\n2')(), tree);
-  t.deepEqual(parse('1+\t2')(), tree);
-  t.deepEqual(parse('1+\v2')(), tree);
-  t.deepEqual(parse('1+\uFEFF2')(), tree);
-  t.deepEqual(parse('1+\r\n2')(), tree);
-  t.end();
+  assert.deepStrictEqual(parse('1+ 2')(), tree);
+  assert.deepStrictEqual(parse('1+\n2')(), tree);
+  assert.deepStrictEqual(parse('1+\t2')(), tree);
+  assert.deepStrictEqual(parse('1+\v2')(), tree);
+  assert.deepStrictEqual(parse('1+\uFEFF2')(), tree);
+  assert.deepStrictEqual(parse('1+\r\n2')(), tree);
 });

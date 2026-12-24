@@ -1,24 +1,24 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import * as vega from '../build/index.js';
 
-tape('splitAccessPath parses field accessor paths', t => {
-  t.deepEqual(vega.splitAccessPath('x'), ['x']);
-  t.deepEqual(vega.splitAccessPath('x\\'), ['x']);
-  t.deepEqual(vega.splitAccessPath('\\x'), ['x']);
-  t.deepEqual(vega.splitAccessPath('x\\.y'), ['x.y']);
-  t.deepEqual(vega.splitAccessPath('[x.y]'), ['x.y']);
-  t.deepEqual(vega.splitAccessPath("['x.y']"), ['x.y']);
-  t.deepEqual(vega.splitAccessPath('[1].x'), ['1', 'x']);
-  t.deepEqual(vega.splitAccessPath('x["y"].z'), ['x', 'y', 'z']);
-  t.deepEqual(vega.splitAccessPath('x[y].z'), ['x', 'y', 'z']);
-  t.deepEqual(vega.splitAccessPath('x["a.b"].z'), ['x', 'a.b', 'z']);
-  t.deepEqual(vega.splitAccessPath('x[a.b].z'), ['x', 'a.b', 'z']);
-  t.deepEqual(vega.splitAccessPath('x[a b].z'), ['x', 'a b', 'z']);
-  t.deepEqual(vega.splitAccessPath('x.a b.z'), ['x', 'a b', 'z']);
-  t.deepEqual(vega.splitAccessPath('y\\[foo\\]'), ['y[foo]']);
-  t.deepEqual(vega.splitAccessPath('y\\[foo'), ['y[foo']);
-  t.deepEqual(vega.splitAccessPath('yfoo\\]'), ['yfoo]']);
-  t.deepEqual(vega.splitAccessPath("\\[\\'foo\\'\\]"), ["['foo']"]);
-  t.deepEqual(vega.splitAccessPath('\\a\\b\\c'), ['abc']);
-  t.end();
+test('splitAccessPath parses field accessor paths', () => {
+  assert.deepStrictEqual(vega.splitAccessPath('x'), ['x']);
+  assert.deepStrictEqual(vega.splitAccessPath('x\\'), ['x']);
+  assert.deepStrictEqual(vega.splitAccessPath('\\x'), ['x']);
+  assert.deepStrictEqual(vega.splitAccessPath('x\\.y'), ['x.y']);
+  assert.deepStrictEqual(vega.splitAccessPath('[x.y]'), ['x.y']);
+  assert.deepStrictEqual(vega.splitAccessPath("['x.y']"), ['x.y']);
+  assert.deepStrictEqual(vega.splitAccessPath('[1].x'), ['1', 'x']);
+  assert.deepStrictEqual(vega.splitAccessPath('x["y"].z'), ['x', 'y', 'z']);
+  assert.deepStrictEqual(vega.splitAccessPath('x[y].z'), ['x', 'y', 'z']);
+  assert.deepStrictEqual(vega.splitAccessPath('x["a.b"].z'), ['x', 'a.b', 'z']);
+  assert.deepStrictEqual(vega.splitAccessPath('x[a.b].z'), ['x', 'a.b', 'z']);
+  assert.deepStrictEqual(vega.splitAccessPath('x[a b].z'), ['x', 'a b', 'z']);
+  assert.deepStrictEqual(vega.splitAccessPath('x.a b.z'), ['x', 'a b', 'z']);
+  assert.deepStrictEqual(vega.splitAccessPath('y\\[foo\\]'), ['y[foo]']);
+  assert.deepStrictEqual(vega.splitAccessPath('y\\[foo'), ['y[foo']);
+  assert.deepStrictEqual(vega.splitAccessPath('yfoo\\]'), ['yfoo]']);
+  assert.deepStrictEqual(vega.splitAccessPath("\\[\\'foo\\'\\]"), ["['foo']"]);
+  assert.deepStrictEqual(vega.splitAccessPath('\\a\\b\\c'), ['abc']);
 });

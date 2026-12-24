@@ -1,28 +1,25 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import * as vega from '../build/index.js';
 
-tape('truncate truncates strings', t => {
+test('truncate truncates strings', () => {
   // should reduce string length
-  t.equal(vega.truncate('123456789', 5), '1234…');
-  t.equal(vega.truncate('123456789', 5, null, ''), '12345');
+  assert.strictEqual(vega.truncate('123456789', 5), '1234…');
+  assert.strictEqual(vega.truncate('123456789', 5, null, ''), '12345');
 
   // should respect position argument
-  t.equal(vega.truncate('123456789', 5, 'right'), '1234…');
-  t.equal(vega.truncate('123456789', 5, 'left'), '…6789');
-  t.equal(vega.truncate('123456789', 5, 'center'), '12…89');
-
-  t.end();
+  assert.strictEqual(vega.truncate('123456789', 5, 'right'), '1234…');
+  assert.strictEqual(vega.truncate('123456789', 5, 'left'), '…6789');
+  assert.strictEqual(vega.truncate('123456789', 5, 'center'), '12…89');
 });
 
-tape('truncate truncates numbers', t => {
+test('truncate truncates numbers', () => {
   // should reduce length
-  t.equal(vega.truncate(123456789, 5), '1234…');
-  t.equal(vega.truncate(123456789, 5, null, ''), '12345');
+  assert.strictEqual(vega.truncate(123456789, 5), '1234…');
+  assert.strictEqual(vega.truncate(123456789, 5, null, ''), '12345');
 
   // should respect position argument
-  t.equal(vega.truncate(123456789, 5, 'right'), '1234…');
-  t.equal(vega.truncate(123456789, 5, 'left'), '…6789');
-  t.equal(vega.truncate(123456789, 5, 'center'), '12…89');
-
-  t.end();
+  assert.strictEqual(vega.truncate(123456789, 5, 'right'), '1234…');
+  assert.strictEqual(vega.truncate(123456789, 5, 'left'), '…6789');
+  assert.strictEqual(vega.truncate(123456789, 5, 'center'), '12…89');
 });

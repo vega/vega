@@ -1,70 +1,63 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import * as vega from '../build/index.js';
 
-tape('isArray tests arrays', t => {
-  t.equal(vega.isArray([]), true);
-  t.equal(vega.isArray({}), false);
-  t.equal(vega.isArray('a'), false);
-  t.end();
+test('isArray tests arrays', () => {
+  assert.strictEqual(vega.isArray([]), true);
+  assert.strictEqual(vega.isArray({}), false);
+  assert.strictEqual(vega.isArray('a'), false);
 });
 
-tape('isBoolean tests booleans', t => {
-  t.equal(vega.isBoolean(true), true);
-  t.equal(vega.isBoolean(false), true);
-  t.equal(vega.isBoolean({}), false);
-  t.equal(vega.isBoolean('a'), false);
-  t.equal(vega.isBoolean(0), false);
-  t.end();
+test('isBoolean tests booleans', () => {
+  assert.strictEqual(vega.isBoolean(true), true);
+  assert.strictEqual(vega.isBoolean(false), true);
+  assert.strictEqual(vega.isBoolean({}), false);
+  assert.strictEqual(vega.isBoolean('a'), false);
+  assert.strictEqual(vega.isBoolean(0), false);
 });
 
-tape('isDate tests dates', t => {
-  t.equal(vega.isDate(new Date()), true);
-  t.equal(vega.isDate(Date.now()), false);
-  t.equal(vega.isDate({}), false);
-  t.equal(vega.isDate([]), false);
-  t.end();
+test('isDate tests dates', () => {
+  assert.strictEqual(vega.isDate(new Date()), true);
+  assert.strictEqual(vega.isDate(Date.now()), false);
+  assert.strictEqual(vega.isDate({}), false);
+  assert.strictEqual(vega.isDate([]), false);
 });
 
-tape('isFunction tests functions', t => {
-  t.equal(vega.isFunction(() => 1), true);
-  t.equal(vega.isFunction({}), false);
-  t.equal(vega.isFunction(null), false);
-  t.end();
+test('isFunction tests functions', () => {
+  assert.strictEqual(vega.isFunction(() => 1), true);
+  assert.strictEqual(vega.isFunction({}), false);
+  assert.strictEqual(vega.isFunction(null), false);
 });
 
-tape('isNumber tests numbers', t => {
-  t.equal(vega.isNumber(0), true);
-  t.equal(vega.isNumber(1e5), true);
-  t.equal(vega.isNumber(NaN), true);
-  t.equal(vega.isNumber(Infinity), true);
-  t.equal(vega.isNumber(null), false);
-  t.equal(vega.isNumber('a'), false);
-  t.equal(vega.isNumber('1'), false);
-  t.equal(vega.isNumber(''), false);
-  t.end();
+test('isNumber tests numbers', () => {
+  assert.strictEqual(vega.isNumber(0), true);
+  assert.strictEqual(vega.isNumber(1e5), true);
+  assert.strictEqual(vega.isNumber(NaN), true);
+  assert.strictEqual(vega.isNumber(Infinity), true);
+  assert.strictEqual(vega.isNumber(null), false);
+  assert.strictEqual(vega.isNumber('a'), false);
+  assert.strictEqual(vega.isNumber('1'), false);
+  assert.strictEqual(vega.isNumber(''), false);
 });
 
-tape('isObject tests objects', t => {
-  t.equal(vega.isObject({}), true);
-  t.equal(vega.isObject([]), true);
-  t.equal(vega.isObject(new Date()), true);
-  t.equal(vega.isObject(0), false);
-  t.equal(vega.isObject('a'), false);
-  t.equal(vega.isObject(true), false);
-  t.end();
+test('isObject tests objects', () => {
+  assert.strictEqual(vega.isObject({}), true);
+  assert.strictEqual(vega.isObject([]), true);
+  assert.strictEqual(vega.isObject(new Date()), true);
+  assert.strictEqual(vega.isObject(0), false);
+  assert.strictEqual(vega.isObject('a'), false);
+  assert.strictEqual(vega.isObject(true), false);
 });
 
-tape('isRegExp tests regular expressions', t => {
-  t.equal(vega.isRegExp(/grep+/), true);
-  t.equal(vega.isRegExp(null), false);
-  t.equal(vega.isRegExp('a'), false);
-  t.end();
+test('isRegExp tests regular expressions', () => {
+  assert.strictEqual(vega.isRegExp(/grep+/), true);
+  assert.strictEqual(vega.isRegExp(null), false);
+  assert.strictEqual(vega.isRegExp('a'), false);
 });
 
-tape('isString tests strings', t => {
-  t.equal(vega.isString(''), true);
-  t.equal(vega.isString('a'), true);
-  t.equal(vega.isString([]), false);
-  t.equal(vega.isString(0), false);
-  t.end();
+test('isString tests strings', () => {
+  assert.strictEqual(vega.isString(''), true);
+  assert.strictEqual(vega.isString('a'), true);
+  assert.strictEqual(vega.isString([]), false);
+  assert.strictEqual(vega.isString(0), false);
 });

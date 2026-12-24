@@ -1,4 +1,5 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import * as vega from '../index.js';
 
 function parseSignal(spec, scope) {
@@ -6,44 +7,41 @@ function parseSignal(spec, scope) {
   vega.signalUpdates(spec, scope);
 }
 
-tape('Parser parses static signals', t => {
+test('Parser parses static signals', () => {
   const scope = new vega.Scope();
 
   vega.signal({name: 'a', value: 'foo'}, scope);
   vega.signal({name: 'b', value: 'bar', react: true}, scope);
   vega.signal({name: 'c', value: 'baz', react: false}, scope);
 
-  t.equal(scope.operators.length, 3);
-  t.equal(Object.keys(scope.signals).length, 3);
-  t.equal(scope.signals.a.value, 'foo');
-  t.equal(scope.signals.b.value, 'bar');
-  t.equal(scope.signals.c.value, 'baz');
-  t.equal(scope.signals.a.react, undefined);
-  t.equal(scope.signals.b.react, undefined);
-  t.equal(scope.signals.c.react, false);
-
-  t.end();
+  assert.strictEqual(scope.operators.length, 3);
+  assert.strictEqual(Object.keys(scope.signals).length, 3);
+  assert.strictEqual(scope.signals.a.value, 'foo');
+  assert.strictEqual(scope.signals.b.value, 'bar');
+  assert.strictEqual(scope.signals.c.value, 'baz');
+  assert.strictEqual(scope.signals.a.react, undefined);
+  assert.strictEqual(scope.signals.b.react, undefined);
+  assert.strictEqual(scope.signals.c.react, false);
 });
 
-tape('Parser parses updating signals', t => {
+test('Parser parses updating signals', () => {
   const scope = new vega.Scope();
 
   parseSignal({name: 'a', update: '5 * 2'}, scope);
   parseSignal({name: 'b', update: 'a + 3'}, scope);
 
-  t.equal(Object.keys(scope.signals).length, 2);
-  t.equal(scope.signals.a.id, 0);
-  t.equal(scope.signals.a.value, undefined);
-  t.equal(scope.signals.a.update.code, '(5 * 2)');
-  t.deepEqual(scope.signals.a.params, {});
-  t.equal(scope.signals.b.id, 1);
-  t.equal(scope.signals.b.value, undefined);
-  t.equal(scope.signals.b.update.code, '(_["$a"] + 3)');
-  t.deepEqual(scope.signals.b.params, {$a: {$ref: 0}});
-  t.end();
+  assert.strictEqual(Object.keys(scope.signals).length, 2);
+  assert.strictEqual(scope.signals.a.id, 0);
+  assert.strictEqual(scope.signals.a.value, undefined);
+  assert.strictEqual(scope.signals.a.update.code, '(5 * 2)');
+  assert.deepStrictEqual(scope.signals.a.params, {});
+  assert.strictEqual(scope.signals.b.id, 1);
+  assert.strictEqual(scope.signals.b.value, undefined);
+  assert.strictEqual(scope.signals.b.update.code, '(_["$a"] + 3)');
+  assert.deepStrictEqual(scope.signals.b.params, {$a: {$ref: 0}});
 });
 
-tape('Parser parses signals with event-driven updates', t => {
+test('Parser parses signals with event-driven updates', () => {
   var scope = new vega.Scope(),
       update, a, b, c, d;
 
@@ -91,59 +89,57 @@ tape('Parser parses signals with event-driven updates', t => {
     ]
   }, scope);
 
-  t.equal(Object.keys(scope.signals).length, 4);
-  t.equal(a = scope.signals.a.id, 0);
-  t.equal(b = scope.signals.b.id, 1);
-  t.equal(c = scope.signals.c.id, 3);
-  t.equal(d = scope.signals.d.id, 6);
-  t.equal(scope.signals.a.value, 1);
-  t.equal(scope.signals.b.value, 2);
-  t.equal(scope.signals.c.value, 3);
-  t.equal(scope.signals.d.value, 4);
+  assert.strictEqual(Object.keys(scope.signals).length, 4);
+  assert.strictEqual(a = scope.signals.a.id, 0);
+  assert.strictEqual(b = scope.signals.b.id, 1);
+  assert.strictEqual(c = scope.signals.c.id, 3);
+  assert.strictEqual(d = scope.signals.d.id, 6);
+  assert.strictEqual(scope.signals.a.value, 1);
+  assert.strictEqual(scope.signals.b.value, 2);
+  assert.strictEqual(scope.signals.c.value, 3);
+  assert.strictEqual(scope.signals.d.value, 4);
 
-  t.equal(scope.updates.length, 4);
+  assert.strictEqual(scope.updates.length, 4);
 
   update = scope.updates[0];
-  t.equal(update.source, 2);
-  t.equal(update.target, b);
-  t.equal(update.update, 4);
-  t.equal(update.options.force, true);
+  assert.strictEqual(update.source, 2);
+  assert.strictEqual(update.target, b);
+  assert.strictEqual(update.update, 4);
+  assert.strictEqual(update.options.force, true);
 
   update = scope.updates[1];
-  t.equal(update.source && update.source.$ref, a);
-  t.equal(update.target, c);
-  t.equal(update.update.$expr.code, '(2 * 2)');
-  t.equal(update.options, undefined);
+  assert.strictEqual(update.source && update.source.$ref, a);
+  assert.strictEqual(update.target, c);
+  assert.strictEqual(update.update.$expr.code, '(2 * 2)');
+  assert.strictEqual(update.options, undefined);
 
   update = scope.updates[2];
-  t.equal(update.source, 5);
-  t.equal(update.target, c);
-  t.equal(update.update.$expr.code, '(2 * 2)');
-  t.equal(update.options, undefined);
+  assert.strictEqual(update.source, 5);
+  assert.strictEqual(update.target, c);
+  assert.strictEqual(update.update.$expr.code, '(2 * 2)');
+  assert.strictEqual(update.options, undefined);
 
   update = scope.updates[3];
-  t.equal(update.source, 2);
-  t.equal(update.target, d);
-  t.equal(update.update.$expr.code, '_.$value');
-  t.equal(update.update.$params.$value.$ref, c);
-  t.equal(update.options, undefined);
-
-  t.end();
+  assert.strictEqual(update.source, 2);
+  assert.strictEqual(update.target, d);
+  assert.strictEqual(update.update.$expr.code, '_.$value');
+  assert.strictEqual(update.update.$params.$value.$ref, c);
+  assert.strictEqual(update.options, undefined);
 });
 
-function testSignals(t, df, signals) {
+function testSignals(df, signals) {
   df.operators.forEach(o => {
     var s = signals[o.signal], key;
     if (!s) return;
     for (key in s) {
-      t.deepEqual(o[key], s[key]);
+      assert.deepStrictEqual(o[key], s[key]);
     }
   });
 }
 
-tape('Parser handles built-in signals', t => {
+test('Parser handles built-in signals', () => {
   // empty spec should get default values
-  testSignals(t, vega.parse({}), {
+  testSignals(vega.parse({}), {
     background: {value: null},
     autosize: {value: {type: 'pad'}},
     padding: {value: {top: 0, bottom: 0, left: 0, right: 0}},
@@ -152,7 +148,7 @@ tape('Parser handles built-in signals', t => {
   });
 
   // config constants should be used
-  testSignals(t, vega.parse({
+  testSignals(vega.parse({
     config: {
       background: 'blue',
       autosize: 'none',
@@ -169,7 +165,7 @@ tape('Parser handles built-in signals', t => {
   });
 
   // spec constants should be used
-  testSignals(t, vega.parse({
+  testSignals(vega.parse({
     background: 'red',
     autosize: 'fit',
     padding: 5,
@@ -184,7 +180,7 @@ tape('Parser handles built-in signals', t => {
   });
 
   // spec constants should override config constants
-  testSignals(t, vega.parse({
+  testSignals(vega.parse({
     config: {
       background: 'blue',
       autosize: 'none',
@@ -206,7 +202,7 @@ tape('Parser handles built-in signals', t => {
   });
 
   // spec constants and signals should merge
-  testSignals(t, vega.parse({
+  testSignals(vega.parse({
     background: 'red',
     autosize: 'fit',
     padding: 5,
@@ -228,7 +224,7 @@ tape('Parser handles built-in signals', t => {
   });
 
   // spec properties and signals should merge
-  testSignals(t, vega.parse({
+  testSignals(vega.parse({
     background: {signal: "'red'"},
     autosize: {signal: "{type:'fit'}"},
     padding: {signal: '5'},
@@ -250,7 +246,7 @@ tape('Parser handles built-in signals', t => {
   });
 
   // config properties and signals should merge
-  testSignals(t, vega.parse({
+  testSignals(vega.parse({
     config: {
       background: {signal: "'red'"},
       autosize: {signal: "{type:'fit'}"},
@@ -274,7 +270,7 @@ tape('Parser handles built-in signals', t => {
   });
 
   // spec properties should be overriden by signals
-  testSignals(t, vega.parse({
+  testSignals(vega.parse({
     background: {signal: "'red'"},
     autosize: {signal: "{type:'fit'}"},
     padding: {signal: '5'},
@@ -296,7 +292,7 @@ tape('Parser handles built-in signals', t => {
   });
 
   // config properties should be overriden by signals
-  testSignals(t, vega.parse({
+  testSignals(vega.parse({
     config: {
       background: {signal: "'red'"},
       autosize: {signal: "{type:'fit'}"},
@@ -318,6 +314,4 @@ tape('Parser handles built-in signals', t => {
     width: {update: {code: '400'}},
     height: {update: {code: '300'}}
   });
-
-  t.end();
 });

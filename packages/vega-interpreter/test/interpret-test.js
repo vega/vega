@@ -1,4 +1,5 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import * as vega from 'vega';
 import * as interp from '../index.js';
 import interpret from '../src/interpret.js';
@@ -12,32 +13,30 @@ function evaluate(expr) {
   return data.map(datum => interpret(ast, {}, {}, datum));
 }
 
-tape('Interpreter evaluates a regexp literal independently per datum', t => {
-  t.deepEqual(
+test('Interpreter evaluates a regexp literal independently per datum', () => {
+  assert.deepStrictEqual(
     evaluate('test(/^A/, datum.name)'),
     [true, true, true, true, true],
     'plain regexp literal'
   );
-  t.deepEqual(
+  assert.deepStrictEqual(
     evaluate('test(/^A/g, datum.name)'),
     [true, true, true, true, true],
     'global regexp literal'
   );
-  t.deepEqual(
+  assert.deepStrictEqual(
     evaluate('test(/^A/y, datum.name)'),
     [true, true, true, true, true],
     'sticky regexp literal'
   );
-  t.deepEqual(
+  assert.deepStrictEqual(
     evaluate('test(/^A/g, datum.name) && test(/a$/g, datum.name)'),
     [true, true, true, false, false],
     'two global regexp literals in one expression'
   );
-
-  t.end();
 });
 
-tape('Interpreter matches generated code for regexp literals', t => {
+test('Interpreter matches generated code for regexp literals', () => {
   const expr = 'test(/^A/g, datum.name)';
   const codegen = vega.codegenExpression({
     allowed: ['datum'],
@@ -47,16 +46,14 @@ tape('Interpreter matches generated code for regexp literals', t => {
   const {code} = codegen(vega.parseExpression(expr));
   const generated = new Function('datum', 'global', `return (${code});`);
 
-  t.deepEqual(
+  assert.deepStrictEqual(
     evaluate(expr),
     data.map(datum => generated(datum, {})),
     'same result as the generated function'
   );
-
-  t.end();
 });
 
-tape('Interpreter filters a dataset with a global regexp literal', async t => {
+test('Interpreter filters a dataset with a global regexp literal', async () => {
   const spec = {
     data: [{
       name: 'table',
@@ -73,11 +70,10 @@ tape('Interpreter filters a dataset with a global regexp literal', async t => {
 
   await view.runAsync();
 
-  t.deepEqual(view.data('table').map(d => d.name), names, 'all rows pass the filter');
-  t.end();
+  assert.deepStrictEqual(view.data('table').map(d => d.name), names, 'all rows pass the filter');
 });
 
-tape('Interpreter drops toJSON as an object key', t => {
+test('Interpreter drops toJSON as an object key', () => {
   const run = expr => interpret(vega.parseExpression(expr), {}, {}, {});
   const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
@@ -99,15 +95,13 @@ tape('Interpreter drops toJSON as an object key', t => {
     console.error = error;
   }
 
-  t.notOk(hasOwn(unquoted, 'toJSON'), 'unquoted key is dropped');
-  t.notOk(hasOwn(quoted, 'toJSON'), 'quoted key is dropped');
-  t.deepEqual(mixed, {a: 1}, 'other keys are kept');
-  t.equal(messages.length, 3, 'each dropped key is reported');
+  assert.ok(!hasOwn(unquoted, 'toJSON'), 'unquoted key is dropped');
+  assert.ok(!hasOwn(quoted, 'toJSON'), 'quoted key is dropped');
+  assert.deepStrictEqual(mixed, {a: 1}, 'other keys are kept');
+  assert.strictEqual(messages.length, 3, 'each dropped key is reported');
 
   // Similarly named keys are unaffected.
-  t.deepEqual(similar, {toJSON_: 1, tojson: 2});
-
-  t.end();
+  assert.deepStrictEqual(similar, {toJSON_: 1, tojson: 2});
 });
 
 const specWith = (transform, {signals, values = [{a: 1}]} = {}) => ({
@@ -132,25 +126,23 @@ async function runSpec(spec, mode, after) {
   return {view, err};
 }
 
-tape('Runtime reads a data field named constructor into a legal output name', async t => {
+test('Runtime reads a data field named constructor into a legal output name', async () => {
   for (const mode of ['codegen', 'interp']) {
     const {err} = await runSpec(specWith([
       {type: 'project', fields: ['constructor'], as: ['val']},
       {type: 'formula', expr: 'datum.val + 1', as: 'next'}
     ], {values: [{constructor: 42}]}), mode, view => {
-      t.deepEqual(
+      assert.deepStrictEqual(
         view.data('src').map(d => ({val: d.val, next: d.next})),
         [{val: 42, next: 43}],
         `${mode}: reads constructor into a legal output name`
       );
     });
-    t.error(err, `${mode}: legal output names do not raise an error`);
+    assert.strictEqual(err, null, `${mode}: legal output names do not raise an error`);
   }
-
-  t.end();
 });
 
-tape('Runtime rejects signal-valued disallowed transform output names and forged Operator encode chain', async t => {
+test('Runtime rejects signal-valued disallowed transform output names and forged Operator encode chain', async () => {
   for (const mode of ['codegen', 'interp']) {
     // 1. Signal-valued formula as transitioning from safe to __proto__
     const r1 = await runSpec(
@@ -159,12 +151,12 @@ tape('Runtime rejects signal-valued disallowed transform output names and forged
       }),
       mode,
       async v => {
-        t.equal(v.data('src')[0].safe, 2, `${mode}: control signal as works`);
+        assert.strictEqual(v.data('src')[0].safe, 2, `${mode}: control signal as works`);
         v.signal('outName', '__proto__');
         await v.runAsync();
       }
     );
-    t.ok(r1.err && /Illegal property/.test(r1.err.message), `${mode}: signal formula as __proto__ rejected`);
+    assert.ok(r1.err && /Illegal property/.test(r1.err.message), `${mode}: signal formula as __proto__ rejected`);
 
     // 2. Signal-valued project array element and whole-array signal as
     const r2 = await runSpec(
@@ -173,7 +165,7 @@ tape('Runtime rejects signal-valued disallowed transform output names and forged
       }),
       mode
     );
-    t.ok(r2.err && /Illegal property/.test(r2.err.message), `${mode}: signal project element as __proto__ rejected`);
+    assert.ok(r2.err && /Illegal property/.test(r2.err.message), `${mode}: signal project element as __proto__ rejected`);
 
     const r2b = await runSpec(
       specWith([{type: 'project', fields: ['a', 'b'], as: {signal: 'outNames'}}], {
@@ -182,7 +174,7 @@ tape('Runtime rejects signal-valued disallowed transform output names and forged
       }),
       mode
     );
-    t.ok(r2b.err && /Illegal property/.test(r2b.err.message), `${mode}: signal project array as __proto__ rejected`);
+    assert.ok(r2b.err && /Illegal property/.test(r2b.err.message), `${mode}: signal project array as __proto__ rejected`);
 
     // 3. Forged-Operator encode() chain with signal-valued as
     let calls = 0;
@@ -208,9 +200,7 @@ tape('Runtime rejects signal-valued disallowed transform output names and forged
         await v.runAsync();
       }
     );
-    t.ok(r3.err && /Illegal property/.test(r3.err.message), `${mode}: forged Operator chain rejected`);
-    t.equal(calls, 0, `${mode}: gadget function never called`);
+    assert.ok(r3.err && /Illegal property/.test(r3.err.message), `${mode}: forged Operator chain rejected`);
+    assert.strictEqual(calls, 0, `${mode}: gadget function never called`);
   }
-
-  t.end();
 });

@@ -1,8 +1,9 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { Dataflow } from 'vega-dataflow';
 import { graticule as Graticule, projection as Projection } from '../index.js';
 
-tape('Projection transform fits parameters to GeoJSON data', t => {
+test('Projection transform fits parameters to GeoJSON data', () => {
   var df = new Dataflow(),
       gr = df.add(Graticule),
       pr = df.add(Projection, {
@@ -14,14 +15,12 @@ tape('Projection transform fits parameters to GeoJSON data', t => {
   df.run();
 
   const proj = pr.value;
-  t.equal(proj.scale(), 250);
-  t.equal(Math.round(proj.translate()[0]), 250);
-  t.equal(Math.round(proj.translate()[1]), 250);
-
-  t.end();
+  assert.strictEqual(proj.scale(), 250);
+  assert.strictEqual(Math.round(proj.translate()[0]), 250);
+  assert.strictEqual(Math.round(proj.translate()[1]), 250);
 });
 
-tape('Projection transform handles fit input with null data', t => {
+test('Projection transform handles fit input with null data', () => {
   var df = new Dataflow(),
       gr = df.add(Graticule),
       pr = df.add(Projection, {
@@ -33,9 +32,7 @@ tape('Projection transform handles fit input with null data', t => {
   df.run();
 
   const proj = pr.value;
-  t.equal(proj.scale(), 250);
-  t.equal(Math.round(proj.translate()[0]), 250);
-  t.equal(Math.round(proj.translate()[1]), 250);
-
-  t.end();
+  assert.strictEqual(proj.scale(), 250);
+  assert.strictEqual(Math.round(proj.translate()[0]), 250);
+  assert.strictEqual(Math.round(proj.translate()[1]), 250);
 });

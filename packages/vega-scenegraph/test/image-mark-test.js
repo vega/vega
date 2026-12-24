@@ -1,4 +1,5 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import {Marks} from '../index.js';
 
 function scene(image) {
@@ -19,19 +20,17 @@ function context(calls) {
   };
 }
 
-tape('Image mark canvas draw should skip broken images', t => {
+test('Image mark canvas draw should skip broken images', () => {
   const calls = [];
   const img = {complete: true, width: 0, height: 0, naturalWidth: 0, url: 'x'};
-  t.doesNotThrow(() => Marks.image.draw(context(calls), scene(img)));
-  t.equal(calls.length, 0);
-  t.end();
+  assert.doesNotThrow(() => Marks.image.draw(context(calls), scene(img)));
+  assert.strictEqual(calls.length, 0);
 });
 
-tape('Image mark canvas draw should draw loaded images', t => {
+test('Image mark canvas draw should draw loaded images', () => {
   const calls = [];
   const img = {complete: true, width: 20, height: 20, naturalWidth: 20, url: 'x'};
   Marks.image.draw(context(calls), scene(img));
-  t.equal(calls.length, 1);
-  t.equal(calls[0], img);
-  t.end();
+  assert.strictEqual(calls.length, 1);
+  assert.strictEqual(calls[0], img);
 });

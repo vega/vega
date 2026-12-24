@@ -1,45 +1,42 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import {Handler} from '../index.js';
 
-tape('Handler should support argument free constructor', t => {
+test('Handler should support argument free constructor', () => {
   const h = new Handler();
-  t.equal(h._active, null);
-  t.ok(h._handlers);
-  t.end();
+  assert.strictEqual(h._active, null);
+  assert.ok(h._handlers);
 });
 
-tape('Handler should initialize', t => {
+test('Handler should initialize', () => {
   const el = {};
   const obj = {};
   const o = [1, 1];
   const h = new Handler();
   const s = h.initialize(el, o, obj);
-  t.equal(s, h);
-  t.equal(h._el, el);
-  t.equal(h._obj, obj);
-  t.deepEqual(h._origin, o);
+  assert.strictEqual(s, h);
+  assert.strictEqual(h._el, el);
+  assert.strictEqual(h._obj, obj);
+  assert.deepStrictEqual(h._origin, o);
 
   h.initialize(el, o);
-  t.equal(h._obj, null);
-  t.equal(h.on(), undefined);
-  t.equal(h.off(), undefined);
-  t.end();
+  assert.strictEqual(h._obj, null);
+  assert.strictEqual(h.on(), undefined);
+  assert.strictEqual(h.off(), undefined);
 });
 
-tape('Handler should parse event names', t => {
+test('Handler should parse event names', () => {
   const h = new Handler();
-  t.equal(h.eventName('touchstart'), 'touchstart');
-  t.equal(h.eventName('click.foo'), 'click');
-  t.end();
+  assert.strictEqual(h.eventName('touchstart'), 'touchstart');
+  assert.strictEqual(h.eventName('click.foo'), 'click');
 });
 
-tape('Handler should return array of handlers', t => {
+test('Handler should return array of handlers', () => {
   const obj = {};
   let h = new Handler();
-  t.deepEqual(h.handlers(), []);
+  assert.deepStrictEqual(h.handlers(), []);
   h._handlers = {'click':[obj]};
   h = h.handlers();
-  t.equal(h && h.length, 1);
-  t.equal(h[0], obj);
-  t.end();
+  assert.strictEqual(h && h.length, 1);
+  assert.strictEqual(h[0], obj);
 });

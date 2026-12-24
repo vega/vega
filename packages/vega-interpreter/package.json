@@ -31,7 +31,7 @@
     "prebuild": "del-cli build",
     "build": "rollup -c rollup.config.js --extend",
     "pretest": "npm run build -- --config-test",
-    "test": "TZ=America/Los_Angeles tape 'test/**/*-test.js'",
+    "test": "TZ=America/Los_Angeles node --test 'test/**/*-test.js'",
     "prepublishOnly": "npm test && npm run build"
   },
   "dependencies": {

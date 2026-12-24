@@ -1,19 +1,18 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import * as vega from '../build/index.js';
 
-tape('array wraps values in an array', t => {
+test('array wraps values in an array', () => {
   // should return an empty array for null argument
-  t.deepEqual(vega.array(null), []);
+  assert.deepStrictEqual(vega.array(null), []);
 
   // should return an empty array for undefined argument
-  t.deepEqual(vega.array(), []);
+  assert.deepStrictEqual(vega.array(), []);
 
   // should return an unmodified array argument
   const value = [1, 2, 3];
-  t.equal(vega.array(value), value);
+  assert.strictEqual(vega.array(value), value);
 
   // should return an array for non-array argument
-  t.deepEqual(vega.array(1), [1]);
-
-  t.end();
+  assert.deepStrictEqual(vega.array(1), [1]);
 });

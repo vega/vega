@@ -1,7 +1,8 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { parse } from '../index.js';
 
-tape('Parser parses Vega specs with axes', t => {
+test('Parser parses Vega specs with axes', () => {
   const spec = {
     'scales': [
       {
@@ -20,7 +21,5 @@ tape('Parser parses Vega specs with axes', t => {
 
   const dfs = parse(spec);
 
-  t.equal(dfs.operators.length, 47);
-
-  t.end();
+  assert.strictEqual(dfs.operators.length, 47);
 });

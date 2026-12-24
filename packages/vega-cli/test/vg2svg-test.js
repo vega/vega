@@ -1,41 +1,39 @@
-import test from './util.js';
-import tape from 'tape';
-import { exec } from 'child_process';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import compareOutput, { runCommand } from './util.js';
 
-tape('vg2svg generates SVG output', t => {
+test('vg2svg generates SVG output', () => {
   const cmd = './bin/vg2svg test/resources/bar.vg.json';
-  test(t, cmd, 'vg2svg-test.svg');
+  return compareOutput(cmd, 'vg2svg-test.svg');
 });
 
-tape('vg2svg generates SVG output with header', t => {
+test('vg2svg generates SVG output with header', () => {
   const cmd = './bin/vg2svg -h test/resources/bar.vg.json';
-  test(t, cmd, 'vg2svg-test-header.svg');
+  return compareOutput(cmd, 'vg2svg-test-header.svg');
 });
 
-tape('vg2svg generates scaled SVG output', t => {
+test('vg2svg generates scaled SVG output', () => {
   const cmd = './bin/vg2svg --scale 2 test/resources/bar.vg.json';
-  test(t, cmd, 'vg2svg-test-scaled.svg');
+  return compareOutput(cmd, 'vg2svg-test-scaled.svg');
 });
 
-tape('vg2svg applies a config file', t => {
+test('vg2svg applies a config file', () => {
   const cmd = './bin/vg2svg --config test/resources/config.json test/resources/bar.vg.json';
-  test(t, cmd, 'vg2svg-test-config.svg');
+  return compareOutput(cmd, 'vg2svg-test-config.svg');
 });
 
-tape('vg2svg errors on a missing config file', t => {
+test('vg2svg errors on a missing config file', () => {
   const cmd = './bin/vg2svg --config test/resources/does-not-exist.json test/resources/bar.vg.json';
-  exec(cmd, (error, stdout, stderr) => {
-    t.ok(error, 'exits with a non-zero code');
-    t.ok(stderr.includes('Could not load --config file'), 'reports the config file');
-    t.end();
+  return assert.rejects(runCommand(cmd), error => {
+    assert.match(error.stderr, /Could not load --config file/);
+    return true;
   });
 });
 
-tape('vg2svg errors on an invalid config file', t => {
+test('vg2svg errors on an invalid config file', () => {
   const cmd = './bin/vg2svg --config test/resources/config-invalid.json test/resources/bar.vg.json';
-  exec(cmd, (error, stdout, stderr) => {
-    t.ok(error, 'exits with a non-zero code');
-    t.ok(stderr.includes('Could not load --config file'), 'reports the config file');
-    t.end();
+  return assert.rejects(runCommand(cmd), error => {
+    assert.match(error.stderr, /Could not load --config file/);
+    return true;
   });
 });

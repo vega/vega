@@ -1,9 +1,11 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { setTimeout } from 'node:timers/promises';
 import { Dataflow } from 'vega-dataflow';
 import * as runtime from '../index.js';
 import {events, fire} from './events.js';
 
-tape('Parser parses event streams', t => {
+test('Parser parses event streams', async () => {
 
   const spec = {
     streams: [
@@ -29,29 +31,27 @@ tape('Parser parses event streams', t => {
     streams[id].apply(() => { counts[i] += 1; });
   });
 
-  t.deepEqual(counts, [0,0,0,0,0,0,0]);
+  assert.deepStrictEqual(counts, [0,0,0,0,0,0,0]);
 
   df.fire('window', 'mousemove', {});
-  t.deepEqual(counts, [1,0,0,0,0,0,0]);
+  assert.deepStrictEqual(counts, [1,0,0,0,0,0,0]);
 
   df.fire('window', 'mousedown', {});
-  t.deepEqual(counts, [1,1,0,1,0,0,0]);
+  assert.deepStrictEqual(counts, [1,1,0,1,0,0,0]);
 
   df.fire('window', 'mouseup', {});
-  t.deepEqual(counts, [1,1,1,2,0,0,0]);
+  assert.deepStrictEqual(counts, [1,1,1,2,0,0,0]);
 
   df.fire('window', 'mousedown', {});
   df.fire('window', 'mousemove', {});
   df.fire('window', 'mousemove', {});
   df.fire('window', 'mouseup', {});
-  t.deepEqual(counts, [3,2,2,4,2,1,0]);
+  assert.deepStrictEqual(counts, [3,2,2,4,2,1,0]);
 
   df.fire('window', 'mousedown', {});
   df.fire('window', 'mousemove', {buttons: 1});
   df.fire('window', 'mouseup', {});
 
-  setTimeout(() => {
-    t.deepEqual(counts, [4,3,3,6,3,1,1]);
-    t.end();
-  }, 105);
+  await setTimeout(105);
+  assert.deepStrictEqual(counts, [4,3,3,6,3,1,1]);
 });

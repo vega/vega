@@ -1,4 +1,5 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import {Bounds, boundContext, path as context, pathEqual, pathParse, pathRender} from '../index.js';
 
 function bound(path, bounds) {
@@ -108,7 +109,7 @@ const output = [
   'M0,0C-5.522847498307931,5.522847498307935,-5.522847498307933,14.477152501692064,0,20C5.522847498307933,25.522847498307936,14.47715250169206,25.522847498307936,19.999999999999996,20.000000000000004Z'
 ];
 
-tape('pathRender should reflect a control point only after a curve of the same kind', t => {
+test('pathRender should reflect a control point only after a curve of the same kind', () => {
   // each smooth path draws the same as the explicit path next to it
   const pairs = [
     ['M 10,10 L 20,10 S 30,20 40,10', 'M 10,10 L 20,10 C 20,10,30,20,40,10'],
@@ -124,121 +125,106 @@ tape('pathRender should reflect a control point only after a curve of the same k
     return ctx.toString();
   };
   for (const [smooth, explicit] of pairs) {
-    t.equal(render(smooth), render(explicit), smooth);
+    assert.strictEqual(render(smooth), render(explicit), smooth);
   }
-  t.end();
 });
 
-tape('pathParse should parse svg path', t => {
+test('pathParse should parse svg path', () => {
   const s1 = 'M1,1L1,2';
   const s2 = 'M 1 1 L 1 2';
   const s3 = 'M 1,1 L 1 2';
   const p = [['M',1,1], ['L',1,2]];
-  t.deepEqual(pathParse(s1), p);
-  t.deepEqual(pathParse(s2), p);
-  t.deepEqual(pathParse(s3), p);
-  t.end();
+  assert.deepStrictEqual(pathParse(s1), p);
+  assert.deepStrictEqual(pathParse(s2), p);
+  assert.deepStrictEqual(pathParse(s3), p);
 });
 
-tape('pathParse should handle an empty string', t => {
+test('pathParse should handle an empty string', () => {
   const s = '';
   const p = [];
-  t.deepEqual(pathParse(s), p);
-  t.end();
+  assert.deepStrictEqual(pathParse(s), p);
 });
 
-tape('pathParse should handle repeated arguments', t => {
+test('pathParse should handle repeated arguments', () => {
   const s = 'M 1 1 L 1 2 3 4';
   const p = [['M',1,1], ['L',1,2], ['L',3,4]];
-  t.deepEqual(pathParse(s), p);
-  t.end();
+  assert.deepStrictEqual(pathParse(s), p);
 });
 
-tape('pathParse should throw on invalid parameters', t => {
-  t.throws(() => pathParse('M 1 foo'));
-  t.throws(() => pathParse('M 1 2 3'));
-  t.end();
+test('pathParse should throw on invalid parameters', () => {
+  assert.throws(() => pathParse('M 1 foo'));
+  assert.throws(() => pathParse('M 1 2 3'));
 });
 
-tape('pathParse should handle concatenated decimals', t => {
+test('pathParse should handle concatenated decimals', () => {
   const s = 'l.5.5.3.3';
   const p = [['l',.5,.5], ['l',.3,.3]];
-  t.deepEqual(pathParse(s), p);
-  t.end();
+  assert.deepStrictEqual(pathParse(s), p);
 });
 
-tape('pathParse should handle dense arc flags', t => {
+test('pathParse should handle dense arc flags', () => {
   const s = 'A 1 2 3 00-1 1';
   const p = [['A',1,2,3,0,0,-1,1]];
-  t.deepEqual(pathParse(s), p);
-  t.end();
+  assert.deepStrictEqual(pathParse(s), p);
 });
 
-tape('pathParse should handle implicit M lineTo', t => {
+test('pathParse should handle implicit M lineTo', () => {
   const s = 'M0,0 1,1 2,2';
   const p = [['M',0,0], ['L',1,1], ['L',2,2]];
-  t.deepEqual(pathParse(s), p);
-  t.end();
+  assert.deepStrictEqual(pathParse(s), p);
 });
 
-tape('pathParse should handle implicit m lineTo', t => {
+test('pathParse should handle implicit m lineTo', () => {
   const s = 'm0,0 1,1 2,2';
   const p = [['m',0,0], ['l',1,1], ['l',2,2]];
-  t.deepEqual(pathParse(s), p);
-  t.end();
+  assert.deepStrictEqual(pathParse(s), p);
 });
 
-tape('pathParse should handle Z followed by command without space', t => {
+test('pathParse should handle Z followed by command without space', () => {
   // Issue #4072: Z immediately followed by another command was being dropped
   const s1 = 'M-1-1H1V1H-1ZM0-1 0 1';
   const p1 = [['M',-1,-1], ['H',1], ['V',1], ['H',-1], ['Z'], ['M',0,-1], ['L',0,1]];
-  t.deepEqual(pathParse(s1), p1);
+  assert.deepStrictEqual(pathParse(s1), p1);
 
   // Lowercase z should also work
   const s2 = 'M0,0L10,10zL20,20';
   const p2 = [['M',0,0], ['L',10,10], ['z'], ['L',20,20]];
-  t.deepEqual(pathParse(s2), p2);
+  assert.deepStrictEqual(pathParse(s2), p2);
 
   // Multiple Z commands in sequence
   const s3 = 'M0,0ZZM1,1';
   const p3 = [['M',0,0], ['Z'], ['Z'], ['M',1,1]];
-  t.deepEqual(pathParse(s3), p3);
-
-  t.end();
+  assert.deepStrictEqual(pathParse(s3), p3);
 });
 
-tape('boundContext should calculate paths bounds', t => {
+test('boundContext should calculate paths bounds', () => {
   for (let i=0; i<paths.length; ++i) {
     const p = pathParse(paths[i]);
     const b = bound(p, new Bounds());
-    t.equal(b.x1, bounds[i].x1);
-    t.equal(b.x2, bounds[i].x2);
-    t.equal(b.y1, bounds[i].y1);
-    t.equal(b.y2, bounds[i].y2);
+    assert.strictEqual(b.x1, bounds[i].x1);
+    assert.strictEqual(b.x2, bounds[i].x2);
+    assert.strictEqual(b.y1, bounds[i].y1);
+    assert.strictEqual(b.y2, bounds[i].y2);
   }
-  t.end();
 });
 
-tape('pathRender should render paths', t => {
+test('pathRender should render paths', () => {
   var ctx, p;
   for (let i=0; i<paths.length; ++i) {
     p = pathParse(paths[i]);
     pathRender(ctx = context(), p, 0, 0);
-    t.ok(pathEqual(ctx+'', output[i]), 'path: ' + paths[i]);
+    assert.ok(pathEqual(ctx+'', output[i]), 'path: ' + paths[i]);
   }
-  t.end();
 });
 
-tape('pathRender should translate paths', t => {
+test('pathRender should translate paths', () => {
   const ctx = context();
   pathRender(ctx, pathParse(paths[1]), 10, 50);
-  t.equal(ctx+'', 'M20,60L30,80');
-  t.end();
+  assert.strictEqual(ctx+'', 'M20,60L30,80');
 });
 
-tape('pathRender should scale paths', t => {
+test('pathRender should scale paths', () => {
   const ctx = context();
   pathRender(ctx, pathParse(paths[1]), 0, 0, 2, 0.5);
-  t.equal(ctx+'', 'M20,5L40,15');
-  t.end();
+  assert.strictEqual(ctx+'', 'M20,5L40,15');
 });

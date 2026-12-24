@@ -1,4 +1,5 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import fs from 'fs';
 import {CanvasHandler as Handler, CanvasRenderer as Renderer, sceneFromJSON} from '../index.js';
 import {loader} from 'vega-loader';
@@ -27,13 +28,16 @@ function render(scene, w, h) {
   return r.element();
 }
 
-function renderAsync(scene, w, h, callback) {
+async function renderAsync(scene, w, h) {
   global.document = doc;
-  new Renderer(loader({mode: 'http', baseURL: './test/resources/'}))
-    .initialize(doc.body, w, h)
-    .renderAsync(scene)
-    .then(r => { callback(r.element()); });
-  delete global.document;
+  const renderer = new Renderer(loader({mode: 'http', baseURL: './test/resources/'}))
+    .initialize(doc.body, w, h);
+  try {
+    await renderer.renderAsync(scene);
+    return renderer.element();
+  } finally {
+    delete global.document;
+  }
 }
 
 function event(name, x, y) {
@@ -45,7 +49,7 @@ function event(name, x, y) {
   return evt;
 }
 
-tape('CanvasHandler should add/remove event callbacks', t => {
+test('CanvasHandler should add/remove event callbacks', () => {
   var array = function(_) { return _ || []; },
       object = function(_) { return _ || {}; },
       handler = new Handler(),
@@ -60,48 +64,46 @@ tape('CanvasHandler should add/remove event callbacks', t => {
   handler.on(btype, f);
   handler.on(ctype, f);
 
-  t.equal(Object.keys(h).length, 2);
-  t.equal(array(h[atype]).length, 2);
-  t.equal(array(h[ctype]).length, 1);
+  assert.strictEqual(Object.keys(h).length, 2);
+  assert.strictEqual(array(h[atype]).length, 2);
+  assert.strictEqual(array(h[ctype]).length, 1);
 
-  t.equal(object(h[atype][0]).type, atype);
-  t.equal(object(h[atype][1]).type, btype);
-  t.equal(object(h[ctype][0]).type, ctype);
+  assert.strictEqual(object(h[atype][0]).type, atype);
+  assert.strictEqual(object(h[atype][1]).type, btype);
+  assert.strictEqual(object(h[ctype][0]).type, ctype);
 
-  t.equal(object(h[atype][0]).handler, f);
-  t.equal(object(h[atype][1]).handler, f);
-  t.equal(object(h[ctype][0]).handler, f);
+  assert.strictEqual(object(h[atype][0]).handler, f);
+  assert.strictEqual(object(h[atype][1]).handler, f);
+  assert.strictEqual(object(h[ctype][0]).handler, f);
 
   // remove event callback by type
   handler.off(atype);
 
-  t.equal(Object.keys(h).length, 2);
-  t.equal(array(h[atype]).length, 1);
-  t.equal(array(h[ctype]).length, 1);
+  assert.strictEqual(Object.keys(h).length, 2);
+  assert.strictEqual(array(h[atype]).length, 1);
+  assert.strictEqual(array(h[ctype]).length, 1);
 
-  t.equal(object(h[atype][0]).type, btype);
-  t.equal(object(h[ctype][0]).type, ctype);
+  assert.strictEqual(object(h[atype][0]).type, btype);
+  assert.strictEqual(object(h[ctype][0]).type, ctype);
 
-  t.equal(object(h[atype][0]).handler, f);
-  t.equal(object(h[ctype][0]).handler, f);
+  assert.strictEqual(object(h[atype][0]).handler, f);
+  assert.strictEqual(object(h[ctype][0]).handler, f);
 
   // remove all event callbacks
   handler.off(btype, f);
   handler.off(ctype, f);
 
-  t.equal(array(h[atype]).length, 0);
-  t.equal(array(h[ctype]).length, 0);
-
-  t.end();
+  assert.strictEqual(array(h[atype]).length, 0);
+  assert.strictEqual(array(h[ctype]).length, 0);
 });
 
-tape('CanvasHandler should handle input events', t => {
+test('CanvasHandler should handle input events', () => {
   const scene = loadScene('scenegraph-rect.json');
   const handler = new Handler()
     .initialize(render(scene, 400, 200))
     .scene(scene);
 
-  t.equal(handler.scene(), scene);
+  assert.strictEqual(handler.scene(), scene);
 
   var canvas = handler.canvas();
   let count = 0;
@@ -110,14 +112,14 @@ tape('CanvasHandler should handle input events', t => {
   handler.events.forEach(name => {
     handler.on(name, increment);
   });
-  t.equal(handler.handlers().length, handler.events.length);
+  assert.strictEqual(handler.handlers().length, handler.events.length);
 
   handler.events.forEach(name => {
     canvas.dispatchEvent(event(name));
   });
 
   // extra mouse events on pointer move, pointer out
-  t.equal(count, handler.events.length + 2);
+  assert.strictEqual(count, handler.events.length + 2);
 
   // 12 events below + 17 triggered
   handler.DOMMouseScroll(event('mousewheel'));         // 1 event
@@ -132,57 +134,52 @@ tape('CanvasHandler should handle input events', t => {
   canvas.dispatchEvent(event('dragover', 50, 151));    // 3 (leave, enter, move)
   canvas.dispatchEvent(event('dragover', 50, 1));      // 3 (leave, enter, move)
   canvas.dispatchEvent(event('dragleave', 1, 1));      // 1 event
-  t.equal(count, handler.events.length + 2 + 29);
+  assert.strictEqual(count, handler.events.length + 2 + 29);
 
   handler.off('pointermove', {});
-  t.equal(handler.handlers().length, handler.events.length);
+  assert.strictEqual(handler.handlers().length, handler.events.length);
 
   handler.off('nonevent');
-  t.equal(handler.handlers().length, handler.events.length);
+  assert.strictEqual(handler.handlers().length, handler.events.length);
 
   handler.events.forEach(name => {
     handler.off(name, increment);
   });
-  t.equal(handler.handlers().length, 0);
-  t.end();
+  assert.strictEqual(handler.handlers().length, 0);
 });
 
-tape('CanvasHandler should pick elements in scenegraph', t => {
+test('CanvasHandler should pick elements in scenegraph', () => {
   const scene = loadScene('scenegraph-rect.json');
   const handler = new Handler().initialize(render(scene, 400, 200));
-  t.ok(handler.pick(scene, 20, 180, 20, 180));
-  t.notOk(handler.pick(scene, 0, 0, 0, 0));
-  t.notOk(handler.pick(scene, 800, 800, 800, 800));
-  t.end();
+  assert.ok(handler.pick(scene, 20, 180, 20, 180));
+  assert.ok(!handler.pick(scene, 0, 0, 0, 0));
+  assert.ok(!handler.pick(scene, 800, 800, 800, 800));
 });
 
-tape('CanvasHandler should pick arc mark', t => {
+test('CanvasHandler should pick arc mark', () => {
   const mark = marks.arc;
   const handler = new Handler().initialize(render(mark, 500, 500));
-  t.ok(handler.pick(mark, 260, 300, 260, 300));
-  t.notOk(handler.pick(mark, 248, 250, 248, 250));
-  t.notOk(handler.pick(mark, 800, 800, 800, 800));
-  t.end();
+  assert.ok(handler.pick(mark, 260, 300, 260, 300));
+  assert.ok(!handler.pick(mark, 248, 250, 248, 250));
+  assert.ok(!handler.pick(mark, 800, 800, 800, 800));
 });
 
-tape('CanvasHandler should pick area mark', t => {
+test('CanvasHandler should pick area mark', () => {
   let mark = marks['area-h'];
   let handler = new Handler().initialize(render(mark, 500, 500));
-  t.ok(handler.pick(mark, 100, 150, 100, 150));
-  t.notOk(handler.pick(mark, 100, 50, 100, 50));
-  t.notOk(handler.pick(mark, 800, 800, 800, 800));
+  assert.ok(handler.pick(mark, 100, 150, 100, 150));
+  assert.ok(!handler.pick(mark, 100, 50, 100, 50));
+  assert.ok(!handler.pick(mark, 800, 800, 800, 800));
 
   mark = marks['area-v'];
   handler = new Handler().initialize(render(mark, 500, 500));
   handler.context().pixelRatio = 0.99; // for test coverage
-  t.ok(handler.pick(mark, 100, 100, 100, 100));
-  t.notOk(handler.pick(mark, 50, 50, 50, 50));
-  t.notOk(handler.pick(mark, 800, 800, 800, 800));
-
-  t.end();
+  assert.ok(handler.pick(mark, 100, 100, 100, 100));
+  assert.ok(!handler.pick(mark, 50, 50, 50, 50));
+  assert.ok(!handler.pick(mark, 800, 800, 800, 800));
 });
 
-tape('CanvasHandler should pick group mark', t => {
+test('CanvasHandler should pick group mark', () => {
   const mark = {
     'marktype': 'group',
     'name': 'class-name',
@@ -191,100 +188,89 @@ tape('CanvasHandler should pick group mark', t => {
     ]
   };
   const handler = new Handler().initialize(render(mark, 500, 500));
-  t.ok(handler.pick(mark, 50, 50, 50, 50));
-  t.notOk(handler.pick(mark, 800, 800, 800, 800));
-  t.end();
+  assert.ok(handler.pick(mark, 50, 50, 50, 50));
+  assert.ok(!handler.pick(mark, 800, 800, 800, 800));
 });
 
-tape('CanvasHandler should pick image mark', t => {
+test('CanvasHandler should pick image mark', async () => {
   const mark = marks.image;
-  renderAsync(mark, 500, 500, el => {
-    const handler = new Handler().initialize(el);
-    t.ok(handler.pick(mark, 250, 150, 250, 150));
-    t.notOk(handler.pick(mark, 100, 305, 100, 305));
-    t.notOk(handler.pick(mark, 800, 800, 800, 800));
-    t.end();
-  });
+  const el = await renderAsync(mark, 500, 500);
+  const handler = new Handler().initialize(el);
+  assert.ok(handler.pick(mark, 250, 150, 250, 150));
+  assert.ok(!handler.pick(mark, 100, 305, 100, 305));
+  assert.ok(!handler.pick(mark, 800, 800, 800, 800));
 });
 
-tape('CanvasHandler should pick line mark', t => {
+test('CanvasHandler should pick line mark', () => {
   let mark = marks['line-2'];
   let handler = new Handler().initialize(render(mark, 500, 500));
-  t.notOk(handler.pick(mark, 100, 144, 100, 144));
-  t.notOk(handler.pick(mark, 800, 800, 800, 800));
+  assert.ok(!handler.pick(mark, 100, 144, 100, 144));
+  assert.ok(!handler.pick(mark, 800, 800, 800, 800));
 
   // fake isPointInStroke until node canvas supports it
   let g = handler.context();
   g.pixelRatio = 1.1;
   g.isPointInStroke = function() { return true; };
-  t.ok(handler.pick(mark, 0, 144, 0, 144));
+  assert.ok(handler.pick(mark, 0, 144, 0, 144));
 
   mark = marks['line-1'];
   handler = new Handler().initialize(render(mark, 500, 500));
-  t.notOk(handler.pick(mark, 100, 144, 100, 144));
-  t.notOk(handler.pick(mark, 800, 800, 800, 800));
+  assert.ok(!handler.pick(mark, 100, 144, 100, 144));
+  assert.ok(!handler.pick(mark, 800, 800, 800, 800));
 
   // fake isPointInStroke until node canvas supports it
   g = handler.context();
   g.isPointInStroke = function() { return true; };
-  t.ok(handler.pick(mark, 0, 144, 0, 144));
-
-  t.end();
+  assert.ok(handler.pick(mark, 0, 144, 0, 144));
 });
 
-tape('CanvasHandler should pick path mark', t => {
+test('CanvasHandler should pick path mark', () => {
   const mark = marks.path;
   const handler = new Handler().initialize(render(mark, 500, 500));
-  t.ok(handler.pick(mark, 150, 150, 150, 150));
-  t.notOk(handler.pick(mark, 200, 300, 300, 300));
-  t.notOk(handler.pick(mark, 800, 800, 800, 800));
-  t.end();
+  assert.ok(handler.pick(mark, 150, 150, 150, 150));
+  assert.ok(!handler.pick(mark, 200, 300, 300, 300));
+  assert.ok(!handler.pick(mark, 800, 800, 800, 800));
 });
 
-tape('CanvasHandler should pick rect mark', t => {
+test('CanvasHandler should pick rect mark', () => {
   const mark = marks.rect;
   const handler = new Handler().initialize(render(mark, 500, 500));
-  t.ok(handler.pick(mark, 50, 50, 50, 50));
-  t.notOk(handler.pick(mark, 800, 800, 800, 800));
-  t.end();
+  assert.ok(handler.pick(mark, 50, 50, 50, 50));
+  assert.ok(!handler.pick(mark, 800, 800, 800, 800));
 });
 
-tape('CanvasHandler should pick rule mark', t => {
+test('CanvasHandler should pick rule mark', () => {
   const mark = marks.rule;
   const handler = new Handler().initialize(render(mark, 500, 500));
-  t.notOk(handler.pick(mark, 100, 198, 100, 198));
-  t.notOk(handler.pick(mark, 800, 800, 800, 800));
+  assert.ok(!handler.pick(mark, 100, 198, 100, 198));
+  assert.ok(!handler.pick(mark, 800, 800, 800, 800));
 
   // fake isPointInStroke until node canvas supports it
   const g = handler.context();
   g.pixelRatio = 1.1;
   g.isPointInStroke = function() { return true; };
-  t.ok(handler.pick(mark, 5, 0, 5, 0));
-
-  t.end();
+  assert.ok(handler.pick(mark, 5, 0, 5, 0));
 });
 
-tape('CanvasHandler should pick symbol mark', t => {
+test('CanvasHandler should pick symbol mark', () => {
   const mark = marks.symbol;
   const handler = new Handler().initialize(render(mark, 500, 500));
-  t.ok(handler.pick(mark, 50, 90, 50, 90));
-  t.notOk(handler.pick(mark, 155, 22, 155, 22));
-  t.notOk(handler.pick(mark, 800, 800, 800, 800));
-  t.end();
+  assert.ok(handler.pick(mark, 50, 90, 50, 90));
+  assert.ok(!handler.pick(mark, 155, 22, 155, 22));
+  assert.ok(!handler.pick(mark, 800, 800, 800, 800));
 });
 
-tape('CanvasHandler should pick text mark', t => {
+test('CanvasHandler should pick text mark', () => {
   const mark = marks.text;
   const handler = new Handler().initialize(render(mark, 500, 500));
-  t.ok(handler.pick(mark, 3, 45, 3, 45));
-  t.ok(handler.pick(mark, 140, 160, 140, 160));
-  t.ok(handler.pick(mark, 49, 120, 49, 120));
-  t.notOk(handler.pick(mark, 52, 120, 52, 120));
-  t.notOk(handler.pick(mark, 800, 800, 800, 800));
-  t.end();
+  assert.ok(handler.pick(mark, 3, 45, 3, 45));
+  assert.ok(handler.pick(mark, 140, 160, 140, 160));
+  assert.ok(handler.pick(mark, 49, 120, 49, 120));
+  assert.ok(!handler.pick(mark, 52, 120, 52, 120));
+  assert.ok(!handler.pick(mark, 800, 800, 800, 800));
 });
 
-tape('CanvasHandler should not pick empty marks', t => {
+test('CanvasHandler should not pick empty marks', () => {
   const scene = {marktype:'', items:[]};
   const types = [
     'arc',
@@ -303,8 +289,6 @@ tape('CanvasHandler should not pick empty marks', t => {
   for (i=0; i<types.length; ++i) {
     scene.marktype = types[i];
     handler = new Handler().initialize(render(scene, 500, 500));
-    t.equal(handler.pick(scene, 0, 0, 0, 0), null);
+    assert.strictEqual(handler.pick(scene, 0, 0, 0, 0), null);
   }
-
-  t.end();
 });

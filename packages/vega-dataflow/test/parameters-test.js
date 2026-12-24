@@ -1,87 +1,84 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import * as vega from '../index.js';
 
-tape('Parameters handles parameter values', t => {
+test('Parameters handles parameter values', () => {
   const p = new vega.Parameters;
 
   // test initial state
-  t.equal(p.modified('foo'), false);
-  t.equal(p.modified('bar', 1), false);
-  t.equal(p.modified(['foo', 'bar']), false);
+  assert.strictEqual(p.modified('foo'), false);
+  assert.strictEqual(p.modified('bar', 1), false);
+  assert.strictEqual(p.modified(['foo', 'bar']), false);
 
   // test scalar parameter
-  t.equal(p.set('foo', -1, 3), p);
-  t.equal(p.modified('foo'), true);
-  t.equal(p.modified('foo', -1), true);
-  t.equal(p.modified('foo', null), true);
-  t.equal(p.modified('foo', undefined), true);
-  t.equal(p.modified('foo', 0), false);
-  t.equal(p.modified('foo', 1), false);
-  t.equal(p.foo, 3);
+  assert.strictEqual(p.set('foo', -1, 3), p);
+  assert.strictEqual(p.modified('foo'), true);
+  assert.strictEqual(p.modified('foo', -1), true);
+  assert.strictEqual(p.modified('foo', null), true);
+  assert.strictEqual(p.modified('foo', undefined), true);
+  assert.strictEqual(p.modified('foo', 0), false);
+  assert.strictEqual(p.modified('foo', 1), false);
+  assert.strictEqual(p.foo, 3);
 
   // test array parameter
   const bar = ['a', 'b', 'c'];
-  t.equal(p.set('bar', -1, bar), p);
-  t.equal(p.modified('bar'), true);
-  t.equal(p.modified('bar', 0), true);
-  t.equal(p.modified('bar', 1), true);
-  t.equal(p.modified('bar', 2), true);
-  t.equal(p.modified('bar', 3), false);
+  assert.strictEqual(p.set('bar', -1, bar), p);
+  assert.strictEqual(p.modified('bar'), true);
+  assert.strictEqual(p.modified('bar', 0), true);
+  assert.strictEqual(p.modified('bar', 1), true);
+  assert.strictEqual(p.modified('bar', 2), true);
+  assert.strictEqual(p.modified('bar', 3), false);
 
   // test clear
-  t.equal(p.clear(), p);
-  t.equal(p.modified('foo'), false);
-  t.equal(p.modified('bar'), false);
-  t.equal(p.modified('bar', 0), false);
-  t.equal(p.modified('bar', 1), false);
-  t.equal(p.modified('bar', 2), false);
+  assert.strictEqual(p.clear(), p);
+  assert.strictEqual(p.modified('foo'), false);
+  assert.strictEqual(p.modified('bar'), false);
+  assert.strictEqual(p.modified('bar', 0), false);
+  assert.strictEqual(p.modified('bar', 1), false);
+  assert.strictEqual(p.modified('bar', 2), false);
 
   // test array index parameter
-  t.equal(p.set('bar', 1, 'd'), p);
-  t.equal(p.modified('foo'), false);
-  t.equal(p.modified('bar'), true);
-  t.equal(p.modified('bar', 0), false);
-  t.equal(p.modified('bar', 1), true);
-  t.equal(p.modified('bar', 2), false);
-
-  t.end();
+  assert.strictEqual(p.set('bar', 1, 'd'), p);
+  assert.strictEqual(p.modified('foo'), false);
+  assert.strictEqual(p.modified('bar'), true);
+  assert.strictEqual(p.modified('bar', 0), false);
+  assert.strictEqual(p.modified('bar', 1), true);
+  assert.strictEqual(p.modified('bar', 2), false);
 });
 
-tape('Parameters rejects disallowed output names in as parameter', t => {
+test('Parameters rejects disallowed output names in as parameter', () => {
   const p = new vega.Parameters;
 
   // cache does not collide with inherited Object.prototype keys
-  t.equal(p.modified('toString'), false);
+  assert.strictEqual(p.modified('toString'), false);
 
   // legitimate scalar, array, and null values succeed
   p.set('as', -1, 'value');
-  t.equal(p.as, 'value');
+  assert.strictEqual(p.as, 'value');
   p.set('as', -1, ['a', null, 'b']);
-  t.deepEqual(p.as, ['a', null, 'b']);
+  assert.deepStrictEqual(p.as, ['a', null, 'b']);
   p.set('as', 1, 'c');
-  t.deepEqual(p.as, ['a', 'c', 'b']);
+  assert.deepStrictEqual(p.as, ['a', 'c', 'b']);
   p.set('as', -1, null);
-  t.equal(p.as, null);
+  assert.strictEqual(p.as, null);
 
   // disallowed scalar names throw without mutating existing value
   p.set('as', -1, 'safe');
   for (const bad of ['__proto__', 'constructor', 'prototype', 'toString', 'hasOwnProperty', 'then', 'toJSON']) {
-    t.throws(() => p.set('as', -1, bad), /Illegal property/);
+    assert.throws(() => p.set('as', -1, bad), /Illegal property/);
   }
-  t.equal(p.as, 'safe');
+  assert.strictEqual(p.as, 'safe');
 
   // disallowed array elements throw without mutating existing value
   p.set('as', -1, ['x', 'y']);
-  t.throws(() => p.set('as', -1, ['x', '__proto__']), /Illegal property/);
-  t.throws(() => p.set('as', 1, '__proto__'), /Illegal property/);
-  t.throws(() => p.set('as', 1, ['__proto__']), /Illegal property/);
-  t.deepEqual(p.as, ['x', 'y']);
+  assert.throws(() => p.set('as', -1, ['x', '__proto__']), /Illegal property/);
+  assert.throws(() => p.set('as', 1, '__proto__'), /Illegal property/);
+  assert.throws(() => p.set('as', 1, ['__proto__']), /Illegal property/);
+  assert.deepStrictEqual(p.as, ['x', 'y']);
 
   // non-string objects are rejected without invoking toString
   let coerced = 0;
   const obj = { toString() { ++coerced; return '__proto__'; } };
-  t.throws(() => p.set('as', -1, obj), /Illegal property/);
-  t.equal(coerced, 0);
-
-  t.end();
+  assert.throws(() => p.set('as', -1, obj), /Illegal property/);
+  assert.strictEqual(coerced, 0);
 });

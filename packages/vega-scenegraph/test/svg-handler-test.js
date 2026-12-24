@@ -1,4 +1,5 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import fs from 'fs';
 import {SVGHandler as Handler, SVGRenderer as Renderer, sceneFromJSON} from '../index.js';
 import {JSDOM} from 'jsdom';
@@ -62,7 +63,7 @@ function event(name, x, y) {
   });
 }
 
-tape('SVGHandler should add/remove event callbacks', t => {
+test('SVGHandler should add/remove event callbacks', () => {
   var array = function(_) { return _ || []; },
       object = function(_) { return _ || {}; },
       handler = new Handler(),
@@ -77,48 +78,46 @@ tape('SVGHandler should add/remove event callbacks', t => {
   handler.on(btype, f);
   handler.on(ctype, f);
 
-  t.equal(Object.keys(h).length, 2);
-  t.equal(array(h[atype]).length, 2);
-  t.equal(array(h[ctype]).length, 1);
+  assert.strictEqual(Object.keys(h).length, 2);
+  assert.strictEqual(array(h[atype]).length, 2);
+  assert.strictEqual(array(h[ctype]).length, 1);
 
-  t.equal(object(h[atype][0]).type, atype);
-  t.equal(object(h[atype][1]).type, btype);
-  t.equal(object(h[ctype][0]).type, ctype);
+  assert.strictEqual(object(h[atype][0]).type, atype);
+  assert.strictEqual(object(h[atype][1]).type, btype);
+  assert.strictEqual(object(h[ctype][0]).type, ctype);
 
-  t.equal(object(h[atype][0]).handler, f);
-  t.equal(object(h[atype][1]).handler, f);
-  t.equal(object(h[ctype][0]).handler, f);
+  assert.strictEqual(object(h[atype][0]).handler, f);
+  assert.strictEqual(object(h[atype][1]).handler, f);
+  assert.strictEqual(object(h[ctype][0]).handler, f);
 
   // remove event callback by type
   handler.off(atype);
 
-  t.equal(Object.keys(h).length, 2);
-  t.equal(array(h[atype]).length, 1);
-  t.equal(array(h[ctype]).length, 1);
+  assert.strictEqual(Object.keys(h).length, 2);
+  assert.strictEqual(array(h[atype]).length, 1);
+  assert.strictEqual(array(h[ctype]).length, 1);
 
-  t.equal(object(h[atype][0]).type, btype);
-  t.equal(object(h[ctype][0]).type, ctype);
+  assert.strictEqual(object(h[atype][0]).type, btype);
+  assert.strictEqual(object(h[ctype][0]).type, ctype);
 
-  t.equal(object(h[atype][0]).handler, f);
-  t.equal(object(h[ctype][0]).handler, f);
+  assert.strictEqual(object(h[atype][0]).handler, f);
+  assert.strictEqual(object(h[ctype][0]).handler, f);
 
   // remove all event callbacks
   handler.off(btype, f);
   handler.off(ctype, f);
 
-  t.equal(array(h[atype]).length, 0);
-  t.equal(array(h[ctype]).length, 0);
-
-  t.end();
+  assert.strictEqual(array(h[atype]).length, 0);
+  assert.strictEqual(array(h[ctype]).length, 0);
 });
 
-tape('SVGHandler should handle input events', t => {
+test('SVGHandler should handle input events', () => {
   const scene = loadScene('scenegraph-rect.json');
   const handler = new Handler()
     .initialize(render(scene, 400, 200))
     .scene(scene);
 
-  t.equal(handler.scene(), scene);
+  assert.strictEqual(handler.scene(), scene);
 
   const svg = handler.canvas();
   let count = 0;
@@ -127,7 +126,7 @@ tape('SVGHandler should handle input events', t => {
   events.forEach(name => {
     handler.on(name, increment);
   });
-  t.equal(handler.handlers().length, events.length);
+  assert.strictEqual(handler.handlers().length, events.length);
 
   events.forEach(name => {
     svg.dispatchEvent(event(name));
@@ -146,18 +145,17 @@ tape('SVGHandler should handle input events', t => {
   svg.dispatchEvent(event('dragleave', 1, 1));
 
   // 11 events above + no sub-events from JSDOM
-  t.equal(count, events.length + 11);
+  assert.strictEqual(count, events.length + 11);
 
   handler.off('pointermove', {});
-  t.equal(handler.handlers().length, events.length);
+  assert.strictEqual(handler.handlers().length, events.length);
 
   handler.off('nonevent');
-  t.equal(handler.handlers().length, events.length);
+  assert.strictEqual(handler.handlers().length, events.length);
 
   events.forEach(name => {
     handler.off(name, increment);
   });
 
-  t.equal(handler.handlers().length, 0);
-  t.end();
+  assert.strictEqual(handler.handlers().length, 0);
 });

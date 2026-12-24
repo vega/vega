@@ -1,9 +1,10 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import {JSDOM} from 'jsdom';
 import {View} from '../index.js';
 import {parse} from '../../vega-parser/index.js';
 
-tape('View ignores event handler form binding properties', t => {
+test('View ignores event handler form binding properties', () => {
   const dom = new JSDOM('<div id="view"></div>'),
         doc = dom.window.document,
         warnings = [],
@@ -31,16 +32,15 @@ tape('View ignores event handler form binding properties', t => {
   delete global.document;
 
   const input = doc.querySelector('input');
-  t.equal(input.getAttribute('type'), 'text');
-  t.equal(input.getAttribute('name'), 'x');
-  t.equal(input.getAttribute('autocomplete'), 'off');
-  t.equal(input.getAttribute('placeholder'), 'Search');
-  t.equal(input.getAttribute('custom'), 'kept');
-  t.equal(input.hasAttribute('oncustom'), false);
-  t.deepEqual(warnings, [
+  assert.strictEqual(input.getAttribute('type'), 'text');
+  assert.strictEqual(input.getAttribute('name'), 'x');
+  assert.strictEqual(input.getAttribute('autocomplete'), 'off');
+  assert.strictEqual(input.getAttribute('placeholder'), 'Search');
+  assert.strictEqual(input.getAttribute('custom'), 'kept');
+  assert.strictEqual(input.hasAttribute('oncustom'), false);
+  assert.deepStrictEqual(warnings, [
     'Ignoring unsupported signal binding property "oncustom" for signal "x".'
   ]);
 
   view.finalize();
-  t.end();
 });

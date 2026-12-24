@@ -1,4 +1,5 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { Dataflow } from 'vega-dataflow';
 import { extend } from 'vega-util';
 import * as vegaTransforms from 'vega-transforms';
@@ -7,7 +8,7 @@ import * as runtime from '../index.js';
 
 const transforms = extend({}, vegaTransforms, vegaEncode);
 
-tape('Parser parses dataflow specs', t => {
+test('Parser parses dataflow specs', () => {
   const values = [
     {'x': 1,  'y': 28},
     {'x': 2,  'y': 43},
@@ -32,34 +33,32 @@ tape('Parser parses dataflow specs', t => {
         ops = ctx.nodes,
         ids = Object.keys(ops);
 
-  t.equal(Object.keys(ctx.fn).length, 2);
-  t.equal(ids.length, spec.operators.length);
+  assert.strictEqual(Object.keys(ctx.fn).length, 2);
+  assert.strictEqual(ids.length, spec.operators.length);
 
   df.run();
 
-  t.equal(ids.reduce((sum, id) => sum + +(ops[id].stamp === df.stamp()), 0), spec.operators.length);
+  assert.strictEqual(ids.reduce((sum, id) => sum + +(ops[id].stamp === df.stamp()), 0), spec.operators.length);
 
-  t.equal(ops[0].value, 500);
+  assert.strictEqual(ops[0].value, 500);
 
-  t.equal(ops[1].value, 300);
+  assert.strictEqual(ops[1].value, 300);
 
-  t.equal(ops[2].value.length, values.length);
+  assert.strictEqual(ops[2].value.length, values.length);
 
-  t.equal(Object.keys(ops[3].value).length, 4);
+  assert.strictEqual(Object.keys(ops[3].value).length, 4);
 
-  t.deepEqual(ops[4].value.length, 4);
+  assert.deepStrictEqual(ops[4].value.length, 4);
 
-  t.deepEqual(ops[5].value, [1, 2, 3, 4]);
+  assert.deepStrictEqual(ops[5].value, [1, 2, 3, 4]);
 
   const sx = ops[6].value;
-  t.deepEqual(sx.domain(), [1, 2, 3, 4]);
-  t.deepEqual(sx.range(), [0, 500]);
+  assert.deepStrictEqual(sx.domain(), [1, 2, 3, 4]);
+  assert.deepStrictEqual(sx.range(), [0, 500]);
 
-  t.deepEqual(ops[7].value, [19, 81]);
+  assert.deepStrictEqual(ops[7].value, [19, 81]);
 
   const sy = ops[8].value;
-  t.deepEqual(sy.domain(), [19, 81]);
-  t.deepEqual(sy.range(), [300, 0]);
-
-  t.end();
+  assert.deepStrictEqual(sy.domain(), [19, 81]);
+  assert.deepStrictEqual(sy.range(), [300, 0]);
 });

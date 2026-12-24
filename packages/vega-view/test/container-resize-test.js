@@ -1,4 +1,5 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import {JSDOM} from 'jsdom';
 import {View} from '../index.js';
 import {parse} from '../../vega-parser/index.js';
@@ -100,46 +101,44 @@ async function settle(env, view) {
   throw new Error('view did not settle');
 }
 
-tape('container:resize updates size signals when the container resizes', async t => {
+test('container:resize updates size signals when the container resizes', async () => {
   const env = setup(400, 300);
   try {
     const view = newView(env);
 
     await view.runAsync();
-    t.equal(view.width(), 400, 'initial width from the container');
+    assert.strictEqual(view.width(), 400, 'initial width from the container');
 
     env.size.width = 800;
     env.notify();
     await view.runAsync();
 
-    t.equal(view.width(), 800, 'width signal follows the container');
-    t.equal(view.signal('resizes'), 1, 'one container:resize event delivered');
+    assert.strictEqual(view.width(), 800, 'width signal follows the container');
+    assert.strictEqual(view.signal('resizes'), 1, 'one container:resize event delivered');
 
     view.finalize();
   } finally {
     env.teardown();
   }
-  t.end();
 });
 
-tape('container is only observed when a spec listens for resizes', async t => {
+test('container is only observed when a spec listens for resizes', async () => {
   const env = setup(400, 300);
   try {
     const view = newView(env, {width: 400, height: 100});
 
     await view.runAsync();
 
-    t.equal(env.observers.length, 0, 'no observer created');
-    t.equal(view._resizeObserver, null, 'no observer stored on the view');
+    assert.strictEqual(env.observers.length, 0, 'no observer created');
+    assert.strictEqual(view._resizeObserver, null, 'no observer stored on the view');
 
     view.finalize();
   } finally {
     env.teardown();
   }
-  t.end();
 });
 
-tape('container:resize accepts object-form event streams', async t => {
+test('container:resize accepts object-form event streams', async () => {
   const env = setup(400, 300);
   try {
     const view = newView(env, {
@@ -155,16 +154,15 @@ tape('container:resize accepts object-form event streams', async t => {
     env.notify();
     await view.runAsync();
 
-    t.equal(view.signal('resizes'), 1, 'object-form stream receives events');
+    assert.strictEqual(view.signal('resizes'), 1, 'object-form stream receives events');
 
     view.finalize();
   } finally {
     env.teardown();
   }
-  t.end();
 });
 
-tape('container:resize ignores notifications that leave the size unchanged', async t => {
+test('container:resize ignores notifications that leave the size unchanged', async () => {
   const env = setup(400, 300);
   try {
     const view = newView(env);
@@ -177,16 +175,15 @@ tape('container:resize ignores notifications that leave the size unchanged', asy
     env.notify();
     await view.runAsync();
 
-    t.equal(view.signal('resizes'), 0, 'no events for unchanged sizes');
+    assert.strictEqual(view.signal('resizes'), 0, 'no events for unchanged sizes');
 
     view.finalize();
   } finally {
     env.teardown();
   }
-  t.end();
 });
 
-tape('container:resize ignores zero-size notifications from hidden containers', async t => {
+test('container:resize ignores zero-size notifications from hidden containers', async () => {
   const env = setup(400, 300);
   try {
     const view = newView(env);
@@ -196,24 +193,23 @@ tape('container:resize ignores zero-size notifications from hidden containers', 
     env.size.height = 0;
     env.notify();
     await view.runAsync();
-    t.equal(view.signal('resizes'), 0, 'no event while hidden');
-    t.equal(view.width(), 400, 'width keeps the last real size');
+    assert.strictEqual(view.signal('resizes'), 0, 'no event while hidden');
+    assert.strictEqual(view.width(), 400, 'width keeps the last real size');
 
     env.size.width = 600;
     env.size.height = 300;
     env.notify();
     await view.runAsync();
-    t.equal(view.signal('resizes'), 1, 'one event on showing the container');
-    t.equal(view.width(), 600, 'width follows the restored container');
+    assert.strictEqual(view.signal('resizes'), 1, 'one event on showing the container');
+    assert.strictEqual(view.width(), 600, 'width follows the restored container');
 
     view.finalize();
   } finally {
     env.teardown();
   }
-  t.end();
 });
 
-tape('container:resize restores a chart revealed at the same size', async t => {
+test('container:resize restores a chart revealed at the same size', async () => {
   const env = setup(400, 300);
   try {
     const [width, resizes] = spec.signals;
@@ -235,24 +231,23 @@ tape('container:resize restores a chart revealed at the same size', async t => {
     const win = env.el.ownerDocument.defaultView;
     win.dispatchEvent(new win.Event('resize'));
     await view.runAsync();
-    t.equal(view.signal('resizes'), 0, 'no container:resize event while hidden');
-    t.equal(view.width(), 0, 'window resize updates the hidden width');
+    assert.strictEqual(view.signal('resizes'), 0, 'no container:resize event while hidden');
+    assert.strictEqual(view.width(), 0, 'window resize updates the hidden width');
 
     env.size.width = 400;
     env.size.height = 300;
     env.notify();
     await view.runAsync();
-    t.equal(view.signal('resizes'), 1, 'one container:resize event on reveal');
-    t.equal(view.width(), 400, 'width recovers at the previous container size');
+    assert.strictEqual(view.signal('resizes'), 1, 'one container:resize event on reveal');
+    assert.strictEqual(view.width(), 400, 'width recovers at the previous container size');
 
     view.finalize();
   } finally {
     env.teardown();
   }
-  t.end();
 });
 
-tape('container:resize does not drop a resize that lands mid-run', async t => {
+test('container:resize does not drop a resize that lands mid-run', async () => {
   const env = setup(400, 300);
   try {
     const view = newView(env);
@@ -269,16 +264,15 @@ tape('container:resize does not drop a resize that lands mid-run', async t => {
 
     await settle(env, view);
 
-    t.equal(view.width(), 900, 'width signal ends at the latest container size');
+    assert.strictEqual(view.width(), 900, 'width signal ends at the latest container size');
 
     view.finalize();
   } finally {
     env.teardown();
   }
-  t.end();
 });
 
-tape('container:resize settles when the container size follows the chart', async t => {
+test('container:resize settles when the container size follows the chart', async () => {
   const env = setup(400, 300);
   try {
     const view = newView(env, heightSpec);
@@ -295,22 +289,21 @@ tape('container:resize settles when the container size follows the chart', async
     await settle(env, view);
 
     const resizes = view.signal('resizes');
-    t.ok(resizes > 0 && resizes < 4, `converged after ${resizes} events`);
-    t.equal(view.signal('height'), 260, 'height signal followed the container');
+    assert.ok(resizes > 0 && resizes < 4, `converged after ${resizes} events`);
+    assert.strictEqual(view.signal('height'), 260, 'height signal followed the container');
 
     // quiescent: nothing more happens without a genuine size change
     env.notify();
     await view.runAsync();
-    t.equal(view.signal('resizes'), resizes, 'no further events once settled');
+    assert.strictEqual(view.signal('resizes'), resizes, 'no further events once settled');
 
     view.finalize();
   } finally {
     env.teardown();
   }
-  t.end();
 });
 
-tape('container:resize keeps up with a sustained drag', async t => {
+test('container:resize keeps up with a sustained drag', async () => {
   const env = setup(400, 300);
   try {
     const view = newView(env);
@@ -324,17 +317,16 @@ tape('container:resize keeps up with a sustained drag', async t => {
       await view.runAsync();
     }
 
-    t.equal(view.width(), 800, 'width tracked the whole drag');
-    t.equal(view.signal('resizes'), 20, 'one event per notification');
+    assert.strictEqual(view.width(), 800, 'width tracked the whole drag');
+    assert.strictEqual(view.signal('resizes'), 20, 'one event per notification');
 
     view.finalize();
   } finally {
     env.teardown();
   }
-  t.end();
 });
 
-tape('container event listeners follow the events config', async t => {
+test('container event listeners follow the events config', async () => {
   const env = setup(400, 300);
   try {
     const warnings = [],
@@ -345,8 +337,8 @@ tape('container event listeners follow the events config', async t => {
 
     blocked.initialize(env.el);
     await blocked.runAsync();
-    t.equal(blocked._resizeObserver, null, 'container: false creates no observer');
-    t.ok(
+    assert.strictEqual(blocked._resizeObserver, null, 'container: false creates no observer');
+    assert.ok(
       warnings.includes('Blocked container resize event listener.'),
       'warns when blocked'
     );
@@ -355,37 +347,35 @@ tape('container event listeners follow the events config', async t => {
     const allowed = new View(parse(spec, {events: {container: ['resize']}}), {renderer: 'none'});
     allowed.initialize(env.el);
     await allowed.runAsync();
-    t.ok(allowed._resizeObserver, 'array config allowlists resize');
+    assert.ok(allowed._resizeObserver, 'array config allowlists resize');
     allowed.finalize();
   } finally {
     env.teardown();
   }
-  t.end();
 });
 
-tape('container streams registered after initialize are observed', async t => {
+test('container streams registered after initialize are observed', async () => {
   const env = setup(400, 300);
   try {
     const view = newView(env, {width: 400, height: 100});
     await view.runAsync();
-    t.equal(view._resizeObserver, null, 'no observer for a spec without container streams');
+    assert.strictEqual(view._resizeObserver, null, 'no observer for a spec without container streams');
 
     const stream = view.events('container', 'resize');
-    t.ok(view._resizeObserver, 'late registration inits the observer');
+    assert.ok(view._resizeObserver, 'late registration inits the observer');
 
     env.size.width = 800;
     env.notify();
     await view.runAsync();
-    t.equal(stream.value && stream.value.type, 'resize', 'late stream receives events');
+    assert.strictEqual(stream.value && stream.value.type, 'resize', 'late stream receives events');
 
     view.finalize();
   } finally {
     env.teardown();
   }
-  t.end();
 });
 
-tape('container:resize rejects unsupported event types', async t => {
+test('container:resize rejects unsupported event types', async () => {
   const env = setup(400, 300);
   try {
     const warnings = [],
@@ -400,35 +390,33 @@ tape('container:resize rejects unsupported event types', async t => {
     view.initialize(env.el);
     await view.runAsync();
 
-    t.deepEqual(warnings, ['Unsupported container event type: click'], 'warns once');
-    t.equal(view._resizeObserver, null, 'no observer created');
+    assert.deepStrictEqual(warnings, ['Unsupported container event type: click'], 'warns once');
+    assert.strictEqual(view._resizeObserver, null, 'no observer created');
 
     view.finalize();
   } finally {
     env.teardown();
   }
-  t.end();
 });
 
-tape('container observer is disconnected on re-initialize and finalize', async t => {
+test('container observer is disconnected on re-initialize and finalize', async () => {
   const env = setup(400, 300);
   try {
     const view = newView(env);
 
     await view.runAsync();
     const first = view._resizeObserver;
-    t.deepEqual(first.observed, [env.el], 'observes the container element');
+    assert.deepStrictEqual(first.observed, [env.el], 'observes the container element');
 
     view.initialize(env.el);
     const second = view._resizeObserver;
-    t.ok(first.disconnected, 'previous observer disconnected on re-initialize');
-    t.notEqual(second, first, 'a fresh observer is stored');
+    assert.ok(first.disconnected, 'previous observer disconnected on re-initialize');
+    assert.notStrictEqual(second, first, 'a fresh observer is stored');
 
     view.finalize();
-    t.ok(second.disconnected, 'observer disconnected on finalize');
-    t.equal(view._resizeObserver, null, 'observer reference cleared');
+    assert.ok(second.disconnected, 'observer disconnected on finalize');
+    assert.strictEqual(view._resizeObserver, null, 'observer reference cleared');
   } finally {
     env.teardown();
   }
-  t.end();
 });

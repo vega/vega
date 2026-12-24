@@ -1,18 +1,17 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import * as vega from '../index.js';
 import * as canvas from 'canvas';
 
-tape('Canvas loader loads node canvas', t => {
+test('Canvas loader loads node canvas', () => {
   let c = vega.canvas(10, 20);
-  t.ok(c);
-  t.ok(c.getContext);
-  t.equal(c.width, 10);
-  t.equal(c.height, 20);
-  t.equal(vega.image(), canvas.Image);
+  assert.ok(c);
+  assert.ok(c.getContext);
+  assert.strictEqual(c.width, 10);
+  assert.strictEqual(c.height, 20);
+  assert.strictEqual(vega.image(), canvas.Image);
 
   c = vega.canvas();
-  t.equal(c.width, 0);
-  t.equal(c.height, 0);
-
-  t.end();
+  assert.strictEqual(c.width, 0);
+  assert.strictEqual(c.height, 0);
 });

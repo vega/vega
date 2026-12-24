@@ -1,9 +1,10 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import {field} from 'vega-util';
 import {Dataflow, changeset} from 'vega-dataflow';
 import {collect as Collect, joinaggregate as JoinAggregate} from '../index.js';
 
-tape('JoinAggregate extends tuples with aggregate values', t => {
+test('JoinAggregate extends tuples with aggregate values', () => {
   const data = [
     {k:'a', v:1}, {k:'b', v:3},
     {k:'a', v:2}, {k:'b', v:4}
@@ -25,75 +26,73 @@ tape('JoinAggregate extends tuples with aggregate values', t => {
   df.pulse(col, changeset().insert(data)).run();
   let d = out.value;
 
-  t.equal(d.length, 4);
-  t.equal(d[0].k, 'a');
-  t.equal(d[0].v, 1);
-  t.equal(d[0].count_v, 2);
-  t.equal(d[0].sum_v, 3);
-  t.equal(d[0].min_v, 1);
-  t.equal(d[0].max_v, 2);
-  t.equal(d[1].k, 'b');
-  t.equal(d[1].v, 3);
-  t.equal(d[1].count_v, 2);
-  t.equal(d[1].sum_v, 7);
-  t.equal(d[1].min_v, 3);
-  t.equal(d[1].max_v, 4);
+  assert.strictEqual(d.length, 4);
+  assert.strictEqual(d[0].k, 'a');
+  assert.strictEqual(d[0].v, 1);
+  assert.strictEqual(d[0].count_v, 2);
+  assert.strictEqual(d[0].sum_v, 3);
+  assert.strictEqual(d[0].min_v, 1);
+  assert.strictEqual(d[0].max_v, 2);
+  assert.strictEqual(d[1].k, 'b');
+  assert.strictEqual(d[1].v, 3);
+  assert.strictEqual(d[1].count_v, 2);
+  assert.strictEqual(d[1].sum_v, 7);
+  assert.strictEqual(d[1].min_v, 3);
+  assert.strictEqual(d[1].max_v, 4);
 
   // -- test rems
   df.pulse(col, changeset().remove(data.slice(0, 2))).run();
   d = out.value;
-  t.equal(d.length, 2);
-  t.equal(d[0].k, 'a');
-  t.equal(d[0].v, 2);
-  t.equal(d[0].count_v, 1);
-  t.equal(d[0].sum_v, 2);
-  t.equal(d[0].min_v, 2);
-  t.equal(d[0].max_v, 2);
-  t.equal(d[1].k, 'b');
-  t.equal(d[1].v, 4);
-  t.equal(d[1].count_v, 1);
-  t.equal(d[1].sum_v, 4);
-  t.equal(d[1].min_v, 4);
-  t.equal(d[1].max_v, 4);
+  assert.strictEqual(d.length, 2);
+  assert.strictEqual(d[0].k, 'a');
+  assert.strictEqual(d[0].v, 2);
+  assert.strictEqual(d[0].count_v, 1);
+  assert.strictEqual(d[0].sum_v, 2);
+  assert.strictEqual(d[0].min_v, 2);
+  assert.strictEqual(d[0].max_v, 2);
+  assert.strictEqual(d[1].k, 'b');
+  assert.strictEqual(d[1].v, 4);
+  assert.strictEqual(d[1].count_v, 1);
+  assert.strictEqual(d[1].sum_v, 4);
+  assert.strictEqual(d[1].min_v, 4);
+  assert.strictEqual(d[1].max_v, 4);
 
   // -- test mods, no groupby change
   df.pulse(col, changeset().modify(data[2], 'v', 3)).run();
   d = out.value;
-  t.equal(d.length, 2);
-  t.equal(d[0].k, 'a');
-  t.equal(d[0].v, 3);
-  t.equal(d[0].count_v, 1);
-  t.equal(d[0].sum_v, 3);
-  t.equal(d[0].min_v, 3);
-  t.equal(d[0].max_v, 3);
-  t.equal(d[1].k, 'b');
-  t.equal(d[1].v, 4);
-  t.equal(d[1].count_v, 1);
-  t.equal(d[1].sum_v, 4);
-  t.equal(d[1].min_v, 4);
-  t.equal(d[1].max_v, 4);
+  assert.strictEqual(d.length, 2);
+  assert.strictEqual(d[0].k, 'a');
+  assert.strictEqual(d[0].v, 3);
+  assert.strictEqual(d[0].count_v, 1);
+  assert.strictEqual(d[0].sum_v, 3);
+  assert.strictEqual(d[0].min_v, 3);
+  assert.strictEqual(d[0].max_v, 3);
+  assert.strictEqual(d[1].k, 'b');
+  assert.strictEqual(d[1].v, 4);
+  assert.strictEqual(d[1].count_v, 1);
+  assert.strictEqual(d[1].sum_v, 4);
+  assert.strictEqual(d[1].min_v, 4);
+  assert.strictEqual(d[1].max_v, 4);
 
   // -- test mods, groupby change
   df.pulse(col, changeset().modify(data[2], 'k', 'b')).run();
   d = out.value;
-  t.equal(d.length, 2);
-  t.equal(d[0].k, 'b');
-  t.equal(d[0].v, 3);
-  t.equal(d[0].count_v, 2);
-  t.equal(d[0].sum_v, 7);
-  t.equal(d[0].min_v, 3);
-  t.equal(d[0].max_v, 4);
-  t.equal(d[1].k, 'b');
-  t.equal(d[1].v, 4);
-  t.equal(d[1].count_v, 2);
-  t.equal(d[1].sum_v, 7);
-  t.equal(d[1].min_v, 3);
-  t.equal(d[1].max_v, 4);
-
-  t.end();
+  assert.strictEqual(d.length, 2);
+  assert.strictEqual(d[0].k, 'b');
+  assert.strictEqual(d[0].v, 3);
+  assert.strictEqual(d[0].count_v, 2);
+  assert.strictEqual(d[0].sum_v, 7);
+  assert.strictEqual(d[0].min_v, 3);
+  assert.strictEqual(d[0].max_v, 4);
+  assert.strictEqual(d[1].k, 'b');
+  assert.strictEqual(d[1].v, 4);
+  assert.strictEqual(d[1].count_v, 2);
+  assert.strictEqual(d[1].sum_v, 7);
+  assert.strictEqual(d[1].min_v, 3);
+  assert.strictEqual(d[1].max_v, 4);
 });
 
-tape('JoinAggregate handles count aggregates', t => {
+test('JoinAggregate handles count aggregates', () => {
   let data = [
     {foo:0, bar:1},
     {foo:2, bar:3},
@@ -116,23 +115,23 @@ tape('JoinAggregate handles count aggregates', t => {
 
   df.pulse(col, changeset().insert(data)).run();
   d = out.value;
-  t.equal(d.length, 3);
-  t.equal(Object.keys(d[0]).length, 5); // fields + outputs
-  t.equal(d[0].foo, 0);
-  t.equal(d[0].bar, 1);
-  t.equal(d[0].count, 3);
-  t.equal(d[0].count_foo, 3);
-  t.equal(d[0].count_bar, 3);
-  t.equal(d[1].foo, 2);
-  t.equal(d[1].bar, 3);
-  t.equal(d[1].count, 3);
-  t.equal(d[1].count_foo, 3);
-  t.equal(d[1].count_bar, 3);
-  t.equal(d[2].foo, 4);
-  t.equal(d[2].bar, 5);
-  t.equal(d[2].count, 3);
-  t.equal(d[2].count_foo, 3);
-  t.equal(d[2].count_bar, 3);
+  assert.strictEqual(d.length, 3);
+  assert.strictEqual(Object.keys(d[0]).length, 5); // fields + outputs
+  assert.strictEqual(d[0].foo, 0);
+  assert.strictEqual(d[0].bar, 1);
+  assert.strictEqual(d[0].count, 3);
+  assert.strictEqual(d[0].count_foo, 3);
+  assert.strictEqual(d[0].count_bar, 3);
+  assert.strictEqual(d[1].foo, 2);
+  assert.strictEqual(d[1].bar, 3);
+  assert.strictEqual(d[1].count, 3);
+  assert.strictEqual(d[1].count_foo, 3);
+  assert.strictEqual(d[1].count_bar, 3);
+  assert.strictEqual(d[2].foo, 4);
+  assert.strictEqual(d[2].bar, 5);
+  assert.strictEqual(d[2].count, 3);
+  assert.strictEqual(d[2].count_foo, 3);
+  assert.strictEqual(d[2].count_bar, 3);
 
   // multiple counts plus other measures
   df = new Dataflow();
@@ -152,31 +151,29 @@ tape('JoinAggregate handles count aggregates', t => {
 
   df.pulse(col, changeset().insert(data)).run();
   d = out.value;
-  t.equal(d.length, 3);
-  t.equal(Object.keys(d[0]).length, 6); // fields + outputs
-  t.equal(d[0].foo, 0);
-  t.equal(d[0].bar, 1);
-  t.equal(d[0].count, 3);
-  t.equal(d[0].sum_foo, 6);
-  t.equal(d[0].sum_bar, 9);
-  t.equal(d[0].count_bar, 3);
-  t.equal(d[1].foo, 2);
-  t.equal(d[1].bar, 3);
-  t.equal(d[1].count, 3);
-  t.equal(d[1].sum_foo, 6);
-  t.equal(d[1].sum_bar, 9);
-  t.equal(d[1].count_bar, 3);
-  t.equal(d[2].foo, 4);
-  t.equal(d[2].bar, 5);
-  t.equal(d[2].count, 3);
-  t.equal(d[2].sum_foo, 6);
-  t.equal(d[2].sum_bar, 9);
-  t.equal(d[2].count_bar, 3);
-
-  t.end();
+  assert.strictEqual(d.length, 3);
+  assert.strictEqual(Object.keys(d[0]).length, 6); // fields + outputs
+  assert.strictEqual(d[0].foo, 0);
+  assert.strictEqual(d[0].bar, 1);
+  assert.strictEqual(d[0].count, 3);
+  assert.strictEqual(d[0].sum_foo, 6);
+  assert.strictEqual(d[0].sum_bar, 9);
+  assert.strictEqual(d[0].count_bar, 3);
+  assert.strictEqual(d[1].foo, 2);
+  assert.strictEqual(d[1].bar, 3);
+  assert.strictEqual(d[1].count, 3);
+  assert.strictEqual(d[1].sum_foo, 6);
+  assert.strictEqual(d[1].sum_bar, 9);
+  assert.strictEqual(d[1].count_bar, 3);
+  assert.strictEqual(d[2].foo, 4);
+  assert.strictEqual(d[2].bar, 5);
+  assert.strictEqual(d[2].count, 3);
+  assert.strictEqual(d[2].sum_foo, 6);
+  assert.strictEqual(d[2].sum_bar, 9);
+  assert.strictEqual(d[2].count_bar, 3);
 });
 
-tape('JoinAggregate handles distinct aggregates', t => {
+test('JoinAggregate handles distinct aggregates', () => {
   const data = [
     {foo:null},
     {foo:null},
@@ -204,26 +201,24 @@ tape('JoinAggregate handles distinct aggregates', t => {
   df.pulse(col, changeset().insert(data)).run();
   d = out.value;
   n = data.length;
-  t.equal(d.length, n);
+  assert.strictEqual(d.length, n);
   for (i=0; i<n; ++i) {
-    t.equal(d[i].distinct_foo, 4);
+    assert.strictEqual(d[i].distinct_foo, 4);
   }
 
   df.pulse(col, changeset().remove(data[0])).run();
   d = out.value;
   n = data.length - 1;
-  t.equal(d.length, n);
+  assert.strictEqual(d.length, n);
   for (i=0; i<n; ++i) {
-    t.equal(d[i].distinct_foo, 4);
+    assert.strictEqual(d[i].distinct_foo, 4);
   }
 
   df.pulse(col, changeset().remove(data[1])).run();
   d = out.value;
   n = data.length - 2;
-  t.equal(d.length, n);
+  assert.strictEqual(d.length, n);
   for (i=0; i<n; ++i) {
-    t.equal(d[i].distinct_foo, 3);
+    assert.strictEqual(d[i].distinct_foo, 3);
   }
-
-  t.end();
 });

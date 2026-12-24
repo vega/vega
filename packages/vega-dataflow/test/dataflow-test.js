@@ -1,7 +1,8 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import * as vega from '../index.js';
 
-tape('Dataflow propagates values (run)', t => {
+test('Dataflow propagates values (run)', () => {
   var df = new vega.Dataflow(),
       s1 = df.add(10),
       s2 = df.add(3),
@@ -10,31 +11,29 @@ tape('Dataflow propagates values (run)', t => {
       op = [s1, s2, n1, n2],
       stamp = function(_) { return _.stamp; };
 
-  t.equal(df.stamp(), 0); // timestamp 0
+  assert.strictEqual(df.stamp(), 0); // timestamp 0
 
   // these tests ensure that dataflow evaluation completes synchronously
   // (i.e., subsequent code lines have access to calculated output)
   // if run is invoked with no pending datasets or async operators
 
   df.run();
-  t.equal(df.stamp(), 1); // timestamp 1
-  t.deepEqual(op.map(stamp), [1, 1, 1, 1]);
-  t.equal(n2.value, 30.75);
+  assert.strictEqual(df.stamp(), 1); // timestamp 1
+  assert.deepStrictEqual(op.map(stamp), [1, 1, 1, 1]);
+  assert.strictEqual(n2.value, 30.75);
 
   df.update(s1, 5).run();
-  t.equal(df.stamp(), 2); // timestamp 2
-  t.deepEqual(op.map(stamp), [2, 1, 2, 2]);
-  t.equal(n2.value, 15.75);
+  assert.strictEqual(df.stamp(), 2); // timestamp 2
+  assert.deepStrictEqual(op.map(stamp), [2, 1, 2, 2]);
+  assert.strictEqual(n2.value, 15.75);
 
   df.update(s2, 1).run();
-  t.equal(df.stamp(), 3); // timestamp 3
-  t.deepEqual(op.map(stamp), [2, 3, 2, 3]);
-  t.equal(n2.value, 5.25);
-
-  t.end();
+  assert.strictEqual(df.stamp(), 3); // timestamp 3
+  assert.deepStrictEqual(op.map(stamp), [2, 3, 2, 3]);
+  assert.strictEqual(n2.value, 5.25);
 });
 
-tape('Dataflow propagates values (runAsync)', t => {
+test('Dataflow propagates values (runAsync)', () => {
   var df = new vega.Dataflow(),
       s1 = df.add(10),
       s2 = df.add(3),
@@ -43,54 +42,52 @@ tape('Dataflow propagates values (runAsync)', t => {
       op = [s1, s2, n1, n2],
       stamp = function(_) { return _.stamp; };
 
-  t.equal(df.stamp(), 0); // timestamp 0
+  assert.strictEqual(df.stamp(), 0); // timestamp 0
 
-  df.runAsync()
+  return df.runAsync()
     .then(() => {
-      t.equal(df.stamp(), 1); // timestamp 1
-      t.deepEqual(op.map(stamp), [1, 1, 1, 1]);
-      t.equal(n2.value, 30.75);
+      assert.strictEqual(df.stamp(), 1); // timestamp 1
+      assert.deepStrictEqual(op.map(stamp), [1, 1, 1, 1]);
+      assert.strictEqual(n2.value, 30.75);
       return df.update(s1, 5).runAsync();
     })
     .then(() => {
-      t.equal(df.stamp(), 2); // timestamp 2
-      t.deepEqual(op.map(stamp), [2, 1, 2, 2]);
-      t.equal(n2.value, 15.75);
+      assert.strictEqual(df.stamp(), 2); // timestamp 2
+      assert.deepStrictEqual(op.map(stamp), [2, 1, 2, 2]);
+      assert.strictEqual(n2.value, 15.75);
       return df.update(s2, 1).runAsync();
     })
     .then(() => {
-      t.equal(df.stamp(), 3); // timestamp 3
-      t.deepEqual(op.map(stamp), [2, 3, 2, 3]);
-      t.equal(n2.value, 5.25);
-      t.end();
+      assert.strictEqual(df.stamp(), 3); // timestamp 3
+      assert.deepStrictEqual(op.map(stamp), [2, 3, 2, 3]);
+      assert.strictEqual(n2.value, 5.25);
     });
 });
 
-tape('Dataflow loads external data', t => {
+test('Dataflow loads external data', () => {
   var df = new vega.Dataflow(),
       op = df.add(null);
 
-  df.preload(op, null)
+  return df.preload(op, null)
     .then(res => {
-      t.equal(res.status, -1); // load fail due to bad url
+      assert.strictEqual(res.status, -1); // load fail due to bad url
       return df.preload(op, 'README.md', {type: 'json'});
     })
     .then(res => {
-      t.equal(res.status, -2); // parse fail due to improper format
+      assert.strictEqual(res.status, -2); // parse fail due to improper format
       return df.preload(op, 'package.json');
     })
     .then(res => {
-      t.equal(res.status, 0); // successful load and parse
+      assert.strictEqual(res.status, 0); // successful load and parse
       return df.runAsync();
     })
     .then(() => {
-      t.equal(op.pulse.add.length, 1);
-      t.equal(op.pulse.add[0].name, 'vega-dataflow');
-      t.end();
+      assert.strictEqual(op.pulse.add.length, 1);
+      assert.strictEqual(op.pulse.add[0].name, 'vega-dataflow');
     });
 });
 
-tape('Dataflow handles errors', t => {
+test('Dataflow handles errors', () => {
   var df = new vega.Dataflow(),
       error = 0;
 
@@ -99,15 +96,14 @@ tape('Dataflow handles errors', t => {
 
   df.run();
 
-  t.equal(error, 1);
-  t.equal(df._pulse, null);
-  t.equal(Object.keys(df._input).length, 0);
-  t.equal(df._postrun.length, 0);
-  t.equal(df._heap.size(), 0);
-  t.end();
+  assert.strictEqual(error, 1);
+  assert.strictEqual(df._pulse, null);
+  assert.strictEqual(Object.keys(df._input).length, 0);
+  assert.strictEqual(df._postrun.length, 0);
+  assert.strictEqual(df._heap.size(), 0);
 });
 
-tape('Dataflow accepts new logger', t => {
+test('Dataflow accepts new logger', () => {
   const store = [];
   const logger = {
     level: lvl => store.push('level:'+lvl),
@@ -124,6 +120,5 @@ tape('Dataflow accepts new logger', t => {
   df.info('info');
   df.debug('debug');
 
-  t.deepEqual(store, ['level:99', 'error', 'warn', 'info', 'debug']);
-  t.end();
+  assert.deepStrictEqual(store, ['level:99', 'error', 'warn', 'info', 'debug']);
 });

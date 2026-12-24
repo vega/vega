@@ -1,201 +1,180 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import * as vega from '../index.js';
 
-tape('selectionTest TYPE_ENUM predicate type', t => {
+test('selectionTest TYPE_ENUM predicate type', () => {
   const NAME = 'test_store';
   const selection_store = [{unit: '', fields:[{field: 'a', channel: 'x', type: 'E'}], values: [200]}];
   const selectionTest = vega.selectionTest.bind({context: {data: {[NAME]: {values: {value: selection_store}}}}});
 
   const trueResult = selectionTest(NAME, {a: 200});
-  t.equal(trueResult, true);
+  assert.strictEqual(trueResult, true);
 
   const falseResult = selectionTest(NAME, {a: 300});
-  t.equal(falseResult, false);
-
-  t.end();
+  assert.strictEqual(falseResult, false);
 });
 
-tape('selectionTest TYPE_RANGE_INC predicate type', t => {
+test('selectionTest TYPE_RANGE_INC predicate type', () => {
   const NAME = 'test_store';
   const selection_store = [{unit: '', fields:[{field: 'a', channel: 'x', type: 'R'}], values: [[55,160]]}];
   const selectionTest = vega.selectionTest.bind({context: {data: {[NAME]: {values: {value: selection_store}}}}});
 
   const trueResult = selectionTest(NAME, {a: 100});
-  t.equal(trueResult, true);
+  assert.strictEqual(trueResult, true);
 
   const falseResult = selectionTest(NAME, {a: 300});
-  t.equal(falseResult, false);
+  assert.strictEqual(falseResult, false);
 
   const trueLeftInclusiveResult = selectionTest(NAME, {a: 55});
-  t.equal(trueLeftInclusiveResult, true);
+  assert.strictEqual(trueLeftInclusiveResult, true);
 
   const trueRightInclusiveResult = selectionTest(NAME, {a: 160});
-  t.equal(trueRightInclusiveResult, true);
-
-  t.end();
+  assert.strictEqual(trueRightInclusiveResult, true);
 });
 
-tape('selectionTest TYPE_RANGE_EXC predicate type', t => {
+test('selectionTest TYPE_RANGE_EXC predicate type', () => {
   const NAME = 'test_store';
   const selection_store = [{unit: '', fields:[{field: 'a', channel: 'x', type: 'R-E'}], values: [[55,160]]}];
   const selectionTest = vega.selectionTest.bind({context: {data: {[NAME]: {values: {value: selection_store}}}}});
 
   const trueResult = selectionTest(NAME, {a: 100});
-  t.equal(trueResult, true);
+  assert.strictEqual(trueResult, true);
 
   const falseResult = selectionTest(NAME, {a: 300});
-  t.equal(falseResult, false);
+  assert.strictEqual(falseResult, false);
 
   const falseLeftInclusiveResult = selectionTest(NAME, {a: 55});
-  t.equal(falseLeftInclusiveResult, false);
+  assert.strictEqual(falseLeftInclusiveResult, false);
 
   const falseRightInclusiveResult = selectionTest(NAME, {a: 160});
-  t.equal(falseRightInclusiveResult, false);
-
-  t.end();
+  assert.strictEqual(falseRightInclusiveResult, false);
 });
 
-tape('selectionTest TYPE_RANGE_LE predicate type', t => {
+test('selectionTest TYPE_RANGE_LE predicate type', () => {
   const NAME = 'test_store';
   const selection_store = [{unit: '', fields:[{field: 'a', channel: 'x', type: 'R-LE'}], values: [[55,160]]}];
   const selectionTest = vega.selectionTest.bind({context: {data: {[NAME]: {values: {value: selection_store}}}}});
 
   const trueResult = selectionTest(NAME, {a: 100});
-  t.equal(trueResult, true);
+  assert.strictEqual(trueResult, true);
 
   const falseResult = selectionTest(NAME, {a: 300});
-  t.equal(falseResult, false);
+  assert.strictEqual(falseResult, false);
 
   const falseLeftInclusiveResult = selectionTest(NAME, {a: 55});
-  t.equal(falseLeftInclusiveResult, false);
+  assert.strictEqual(falseLeftInclusiveResult, false);
 
   const trueRightInclusiveResult = selectionTest(NAME, {a: 160});
-  t.equal(trueRightInclusiveResult, true);
-
-  t.end();
+  assert.strictEqual(trueRightInclusiveResult, true);
 });
 
-tape('selectionTest TYPE_RANGE_RE predicate type', t => {
+test('selectionTest TYPE_RANGE_RE predicate type', () => {
   const NAME = 'test_store';
   const selection_store = [{unit: '', fields:[{field: 'a', channel: 'x', type: 'R-RE'}], values: [[55,160]]}];
   const selectionTest = vega.selectionTest.bind({context: {data: {[NAME]: {values: {value: selection_store}}}}});
 
   const trueResult = selectionTest(NAME, {a: 100});
-  t.equal(trueResult, true);
+  assert.strictEqual(trueResult, true);
 
   const falseResult = selectionTest(NAME, {a: 300});
-  t.equal(falseResult, false);
+  assert.strictEqual(falseResult, false);
 
   const trueLeftInclusiveResult = selectionTest(NAME, {a: 55});
-  t.equal(trueLeftInclusiveResult, true);
+  assert.strictEqual(trueLeftInclusiveResult, true);
 
   const falseRightInclusiveResult = selectionTest(NAME, {a: 160});
-  t.equal(falseRightInclusiveResult, false);
-
-  t.end();
+  assert.strictEqual(falseRightInclusiveResult, false);
 });
 
-tape('selectionTest TYPE_PRED_LT predicate type', t => {
+test('selectionTest TYPE_PRED_LT predicate type', () => {
   const NAME = 'test_store';
   const selection_store = [{unit: '', fields:[{field: 'a', channel: 'x', type: 'E-LT'}], values: [100]}];
   const selectionTest = vega.selectionTest.bind({context: {data: {[NAME]: {values: {value: selection_store}}}}});
 
   const trueResult = selectionTest(NAME, {a: 1});
-  t.equal(trueResult, true);
+  assert.strictEqual(trueResult, true);
 
   const falseResult = selectionTest(NAME, {a: 300});
-  t.equal(falseResult, false);
+  assert.strictEqual(falseResult, false);
 
   const falseBoundaryResult = selectionTest(NAME, {a: 100});
-  t.equal(falseBoundaryResult, false);
-
-  t.end();
+  assert.strictEqual(falseBoundaryResult, false);
 });
 
-tape('selectionTest TYPE_PRED_LTE predicate type', t => {
+test('selectionTest TYPE_PRED_LTE predicate type', () => {
   const NAME = 'test_store';
   const selection_store = [{unit: '', fields:[{field: 'a', channel: 'x', type: 'E-LTE'}], values: [100]}];
   const selectionTest = vega.selectionTest.bind({context: {data: {[NAME]: {values: {value: selection_store}}}}});
 
   const trueResult = selectionTest(NAME, {a: 1});
-  t.equal(trueResult, true);
+  assert.strictEqual(trueResult, true);
 
   const falseResult = selectionTest(NAME, {a: 300});
-  t.equal(falseResult, false);
+  assert.strictEqual(falseResult, false);
 
   const trueBoundaryResult = selectionTest(NAME, {a: 100});
-  t.equal(trueBoundaryResult, true);
-
-  t.end();
+  assert.strictEqual(trueBoundaryResult, true);
 });
 
-tape('selectionTest TYPE_PRED_GT predicate type', t => {
+test('selectionTest TYPE_PRED_GT predicate type', () => {
   const NAME = 'test_store';
   const selection_store = [{unit: '', fields:[{field: 'a', channel: 'x', type: 'E-GT'}], values: [100]}];
   const selectionTest = vega.selectionTest.bind({context: {data: {[NAME]: {values: {value: selection_store}}}}});
 
   const trueResult = selectionTest(NAME, {a: 300});
-  t.equal(trueResult, true);
+  assert.strictEqual(trueResult, true);
 
   const falseResult = selectionTest(NAME, {a: 1});
-  t.equal(falseResult, false);
+  assert.strictEqual(falseResult, false);
 
   const falseBoundaryResult = selectionTest(NAME, {a: 100});
-  t.equal(falseBoundaryResult, false);
-
-  t.end();
+  assert.strictEqual(falseBoundaryResult, false);
 });
 
-tape('selectionTest TYPE_PRED_GTE predicate type', t => {
+test('selectionTest TYPE_PRED_GTE predicate type', () => {
   const NAME = 'test_store';
   const selection_store = [{unit: '', fields:[{field: 'a', channel: 'x', type: 'E-GTE'}], values: [100]}];
   const selectionTest = vega.selectionTest.bind({context: {data: {[NAME]: {values: {value: selection_store}}}}});
 
   const trueResult = selectionTest(NAME, {a: 300});
-  t.equal(trueResult, true);
+  assert.strictEqual(trueResult, true);
 
   const falseResult = selectionTest(NAME, {a: 1});
-  t.equal(falseResult, false);
+  assert.strictEqual(falseResult, false);
 
   const trueBoundaryResult = selectionTest(NAME, {a: 100});
-  t.equal(trueBoundaryResult, true);
-
-  t.end();
+  assert.strictEqual(trueBoundaryResult, true);
 });
 
-tape('selectionTest TYPE_PRED_VALID predicate type', t => {
+test('selectionTest TYPE_PRED_VALID predicate type', () => {
   const NAME = 'test_store';
   const selection_store = [{unit: '', fields:[{field: 'a', channel: 'x', type: 'E-VALID'}], values: []}];
   const selectionTest = vega.selectionTest.bind({context: {data: {[NAME]: {values: {value: selection_store}}}}});
 
   const falseNullResult = selectionTest(NAME, {a: null});
-  t.equal(falseNullResult, false);
+  assert.strictEqual(falseNullResult, false);
 
   const falseNaNResult = selectionTest(NAME, {a: NaN});
-  t.equal(falseNaNResult, false);
+  assert.strictEqual(falseNaNResult, false);
 
   const trueResult = selectionTest(NAME, {a: 100});
-  t.equal(trueResult, true);
-
-  t.end();
+  assert.strictEqual(trueResult, true);
 });
 
-tape('selectionTest TYPE_PRED_ONE_OF predicate type', t => {
+test('selectionTest TYPE_PRED_ONE_OF predicate type', () => {
   const NAME = 'test_store';
   const selection_store = [{unit: '', fields:[{field: 'a', channel: 'x', type: 'E-ONE'}], values: [[1, 2, 3]]}];
   const selectionTest = vega.selectionTest.bind({context: {data: {[NAME]: {values: {value: selection_store}}}}});
 
   const trueResult1 = selectionTest(NAME, {a: 1});
-  t.equal(trueResult1, true);
+  assert.strictEqual(trueResult1, true);
 
   const trueResult2 = selectionTest(NAME, {a: 2});
-  t.equal(trueResult2, true);
+  assert.strictEqual(trueResult2, true);
 
   const trueResult3 = selectionTest(NAME, {a: 3});
-  t.equal(trueResult3, true);
+  assert.strictEqual(trueResult3, true);
 
   const falseResult = selectionTest(NAME, {a: 10});
-  t.equal(falseResult, false);
-
-  t.end();
+  assert.strictEqual(falseResult, false);
 });

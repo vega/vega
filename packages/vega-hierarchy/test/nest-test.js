@@ -1,4 +1,5 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { field } from 'vega-util';
 import { Dataflow, changeset, tupleid } from 'vega-dataflow';
 import { collect as Collect } from 'vega-transforms';
@@ -8,7 +9,7 @@ function toObject(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
-tape('Nest tuples', t => {
+test('Nest tuples', () => {
   var dataA = {id: 'A', job: 'Doctor'},
       nodeA = {key: dataA.job, values: [dataA]},
       childA = {data: dataA, height: 0, depth: 2};
@@ -44,16 +45,16 @@ tape('Nest tuples', t => {
 
   // test and remove circular properties first
   let d = out.value;
-  t.equal(d.root.children[0].parent, d.root);
-  t.equal(d.root.children[1].parent, d.root);
-  t.equal(d.root.lookup['1'].parent, d.root.children[0]);
-  t.equal(d.root.lookup['2'].parent, d.root.children[1]);
+  assert.strictEqual(d.root.children[0].parent, d.root);
+  assert.strictEqual(d.root.children[1].parent, d.root);
+  assert.strictEqual(d.root.lookup['1'].parent, d.root.children[0]);
+  assert.strictEqual(d.root.lookup['2'].parent, d.root.children[1]);
   delete d.root.children[0].parent;
   delete d.root.children[1].parent;
   delete d.root.lookup['1'].parent;
   delete d.root.lookup['2'].parent;
-  t.deepEqual(toObject(d), expected);
-  t.deepEqual(toObject(d.root), expectedRoot);
+  assert.deepStrictEqual(toObject(d), toObject(expected));
+  assert.deepStrictEqual(toObject(d.root), toObject(expectedRoot));
 
   // -- test data removals
   df.pulse(collect, changeset().remove([dataA])).run();
@@ -74,17 +75,15 @@ tape('Nest tuples', t => {
 
   // test and remove circular properties first
   d = out.value;
-  t.equal(d.root.children[0].parent, d.root);
-  t.equal(d.root.lookup['2'].parent, d.root.children[0]);
+  assert.strictEqual(d.root.children[0].parent, d.root);
+  assert.strictEqual(d.root.lookup['2'].parent, d.root.children[0]);
   delete d.root.children[0].parent;
   delete d.root.lookup['2'].parent;
-  t.deepEqual(toObject(d), expected);
-  t.deepEqual(toObject(d.root), expectedRoot);
-
-  t.end();
+  assert.deepStrictEqual(toObject(d), toObject(expected));
+  assert.deepStrictEqual(toObject(d.root), toObject(expectedRoot));
 });
 
-tape('Nest empty data', t => {
+test('Nest empty data', () => {
   // Setup nest aggregation
   const df = new Dataflow(),
         collect = df.add(Collect),
@@ -92,10 +91,8 @@ tape('Nest empty data', t => {
         out = df.add(Collect, { pulse: nest });
 
   df.pulse(collect, changeset().insert([])).run();
-  t.equal(out.value.length, 0);
+  assert.strictEqual(out.value.length, 0);
   var root = out.value.root;
-  t.equal(root.children, undefined);
-  t.deepEqual(root.lookup, {});
-
-  t.end();
+  assert.strictEqual(root.children, undefined);
+  assert.deepStrictEqual(root.lookup, {});
 });

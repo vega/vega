@@ -1,4 +1,5 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { Dataflow, changeset } from 'vega-dataflow';
 import { extent, field } from 'vega-util';
 import { collect as Collect, timeunit as TimeUnit } from '../index.js';
@@ -85,16 +86,16 @@ function utcDate(y, m, d, H, M, S, L) {
   return new Date(Date.UTC(y, m, d, H||0, M||0, S||0, L||0));
 }
 
-function testDates(t, data, unit, step, date) {
+function testDates(data, unit, step, date) {
   const f = floor(unit, date),
         i = increment(unit, step);
   data.forEach(d => {
-    t.equal(+d.unit0, +f(d));
-    t.equal(+d.unit1, +f(i(d)));
+    assert.strictEqual(+d.unit0, +f(d));
+    assert.strictEqual(+d.unit1, +f(i(d)));
   });
 }
 
-tape('TimeUnit truncates dates to time units', t => {
+test('TimeUnit truncates dates to time units', () => {
   const data = [
     // iw is the ISO week number, iy its week-numbering year, w1 the day of January on which
     // week 1 of iy begins, and iu the ISO day of the week (Monday = 0)
@@ -116,18 +117,16 @@ tape('TimeUnit truncates dates to time units', t => {
   UNITS.forEach((u, i) => {
     const a = u.split('-');
     df.update(units, a).run();
-    t.equal(s.pulse.rem.length, 0);
-    t.equal(s.pulse.add.length, i ? 0 : 4);
-    t.equal(s.pulse.mod.length, i ? 4 : 0);
-    testDates(t, s.pulse.source, u, 1, localDate);
-    t.equal(s.value.unit, a[a.length-1]);
-    t.equal(s.value.step, 1);
+    assert.strictEqual(s.pulse.rem.length, 0);
+    assert.strictEqual(s.pulse.add.length, i ? 0 : 4);
+    assert.strictEqual(s.pulse.mod.length, i ? 4 : 0);
+    testDates(s.pulse.source, u, 1, localDate);
+    assert.strictEqual(s.value.unit, a[a.length-1]);
+    assert.strictEqual(s.value.step, 1);
   });
-
-  t.end();
 });
 
-tape('TimeUnit truncates UTC dates to time units', t => {
+test('TimeUnit truncates UTC dates to time units', () => {
   const data = [
     {y: 2012, q: 0, m: 0, d: 1, w: 1, u: 0, iw: 52, iy: 2011, w1: 3, iu: 6},
     {y: 2012, q: 1, m: 3, d: 2, w: 14, u: 1, iw: 14, iy: 2012, w1: 2, iu: 0},
@@ -147,18 +146,16 @@ tape('TimeUnit truncates UTC dates to time units', t => {
   UNITS.forEach((u, i) => {
     const a = u.split('-');
     df.update(units, a).run();
-    t.equal(s.pulse.rem.length, 0);
-    t.equal(s.pulse.add.length, i ? 0 : 4);
-    t.equal(s.pulse.mod.length, i ? 4 : 0);
-    testDates(t, s.pulse.source, u, 1, utcDate);
-    t.equal(s.value.unit, a[a.length-1]);
-    t.equal(s.value.step, 1);
+    assert.strictEqual(s.pulse.rem.length, 0);
+    assert.strictEqual(s.pulse.add.length, i ? 0 : 4);
+    assert.strictEqual(s.pulse.mod.length, i ? 4 : 0);
+    testDates(s.pulse.source, u, 1, utcDate);
+    assert.strictEqual(s.value.unit, a[a.length-1]);
+    assert.strictEqual(s.value.step, 1);
   });
-
-  t.end();
 });
 
-tape('TimeUnit supports unit steps', t => {
+test('TimeUnit supports unit steps', () => {
   const data = [
     {y: 2012, q: 0, m: 0, d: 1, w: 1, u: 0, iw: 52, iy: 2011, w1: 3, iu: 6},
     {y: 2012, q: 1, m: 3, d: 2, w: 14, u: 1, iw: 14, iy: 2012, w1: 2, iu: 0},
@@ -175,23 +172,21 @@ tape('TimeUnit supports unit steps', t => {
       s = df.add(TimeUnit, {units:units, step:step, field:date, pulse:c});
 
   df.pulse(c, changeset().insert(data)).run();
-  t.equal(s.pulse.add.length, 4);
-  t.equal(s.pulse.rem.length, 0);
-  t.equal(s.pulse.mod.length, 0);
-  t.equal(s.value.step, 1);
-  testDates(t, data, 'year-month', 1, localDate);
+  assert.strictEqual(s.pulse.add.length, 4);
+  assert.strictEqual(s.pulse.rem.length, 0);
+  assert.strictEqual(s.pulse.mod.length, 0);
+  assert.strictEqual(s.value.step, 1);
+  testDates(data, 'year-month', 1, localDate);
 
   df.update(step, 3).run();
-  t.equal(s.pulse.add.length, 0);
-  t.equal(s.pulse.rem.length, 0);
-  t.equal(s.pulse.mod.length, 4);
-  t.equal(s.value.step, 3);
-  testDates(t, data, 'year-quarter', 1, localDate);
-
-  t.end();
+  assert.strictEqual(s.pulse.add.length, 0);
+  assert.strictEqual(s.pulse.rem.length, 0);
+  assert.strictEqual(s.pulse.mod.length, 4);
+  assert.strictEqual(s.value.step, 3);
+  testDates(data, 'year-quarter', 1, localDate);
 });
 
-tape('TimeUnit supports unit inference', t => {
+test('TimeUnit supports unit inference', () => {
   const data = [
     {y: 2012, q: 0, m: 0, d: 1, w: 1, u: 0, iw: 52, iy: 2011, w1: 3, iu: 6},
     {y: 2012, q: 1, m: 3, d: 2, w: 14, u: 1, iw: 14, iy: 2012, w1: 2, iu: 0},
@@ -207,41 +202,39 @@ tape('TimeUnit supports unit inference', t => {
       s = df.add(TimeUnit, {field:date, pulse:c, maxbins:bins});
 
   df.pulse(c, changeset().insert(data)).run();
-  t.equal(s.pulse.add.length, 4);
-  t.equal(s.pulse.rem.length, 0);
-  t.equal(s.pulse.mod.length, 0);
-  t.equal(s.value.step, 1);
-  t.deepEqual(s.value.units, ['year', 'month']);
-  testDates(t, data, 'year-month', 1, localDate);
+  assert.strictEqual(s.pulse.add.length, 4);
+  assert.strictEqual(s.pulse.rem.length, 0);
+  assert.strictEqual(s.pulse.mod.length, 0);
+  assert.strictEqual(s.value.step, 1);
+  assert.deepStrictEqual(s.value.units, ['year', 'month']);
+  testDates(data, 'year-month', 1, localDate);
 
   df.update(bins, 1).run();
-  t.equal(s.pulse.add.length, 0);
-  t.equal(s.pulse.rem.length, 0);
-  t.equal(s.pulse.mod.length, 4);
-  t.equal(s.value.step, 1);
-  t.deepEqual(s.value.units, ['year']);
-  testDates(t, data, 'year', 1, localDate);
+  assert.strictEqual(s.pulse.add.length, 0);
+  assert.strictEqual(s.pulse.rem.length, 0);
+  assert.strictEqual(s.pulse.mod.length, 4);
+  assert.strictEqual(s.value.step, 1);
+  assert.deepStrictEqual(s.value.units, ['year']);
+  testDates(data, 'year', 1, localDate);
 
   df.update(bins, 4).run();
-  t.equal(s.pulse.add.length, 0);
-  t.equal(s.pulse.rem.length, 0);
-  t.equal(s.pulse.mod.length, 4);
-  t.equal(s.value.step, 3);
-  t.deepEqual(s.value.units, ['year', 'month']);
-  testDates(t, data, 'month', 3, localDate);
+  assert.strictEqual(s.pulse.add.length, 0);
+  assert.strictEqual(s.pulse.rem.length, 0);
+  assert.strictEqual(s.pulse.mod.length, 4);
+  assert.strictEqual(s.value.step, 3);
+  assert.deepStrictEqual(s.value.units, ['year', 'month']);
+  testDates(data, 'month', 3, localDate);
 
   df.update(bins, 366).run();
-  t.equal(s.pulse.add.length, 0);
-  t.equal(s.pulse.rem.length, 0);
-  t.equal(s.pulse.mod.length, 4);
-  t.equal(s.value.step, 1);
-  t.deepEqual(s.value.units, ['year', 'month', 'date']);
-  testDates(t, data, 'year-month-date', 1, localDate);
-
-  t.end();
+  assert.strictEqual(s.pulse.add.length, 0);
+  assert.strictEqual(s.pulse.rem.length, 0);
+  assert.strictEqual(s.pulse.mod.length, 4);
+  assert.strictEqual(s.value.step, 1);
+  assert.deepStrictEqual(s.value.units, ['year', 'month', 'date']);
+  testDates(data, 'year-month-date', 1, localDate);
 });
 
-tape('TimeUnit supports unit inference with extent', t => {
+test('TimeUnit supports unit inference with extent', () => {
   const data = [
     {y: 2012, q: 0, m: 0, d: 1, w: 1, u: 0, iw: 52, iy: 2011, w1: 3, iu: 6},
     {y: 2012, q: 1, m: 3, d: 2, w: 14, u: 1, iw: 14, iy: 2012, w1: 2, iu: 0},
@@ -263,25 +256,23 @@ tape('TimeUnit supports unit inference with extent', t => {
       });
 
   df.pulse(c, changeset().insert(data)).run();
-  t.equal(s.pulse.add.length, 4);
-  t.equal(s.pulse.rem.length, 0);
-  t.equal(s.pulse.mod.length, 0);
-  t.equal(s.value.step, 1);
-  t.deepEqual(s.value.units, ['year', 'month']);
-  testDates(t, data, 'year-month', 1, localDate);
+  assert.strictEqual(s.pulse.add.length, 4);
+  assert.strictEqual(s.pulse.rem.length, 0);
+  assert.strictEqual(s.pulse.mod.length, 0);
+  assert.strictEqual(s.value.step, 1);
+  assert.deepStrictEqual(s.value.units, ['year', 'month']);
+  testDates(data, 'year-month', 1, localDate);
 
   df.update(ext, [new Date(2012, 0, 1), new Date(2012, 1, 1)]).run();
-  t.equal(s.pulse.add.length, 0);
-  t.equal(s.pulse.rem.length, 0);
-  t.equal(s.pulse.mod.length, 4);
-  t.equal(s.value.step, 1);
-  t.deepEqual(s.value.units, ['year', 'month', 'date']);
-  testDates(t, data, 'year-month-date', 1, localDate);
-
-  t.end();
+  assert.strictEqual(s.pulse.add.length, 0);
+  assert.strictEqual(s.pulse.rem.length, 0);
+  assert.strictEqual(s.pulse.mod.length, 4);
+  assert.strictEqual(s.value.step, 1);
+  assert.deepStrictEqual(s.value.units, ['year', 'month', 'date']);
+  testDates(data, 'year-month-date', 1, localDate);
 });
 
-tape('TimeUnit infers units from discretized data', t => {
+test('TimeUnit infers units from discretized data', () => {
   const data = [
     {date: new Date(2012, 0, 1)},
     {date: new Date(2012, 1, 1)},
@@ -294,15 +285,13 @@ tape('TimeUnit infers units from discretized data', t => {
       s = df.add(TimeUnit, {inferUnits: true, field: date, pulse: c});
 
   df.pulse(c, changeset().insert(data)).run();
-  t.deepEqual(s.value.units, ['year', 'month']);
-  t.equal(s.value.step, 1);
-  t.equal(+data[0].unit0, +localDate(2012, 0, 1));
-  t.equal(+data[0].unit1, +localDate(2012, 1, 1));
-
-  t.end();
+  assert.deepStrictEqual(s.value.units, ['year', 'month']);
+  assert.strictEqual(s.value.step, 1);
+  assert.strictEqual(+data[0].unit0, +localDate(2012, 0, 1));
+  assert.strictEqual(+data[0].unit1, +localDate(2012, 1, 1));
 });
 
-tape('TimeUnit infers units in UTC time', t => {
+test('TimeUnit infers units in UTC time', () => {
   const data = [
     {date: utcDate(2012, 0, 1)},
     {date: utcDate(2012, 1, 1)},
@@ -315,15 +304,13 @@ tape('TimeUnit infers units in UTC time', t => {
       s = df.add(TimeUnit, {inferUnits: true, timezone: 'utc', field: date, pulse: c});
 
   df.pulse(c, changeset().insert(data)).run();
-  t.deepEqual(s.value.units, ['year', 'month']);
-  t.equal(s.value.step, 1);
-  t.equal(+data[0].unit0, +utcDate(2012, 0, 1));
-  t.equal(+data[0].unit1, +utcDate(2012, 1, 1));
-
-  t.end();
+  assert.deepStrictEqual(s.value.units, ['year', 'month']);
+  assert.strictEqual(s.value.step, 1);
+  assert.strictEqual(+data[0].unit0, +utcDate(2012, 0, 1));
+  assert.strictEqual(+data[0].unit1, +utcDate(2012, 1, 1));
 });
 
-tape('TimeUnit infers week units', t => {
+test('TimeUnit infers week units', () => {
   const data = [
     {date: new Date(2012, 0, 8)},
     {date: new Date(2012, 0, 15)},
@@ -336,15 +323,13 @@ tape('TimeUnit infers week units', t => {
       s = df.add(TimeUnit, {inferUnits: true, field: date, pulse: c});
 
   df.pulse(c, changeset().insert(data)).run();
-  t.deepEqual(s.value.units, ['year', 'week']);
-  t.equal(s.value.step, 1);
-  t.equal(+data[0].unit0, +localDate(2012, 0, 8));
-  t.equal(+data[0].unit1, +localDate(2012, 0, 15));
-
-  t.end();
+  assert.deepStrictEqual(s.value.units, ['year', 'week']);
+  assert.strictEqual(s.value.step, 1);
+  assert.strictEqual(+data[0].unit0, +localDate(2012, 0, 8));
+  assert.strictEqual(+data[0].unit1, +localDate(2012, 0, 15));
 });
 
-tape('TimeUnit warns if inferUnits overrides other parameters', t => {
+test('TimeUnit warns if inferUnits overrides other parameters', () => {
   const data = [
     {date: new Date(2012, 0, 1)},
     {date: new Date(2012, 1, 1)}
@@ -363,13 +348,11 @@ tape('TimeUnit warns if inferUnits overrides other parameters', t => {
       s = df.add(TimeUnit, {inferUnits: true, units: ['year'], field: date, pulse: c});
 
   df.pulse(c, changeset().insert(data)).run();
-  t.equal(warnings.length, 1);
-  t.deepEqual(s.value.units, ['year', 'month']);
-
-  t.end();
+  assert.strictEqual(warnings.length, 1);
+  assert.deepStrictEqual(s.value.units, ['year', 'month']);
 });
 
-tape('TimeUnit supports point output', t => {
+test('TimeUnit supports point output', () => {
   const data = [{date: new Date(2012, 0, 1)}];
 
   var df = new Dataflow(),
@@ -379,11 +362,9 @@ tape('TimeUnit supports point output', t => {
       s = df.add(TimeUnit, {units:units, interval:false, field:date, pulse:c});
 
   df.pulse(c, changeset().insert(data)).run();
-  t.equal(s.pulse.rem.length, 0);
-  t.equal(s.pulse.add.length, 1);
-  t.equal(s.pulse.mod.length, 0);
-  t.ok(s.pulse.add[0].unit0);
-  t.equal(s.pulse.add[0].unit1, undefined);
-
-  t.end();
+  assert.strictEqual(s.pulse.rem.length, 0);
+  assert.strictEqual(s.pulse.add.length, 1);
+  assert.strictEqual(s.pulse.mod.length, 0);
+  assert.ok(s.pulse.add[0].unit0);
+  assert.strictEqual(s.pulse.add[0].unit1, undefined);
 });

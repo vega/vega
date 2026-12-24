@@ -1,4 +1,5 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import {Bounds, Marks, boundContext, boundStroke} from '../index.js';
 import {symbol} from '../src/path/shapes.js';
 
@@ -17,10 +18,10 @@ function replayBound(item) {
   return boundStroke(b, item, true).translate(item.x || 0, item.y || 0);
 }
 
-function boundEqual(t, item, msg) {
+function boundEqual(item, msg) {
   const a = replayBound(item),
         b = Marks.symbol.bound(new Bounds(), item);
-  t.ok(
+  assert.ok(
     Math.abs(b.x1 - a.x1) < Epsilon &&
     Math.abs(b.y1 - a.y1) < Epsilon &&
     Math.abs(b.x2 - a.x2) < Epsilon &&
@@ -29,43 +30,39 @@ function boundEqual(t, item, msg) {
   );
 }
 
-tape('symbol bound should match the path it replaces', t => {
+test('symbol bound should match the path it replaces', () => {
   shapes.forEach(shape => {
     [undefined, null, 0, 1, 10, 64, 100, 400, 2500, -100, NaN].forEach(size => {
-      boundEqual(t, {x: 0, y: 0, size, shape}, shape + ' size ' + size + ' at origin');
-      boundEqual(t, {x: 137.25, y: -42.5, size, shape}, shape + ' size ' + size + ' translated');
+      boundEqual({x: 0, y: 0, size, shape}, shape + ' size ' + size + ' at origin');
+      boundEqual({x: 137.25, y: -42.5, size, shape}, shape + ' size ' + size + ' translated');
     });
   });
-  t.end();
 });
 
-tape('symbol bound should match with a stroke', t => {
+test('symbol bound should match with a stroke', () => {
   ['circle', 'square', 'triangle-up', 'wedge'].forEach(shape => {
     [undefined, 0.5, 1, 3].forEach(strokeWidth => {
       [undefined, 'round', 'bevel'].forEach(strokeJoin => {
         [undefined, 'square'].forEach(strokeCap => {
-          boundEqual(t,
-            {x: 5, y: 7, size: 100, shape, stroke: 'red', strokeWidth, strokeJoin, strokeCap},
+          boundEqual({x: 5, y: 7, size: 100, shape, stroke: 'red', strokeWidth, strokeJoin, strokeCap},
             shape + ' width ' + strokeWidth + ' join ' + strokeJoin + ' cap ' + strokeCap);
         });
       });
     });
-    boundEqual(t, {x: 5, y: 7, size: 100, shape, stroke: 'red', strokeWidth: 4, opacity: 0},
+    boundEqual({x: 5, y: 7, size: 100, shape, stroke: 'red', strokeWidth: 4, opacity: 0},
       shape + ' zero opacity');
-    boundEqual(t, {x: 5, y: 7, size: 100, shape, stroke: 'red', strokeWidth: 4, strokeOpacity: 0},
+    boundEqual({x: 5, y: 7, size: 100, shape, stroke: 'red', strokeWidth: 4, strokeOpacity: 0},
       shape + ' zero stroke opacity');
-    boundEqual(t, {x: 5, y: 7, size: 100, shape, strokeWidth: 4},
+    boundEqual({x: 5, y: 7, size: 100, shape, strokeWidth: 4},
       shape + ' stroke width without a stroke');
   });
-  t.end();
 });
 
-tape('symbol bound should match when rotated', t => {
+test('symbol bound should match when rotated', () => {
   ['circle', 'square', 'triangle-up', 'wedge', 'stroke'].forEach(shape => {
     [30, 45, 90, 180, -17.5].forEach(angle => {
-      boundEqual(t, {x: 3, y: -9, size: 400, shape, angle, stroke: 'red', strokeWidth: 2},
+      boundEqual({x: 3, y: -9, size: 400, shape, angle, stroke: 'red', strokeWidth: 2},
         shape + ' angle ' + angle);
     });
   });
-  t.end();
 });

@@ -1,7 +1,8 @@
-import tape from 'tape';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import * as vega from '../build/index.js';
 
-tape('logger calls a custom log handler', t => {
+test('logger calls a custom log handler', () => {
   let called = false;
   function log() {
     called = true;
@@ -10,12 +11,10 @@ tape('logger calls a custom log handler', t => {
   // tested first since this handler is used for testing the next parts
   const warnLogger = vega.logger(vega.Warn, undefined, log);
   warnLogger.warn('a warning');
-  t.true(called);
-
-  t.end();
+  assert.ok(called);
 });
 
-tape('logger has a log level', t => {
+test('logger has a log level', () => {
   let logArgs;
   function log(...args) {
     logArgs = args;
@@ -23,38 +22,36 @@ tape('logger has a log level', t => {
 
   // the default level is None
   const noneLogger = vega.logger(undefined, undefined, log);
-  t.equal(noneLogger.level(), vega.None);
+  assert.strictEqual(noneLogger.level(), vega.None);
   noneLogger.error('an error');
-  t.equal(logArgs, undefined);
+  assert.strictEqual(logArgs, undefined);
 
   // a level can be set at init
   const debugLogger = vega.logger(vega.Debug, undefined, log);
-  t.equal(debugLogger.level(), vega.Debug);
+  assert.strictEqual(debugLogger.level(), vega.Debug);
   debugLogger.error('an error');
-  t.equal(logArgs[2][0], 'an error');
+  assert.strictEqual(logArgs[2][0], 'an error');
   debugLogger.warn('a warning');
-  t.equal(logArgs[2][0], 'a warning');
+  assert.strictEqual(logArgs[2][0], 'a warning');
   debugLogger.info('an info');
-  t.equal(logArgs[2][0], 'an info');
+  assert.strictEqual(logArgs[2][0], 'an info');
   debugLogger.debug('a debug');
-  t.equal(logArgs[2][0], 'a debug');
+  assert.strictEqual(logArgs[2][0], 'a debug');
 
   // a level can be changed
   logArgs = undefined;
   const varyingLogger = vega.logger(vega.None, undefined, log);
-  t.equal(varyingLogger.level(), vega.None);
+  assert.strictEqual(varyingLogger.level(), vega.None);
   varyingLogger.error();
-  t.equal(logArgs, undefined);
+  assert.strictEqual(logArgs, undefined);
   varyingLogger.level(vega.Error);
-  t.equal(varyingLogger.level(), vega.Error);
+  assert.strictEqual(varyingLogger.level(), vega.Error);
   varyingLogger.error();
-  t.equal(logArgs[0], 'error');
-
-  t.end();
+  assert.strictEqual(logArgs[0], 'error');
 });
 
 
-tape('logger has a default dynamic method', t => {
+test('logger has a default dynamic method', () => {
   let logArgs;
   function log(...args) {
     logArgs = args;
@@ -62,25 +59,23 @@ tape('logger has a default dynamic method', t => {
 
   // it passes a dynamic method to the handler
   const debugLogger = vega.logger(vega.Debug, undefined, log);
-  t.equal(debugLogger.level(), vega.Debug);
+  assert.strictEqual(debugLogger.level(), vega.Debug);
   debugLogger.error();
-  t.equal(logArgs[0], 'error');
-  t.equal(logArgs[1], 'ERROR');
+  assert.strictEqual(logArgs[0], 'error');
+  assert.strictEqual(logArgs[1], 'ERROR');
   debugLogger.warn();
-  t.equal(logArgs[0], 'warn');
-  t.equal(logArgs[1], 'WARN');
+  assert.strictEqual(logArgs[0], 'warn');
+  assert.strictEqual(logArgs[1], 'WARN');
   debugLogger.info();
-  t.equal(logArgs[0], 'log');
-  t.equal(logArgs[1], 'INFO');
+  assert.strictEqual(logArgs[0], 'log');
+  assert.strictEqual(logArgs[1], 'INFO');
   debugLogger.debug();
-  t.equal(logArgs[0], 'log');
-  t.equal(logArgs[1], 'DEBUG');
-
-  t.end();
+  assert.strictEqual(logArgs[0], 'log');
+  assert.strictEqual(logArgs[1], 'DEBUG');
 });
 
 
-tape('logger has a static method', t => {
+test('logger has a static method', () => {
   let logArgs;
   function log(...args) {
     logArgs = args;
@@ -88,19 +83,17 @@ tape('logger has a static method', t => {
 
   // it passes a static method to the handler
   const debugLogger = vega.logger(vega.Debug, 'log', log);
-  t.equal(debugLogger.level(), vega.Debug);
+  assert.strictEqual(debugLogger.level(), vega.Debug);
   debugLogger.error();
-  t.equal(logArgs[0], 'log');
-  t.equal(logArgs[1], 'ERROR');
+  assert.strictEqual(logArgs[0], 'log');
+  assert.strictEqual(logArgs[1], 'ERROR');
   debugLogger.warn();
-  t.equal(logArgs[0], 'log');
-  t.equal(logArgs[1], 'WARN');
+  assert.strictEqual(logArgs[0], 'log');
+  assert.strictEqual(logArgs[1], 'WARN');
   debugLogger.info();
-  t.equal(logArgs[0], 'log');
-  t.equal(logArgs[1], 'INFO');
+  assert.strictEqual(logArgs[0], 'log');
+  assert.strictEqual(logArgs[1], 'INFO');
   debugLogger.debug();
-  t.equal(logArgs[0], 'log');
-  t.equal(logArgs[1], 'DEBUG');
-
-  t.end();
+  assert.strictEqual(logArgs[0], 'log');
+  assert.strictEqual(logArgs[1], 'DEBUG');
 });
