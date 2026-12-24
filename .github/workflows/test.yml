@@ -41,8 +41,7 @@ jobs:
       - name: Build packages
         run: npx lerna run build
 
-      # Check that every package with a build script packs its build/ output
-      # (see scripts/publish.js).
+      # Check that package tarballs include their declared public entry points.
       - name: Check package contents
         run: node scripts/publish.js --check-pack
 

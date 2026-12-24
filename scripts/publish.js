@@ -6,8 +6,7 @@
 //   npm run release                      test, build, check, and publish
 //   npm run release -- --dry-run         test, build, and check only
 //   npm run release -- --tag v5-maintenance
-//   node scripts/publish.js --check-pack (CI) check that packages with a
-//                                        build step pack their build/ output
+//   node scripts/publish.js --check-pack (CI) check public entry points
 //
 // Why not `lerna publish`: lerna only supports typed one-time codes for npm 2FA,
 // and npm no longer allows new TOTP setups (passkeys / security keys only).
@@ -18,11 +17,12 @@
 // the previous good release and stops if any file would go missing.
 
 import {execFileSync, spawnSync} from 'node:child_process';
-import {existsSync, readFileSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
+import {missingEntryPoints} from './package-entry-points.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -68,15 +68,20 @@ function readManifest(dir) {
   return JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8'));
 }
 
-// With no spec, lists what the package in `cwd` would publish. With a spec
-// (name@version), lists the files in that published tarball without saving it.
-function packedFiles(spec, cwd = tmpdir()) {
-  const out = run('npm', ['pack', ...(spec ? [spec] : []), '--dry-run', '--json', '--ignore-scripts'], {cwd});
-  return JSON.parse(out)[0].files.map(f => f.path).sort();
+// A destination creates the archive to upload. Without one, only list files.
+function pack(cwd, spec, destination) {
+  const out = run('npm', [
+    'pack', ...(spec ? [spec] : []), '--json', '--ignore-scripts',
+    ...(destination ? ['--pack-destination', destination] : ['--dry-run'])
+  ], {cwd});
+  const [archive] = JSON.parse(out);
+  return {
+    name: archive.name,
+    version: archive.version,
+    filename: destination && path.join(destination, archive.filename),
+    files: archive.files.map(f => f.path).sort()
+  };
 }
-
-const hasBuildStep = pkg => !!pkg.manifest.scripts?.build;
-const hasBuildOutput = files => files.some(f => f.startsWith('build/'));
 
 // Compare core x.y.z version parts; prereleases are never used as a baseline,
 // and a prerelease target (e.g. 6.5.0-alpha.0) still compares against releases below 6.5.0.
@@ -105,38 +110,28 @@ function baselineVersion(doc, version) {
     .pop();
 }
 
-function checkPack(pkg, files, baseline, baselineFiles) {
-  const problems = [];
-  if (hasBuildStep(pkg) && !hasBuildOutput(files)) {
-    problems.push('has a build script but would pack no build/ files (check its .npmignore re-includes build/)');
-  }
-  if (baselineFiles && !allowMissing.has(pkg.name)) {
-    const now = new Set(files);
-    const missing = baselineFiles.filter(f => !now.has(f));
+function checkPack(pkg, archive, baselineFiles) {
+  const files = new Set(archive.files);
+  const problems = missingEntryPoints(pkg.manifest, files);
+  if (baselineFiles) {
+    const missing = baselineFiles.filter(f => !files.has(f));
     if (missing.length) {
-      problems.push(`would drop ${missing.length} file(s) that ${baseline} had: ${missing.join(', ')}`);
+      problems.push(`would drop ${missing.length} file(s) that ${pkg.baseline} had: ${missing.join(', ')}`);
     }
   }
   return problems;
 }
 
-// CI mode: no network, no git. Expects packages with a build script to have
-// already been built (e.g. by `npm run test:no-lint` or `npm run build`).
+// CI mode checks locally built packages without release credentials.
 function checkPackCI() {
   let problems = 0;
   for (const pkg of publicPackages()) {
-    if (!hasBuildStep(pkg)) continue;
-    if (!existsSync(path.join(pkg.location, 'build'))) {
-      console.error(`✖ ${pkg.name}: has a build script but no local build/ directory`);
-      problems += 1;
-      continue;
-    }
-    const issues = checkPack(pkg, packedFiles(null, pkg.location));
+    const issues = checkPack(pkg, pack(pkg.location));
     for (const issue of issues) console.error(`✖ ${pkg.name}: ${issue}`);
     problems += issues.length;
     if (!issues.length) console.log(`✔ ${pkg.name}`);
   }
-  if (problems) fail('Some packages would publish without their build output.');
+  if (problems) fail('Some packages would publish without their public entry points.');
 }
 
 async function release() {
@@ -186,67 +181,93 @@ async function release() {
     if (!tags.includes(`v${vega.version}`)) {
       fail(`HEAD is not tagged v${vega.version}. Tag the release commit first: git tag v${vega.version} ${head}`);
     }
-    // vega's postpublish (schema-deploy.sh) pushes the schema to a vega/schema clone next to this repo.
-    if (!existsSync(path.resolve(root, '..', 'schema', 'vega'))) {
-      fail('vega/schema must be cloned next to this repo (../schema) for vega\'s postpublish step.\n' +
-        `  git clone git@github.com:vega/schema.git ${path.resolve(root, '..', 'schema')}`);
+  }
+
+  const staging = mkdtempSync(path.join(tmpdir(), 'vega-release-'));
+  try {
+    // pretest can overwrite build/ with test bundles. Stage existing release
+    // output before running tests if the production build was skipped.
+    if (!skipBuild) {
+      testRelease();
+      console.log('\nBuilding (npm run build)...');
+      spawnOrFail('npm', ['run', 'build']);
     }
+    spawnOrFail('npm', ['run', 'license']);
+    const archives = stageArchives(pending, staging);
+    if (skipBuild) testRelease();
+    if (dryRun) {
+      console.log('\n--dry-run: checks passed, nothing published.');
+      return;
+    }
+    publishArchives(archives, head);
+  } finally {
+    rmSync(staging, {recursive: true, force: true});
   }
+}
 
-  // 2. Test and build (tests run before build because pretest builds use --config-test).
-  if (!skipTests) {
-    console.log('\nRunning tests (npm test)...');
-    spawnOrFail('npm', ['test']);
-  }
-  if (!skipBuild) {
-    console.log('\nBuilding (npm run build)...');
-    spawnOrFail('npm', ['run', 'build']);
-  }
-  spawnOrFail('npm', ['run', 'license']);
+function testRelease() {
+  if (skipTests) return;
+  console.log('\nRunning tests (npm test)...');
+  spawnOrFail('npm', ['test']);
+}
 
-  // 3. Check every tarball before publishing any of them.
+function stageArchives(pending, staging) {
   console.log('\nChecking package contents against the previous release...');
   let problems = 0;
-  for (const p of pending) {
-    const files = packedFiles(null, p.location);
-    const baselineFiles = p.baseline ? packedFiles(`${p.name}@${p.baseline}`) : null;
-    const issues = checkPack(p, files, p.baseline, baselineFiles);
+  const archives = pending.map((p, index) => {
+    // Separate destinations avoid collisions between scoped and unscoped
+    // package names that npm maps to the same filename.
+    const destination = path.join(staging, String(index));
+    mkdirSync(destination);
+    const archive = pack(p.location, null, destination);
+    if (archive.name !== p.name || archive.version !== p.version) {
+      throw new Error(`Expected ${p.name}@${p.version}, packed ${archive.name}@${archive.version}.`);
+    }
+    const baselineFiles = p.baseline && !allowMissing.has(p.name)
+      ? pack(root, `${p.name}@${p.baseline}`).files
+      : null;
+    const issues = checkPack(p, archive, baselineFiles);
     for (const issue of issues) console.error(`✖ ${p.name}@${p.version}: ${issue}`);
-    if (!issues.length) console.log(`✔ ${p.name}@${p.version}: ${files.length} files`);
+    if (!issues.length) console.log(`✔ ${p.name}@${p.version}: ${archive.files.length} files`);
     problems += issues.length;
-  }
+    return archive;
+  });
   if (problems) {
-    fail('Not publishing. Fix the package contents, or pass --allow-missing <pkg,...> if a file was removed on purpose.');
+    throw new Error('Fix the package contents. For intentional removals outside public entry points, use --allow-missing <pkg,...>.');
   }
 
-  if (dryRun) {
-    console.log('\n--dry-run: checks passed, nothing published.');
-    return;
-  }
+  return archives;
+}
 
-  // 4. Publish, one package at a time, in dependency order.
-  for (const p of pending) {
-    if (run('git', ['rev-parse', 'HEAD']).trim() !== head) fail('HEAD moved during the release. Stopping.');
-    console.log(`\nPublishing ${p.name}@${p.version} with dist-tag "${distTag}"...`);
-    const result = spawnSync('npm', ['publish', '--auth-type=web', '--tag', distTag], {cwd: p.location, stdio: 'inherit'});
+function publishArchives(archives, head) {
+  for (const {name, version, filename} of archives) {
+    if (run('git', ['rev-parse', 'HEAD']).trim() !== head) throw new Error('HEAD moved during the release. Stopping.');
+    console.log(`\nPublishing ${name}@${version} with dist-tag "${distTag}"...`);
+    const result = spawnSync('npm', ['publish', filename, '--ignore-scripts', '--auth-type=web', '--tag', distTag], {
+      cwd: root, stdio: 'inherit'
+    });
     if (result.status !== 0) {
-      fail(`Publishing ${p.name}@${p.version} failed. Fix the problem and re-run; already-published packages are skipped.`);
+      throw new Error(`Publishing ${name}@${version} failed. Fix the problem and re-run; already-published packages are skipped.`);
     }
   }
 
   console.log('\nPublished:');
-  for (const p of pending) console.log(`  ${p.name}@${p.version}`);
-  console.log('\nNext: check `npm view <pkg> dist-tags`, install vega into a clean project and render a spec, ' +
-    'and confirm the vega/schema commit if vega was published.');
+  for (const {name, version} of archives) console.log(`  ${name}@${version}`);
+  const vega = archives.find(p => p.name === 'vega');
+  if (vega) console.log(`\nDeploy the schema from npm: npm run release:schema -- ${vega.version}`);
 }
 
 function spawnOrFail(cmd, args) {
   const result = spawnSync(cmd, args, {cwd: root, stdio: 'inherit'});
-  if (result.status !== 0) fail(`\`${cmd} ${args.join(' ')}\` failed.`);
+  if (result.status !== 0) throw new Error(`\`${cmd} ${args.join(' ')}\` failed.`);
 }
 
 if (checkPackOnly) {
   checkPackCI();
 } else {
-  await release();
+  try {
+    await release();
+  } catch (err) {
+    fail(err.message);
+  }
 }
