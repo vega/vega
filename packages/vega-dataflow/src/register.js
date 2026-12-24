@@ -1,7 +1,4 @@
-import pkg from '../package.json' with { type: 'json' };
-import {hasOwnProperty, registerPackageInstance} from 'vega-util';
-
-registerPackageInstance(pkg.name, pkg.version);
+import {hasOwnProperty} from 'vega-util';
 
 export const transforms = {};
 

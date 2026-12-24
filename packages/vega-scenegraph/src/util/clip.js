@@ -1,8 +1,3 @@
-import pkg from '../../package.json' with { type: 'json' };
-import {registerPackageInstance} from 'vega-util';
-
-registerPackageInstance(pkg.name, pkg.version);
-
 const clipFunctions = new WeakSet();
 
 export function registerClip(fn) {
