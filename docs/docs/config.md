@@ -265,7 +265,7 @@ Additional property blocks can target more specific axis types based on the orie
 | tickColor       | {% include type t="Color" %}    | Color of axis ticks. |
 | tickDash        | {% include type t="Number[]" %} | Stroke dash of axis tick marks (or `[]` for solid lines). {% include tag ver="5.0" %} |
 | tickDashOffset  | {% include type t="Number" %}   | The pixel offset at which to start the tick mark dash array. {% include tag ver="5.0" %} |
-| tickExtra       | {% include type t="Boolean" %}  | If true, adds an extra tick at the start of the axis. To place ticks at band boundaries, set `"tickExtra": true`, `"bandPosition": 1`, and `"tickOffset": 0`, or use `"tickBand": "extent"`. |
+| tickExtra       | {% include type t="Boolean" %}  | If true, adds an extra tick at the start of the first band. For ticks at band boundaries, set `paddingInner` to `0` on the scale. Then set `"tickBand": "extent"` under `axis` or `axisBand`. Alternatively, set `"tickExtra": true`, `"bandPosition": 1`, and `"tickOffset": 0` under `axisBand`. |
 | tickOffset      | {% include type t="Number" %}   | Position offset in pixels to apply to ticks, labels, and gridlines. |
 | tickOpacity     | {% include type t="Number" %}   | Opacity of axis ticks. {% include tag ver="4.1" %} |
 | tickRound       | {% include type t="Boolean" %}  | Boolean flag indicating if pixel position values should be rounded to the nearest integer. |
