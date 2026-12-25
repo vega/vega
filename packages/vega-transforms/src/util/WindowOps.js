@@ -41,7 +41,7 @@ export const WindowOps = {
           next = rank.next;
     return {
       init: rank.init,
-      next: w => (next(w) - 1) / (w.data.length - 1)
+      next: w => w.data.length === 1 ? 0 : (next(w) - 1) / (w.data.length - 1)
     };
   },
   cume_dist: function() {
