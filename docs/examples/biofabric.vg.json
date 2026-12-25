@@ -1,0 +1,425 @@
+{
+  "$schema": "https://vega.github.io/schema/vega/v6.json",
+  "description": "A BioFabric diagram of character co-occurrences in Les Misérables.",
+  "width": 960,
+  "height": 540,
+  "padding": {
+    "left": 95,
+    "top": 10,
+    "right": 10,
+    "bottom": 10
+  },
+  "title": {
+    "text": "BioFabric: Les Misérables co-occurrences",
+    "subtitle": "Nodes are rows; edges are columns.",
+    "anchor": "start",
+    "fontSize": 15,
+    "color": "#333"
+  },
+  "signals": [
+    {
+      "name": "nodeOrder",
+      "value": [
+        "Valjean",
+        "Gavroche",
+        "Marius",
+        "Javert",
+        "Thenardier",
+        "Enjolras",
+        "Fantine",
+        "Bossuet",
+        "Cosette",
+        "Mme.Thenardier",
+        "Babet",
+        "Claquesous",
+        "Gueulemer",
+        "Myriel",
+        "Montparnasse",
+        "Bamatabois",
+        "Gillenormand",
+        "Mlle.Gillenormand",
+        "Brevet",
+        "Champmathieu",
+        "Chenildieu",
+        "Cochepaille",
+        "Judge",
+        "Fauchelevent",
+        "Simplice",
+        "Mlle.Baptistine",
+        "Mme.Magloire",
+        "Toussaint",
+        "Woman2",
+        "Marguerite",
+        "MotherInnocent",
+        "Woman1",
+        "Gervais",
+        "Isabeau",
+        "Labarre",
+        "Mme.deR",
+        "Scaufflaire",
+        "Courfeyrac",
+        "Bahorel",
+        "Joly",
+        "Combeferre",
+        "Feuilly",
+        "Mabeuf",
+        "Grantaire",
+        "Prouvaire",
+        "Brujon",
+        "Mme.Hucheloup",
+        "Child1",
+        "Child2",
+        "Mme.Burgon",
+        "Eponine",
+        "Tholomyes",
+        "Lt.Gillenormand",
+        "Pontmercy",
+        "BaronessT",
+        "Anzelma",
+        "Boulatruelle",
+        "Blacheville",
+        "Dahlia",
+        "Fameuil",
+        "Favourite",
+        "Listolier",
+        "Zephine",
+        "Perpetue",
+        "Magnon",
+        "Champtercier",
+        "Count",
+        "CountessdeLo",
+        "Cravatte",
+        "Geborand",
+        "Napoleon",
+        "OldMan",
+        "Mme.Pontmercy",
+        "Mlle.Vaubois",
+        "Gribier",
+        "MotherPlutarch",
+        "Jondrette"
+      ]
+    },
+    {
+      "name": "animate",
+      "value": false,
+      "bind": {
+        "input": "checkbox",
+        "name": "Animate: "
+      }
+    },
+    {
+      "name": "edgeCount",
+      "value": 254,
+      "bind": {
+        "input": "range",
+        "min": 0,
+        "max": 254,
+        "step": 1,
+        "name": "Edges shown: "
+      },
+      "on": [
+        {
+          "events": {
+            "signal": "animate"
+          },
+          "update": "animate && edgeCount === 254 ? 0 : edgeCount"
+        },
+        {
+          "events": "timer{300}",
+          "update": "animate ? min(edgeCount + 6, 254) : edgeCount"
+        }
+      ]
+    }
+  ],
+  "data": [
+    {
+      "name": "nodes",
+      "url": "data/miserables.json",
+      "format": {
+        "type": "json",
+        "property": "nodes"
+      },
+      "transform": [
+        {
+          "type": "formula",
+          "as": "row",
+          "expr": "indexof(nodeOrder, datum.name)"
+        }
+      ]
+    },
+    {
+      "name": "edges",
+      "url": "data/miserables.json",
+      "format": {
+        "type": "json",
+        "property": "links"
+      },
+      "transform": [
+        {
+          "type": "lookup",
+          "from": "nodes",
+          "key": "index",
+          "fields": [
+            "source",
+            "target"
+          ],
+          "as": [
+            "sourceNode",
+            "targetNode"
+          ]
+        },
+        {
+          "type": "formula",
+          "as": "top",
+          "expr": "min(datum.sourceNode.row, datum.targetNode.row)"
+        },
+        {
+          "type": "formula",
+          "as": "bottom",
+          "expr": "max(datum.sourceNode.row, datum.targetNode.row)"
+        },
+        {
+          "type": "formula",
+          "as": "topNode",
+          "expr": "datum.sourceNode.row === datum.top ? datum.sourceNode : datum.targetNode"
+        },
+        {
+          "type": "formula",
+          "as": "bottomNode",
+          "expr": "datum.sourceNode.row === datum.bottom ? datum.sourceNode : datum.targetNode"
+        },
+        {
+          "type": "window",
+          "sort": {
+            "field": [
+              "top",
+              "bottom"
+            ],
+            "order": [
+              "ascending",
+              "ascending"
+            ]
+          },
+          "ops": [
+            "row_number"
+          ],
+          "as": [
+            "column"
+          ]
+        },
+        {
+          "type": "formula",
+          "as": "column",
+          "expr": "datum.column - 1"
+        }
+      ]
+    },
+    {
+      "name": "visibleEdges",
+      "source": "edges",
+      "transform": [
+        {
+          "type": "filter",
+          "expr": "datum.column < edgeCount"
+        }
+      ]
+    },
+    {
+      "name": "nodeLines",
+      "source": "visibleEdges",
+      "transform": [
+        {
+          "type": "fold",
+          "fields": [
+            "top",
+            "bottom"
+          ],
+          "as": [
+            "end",
+            "row"
+          ]
+        },
+        {
+          "type": "aggregate",
+          "groupby": [
+            "row"
+          ],
+          "fields": [
+            "column",
+            "column",
+            null
+          ],
+          "ops": [
+            "min",
+            "max",
+            "count"
+          ],
+          "as": [
+            "first",
+            "last",
+            "degree"
+          ]
+        },
+        {
+          "type": "lookup",
+          "from": "nodes",
+          "key": "row",
+          "fields": [
+            "row"
+          ],
+          "as": [
+            "node"
+          ]
+        }
+      ]
+    }
+  ],
+  "scales": [
+    {
+      "name": "x",
+      "type": "linear",
+      "domain": [
+        -1,
+        254
+      ],
+      "range": "width",
+      "nice": false,
+      "zero": false
+    },
+    {
+      "name": "y",
+      "type": "linear",
+      "domain": [
+        -0.5,
+        76.5
+      ],
+      "range": [
+        0,
+        {
+          "signal": "height"
+        }
+      ],
+      "nice": false,
+      "zero": false
+    },
+    {
+      "name": "color",
+      "type": "ordinal",
+      "domain": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "range": {
+        "scheme": "tableau10"
+      }
+    }
+  ],
+  "marks": [
+    {
+      "type": "rule",
+      "from": {
+        "data": "nodeLines"
+      },
+      "encode": {
+        "update": {
+          "x": {
+            "scale": "x",
+            "field": "first"
+          },
+          "x2": {
+            "scale": "x",
+            "field": "last"
+          },
+          "y": {
+            "scale": "y",
+            "field": "row"
+          },
+          "stroke": {
+            "value": "#7f8fa6"
+          },
+          "strokeWidth": {
+            "value": 2
+          },
+          "tooltip": {
+            "signal": "{'Character': datum.node.name, 'Edges shown': datum.degree}"
+          }
+        }
+      }
+    },
+    {
+      "type": "text",
+      "from": {
+        "data": "nodeLines"
+      },
+      "encode": {
+        "update": {
+          "x": {
+            "scale": "x",
+            "field": "first",
+            "offset": -4
+          },
+          "y": {
+            "scale": "y",
+            "field": "row"
+          },
+          "text": {
+            "field": "node.name"
+          },
+          "align": {
+            "value": "right"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "fontSize": {
+            "value": 7
+          },
+          "fill": {
+            "value": "#444"
+          }
+        }
+      }
+    },
+    {
+      "type": "rule",
+      "from": {
+        "data": "visibleEdges"
+      },
+      "encode": {
+        "update": {
+          "x": {
+            "scale": "x",
+            "field": "column"
+          },
+          "y": {
+            "scale": "y",
+            "field": "top"
+          },
+          "y2": {
+            "scale": "y",
+            "field": "bottom"
+          },
+          "stroke": {
+            "scale": "color",
+            "field": "topNode.group"
+          },
+          "strokeWidth": {
+            "value": 1.4
+          },
+          "tooltip": {
+            "signal": "{'From': datum.topNode.name, 'To': datum.bottomNode.name, 'Co-occurrences': datum.value}"
+          }
+        }
+      }
+    }
+  ]
+}
