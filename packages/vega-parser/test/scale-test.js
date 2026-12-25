@@ -215,3 +215,24 @@ tape('Parser parses multi-domain scales with literal values', t => {
 
   t.end();
 });
+
+tape('Parser parses scale domains on fields named like Object.prototype properties', t => {
+  function domainRefs(field) {
+    const spec = {
+      data: [{name: 'table', values: [{[field]: 'a'}]}],
+      scales: [
+        {name: 'plain', type: 'band', domain: {data: 'table', field}},
+        {name: 'sorted', type: 'band', domain: {data: 'table', field, sort: {op: 'count'}}}
+      ]
+    };
+    return parse(spec).operators
+      .filter(op => op.type === 'scale')
+      .map(op => op.params.domain);
+  }
+
+  const expected = domainRefs('x');
+  ['constructor', 'toString', 'hasOwnProperty', '__proto__'].forEach(field => {
+    t.deepEqual(domainRefs(field), expected, field);
+  });
+  t.end();
+});
