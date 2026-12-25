@@ -5,9 +5,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import semver from 'semver';
 
-// Run as an ESM consumer in the temporary project so both imports resolve
-// through the published package's public exports.
-const consumer = `
+const verifyInstall = String.raw`
 import assert from 'node:assert/strict';
 import {parse, version, View} from 'vega';
 import schema from 'vega/vega-schema.json' with {type: 'json'};
@@ -20,7 +18,7 @@ const spec = {
 };
 const view = new View(parse(spec), {renderer: 'none'});
 try {
-  assert.match(await view.toSVG(), /<text\\b[^>]*>release-smoke<\\/text>/);
+  assert.match(await view.toSVG(), /<text\b[^>]*>release-smoke<\/text>/);
 } finally {
   view.finalize();
 }
@@ -35,7 +33,7 @@ function smokeTest(version) {
   try {
     writeFileSync(path.join(cwd, 'package.json'), JSON.stringify({private: true}));
     execFileSync('npm', ['install', '--no-audit', '--no-fund', `vega@${version}`], {cwd, stdio: 'inherit'});
-    execFileSync(process.execPath, ['--input-type=module', '--eval', consumer, version], {cwd, stdio: 'inherit'});
+    execFileSync(process.execPath, ['--input-type=module', '--eval', verifyInstall, version], {cwd, stdio: 'inherit'});
     console.log(`vega@${version} rendered an SVG and loaded the published schema.`);
   } finally {
     rmSync(cwd, {recursive: true, force: true});

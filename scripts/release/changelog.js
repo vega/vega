@@ -8,10 +8,8 @@ function git(...args) {
 
 function mergedPulls(tag) {
   const commits = new Set(git('rev-list', `${tag}..HEAD`).split('\n'));
-  const since = Number(git('log', '-1', '--format=%ct', tag)) * 1000;
+  const tagTime = Number(git('log', '-1', '--format=%ct', tag)) * 1000;
   const pulls = new Map();
-  // Compare merge SHAs so unmerged, backported, and post-checkout PRs do
-  // not enter the draft solely because they were updated during this release.
   for (let page = 1; ; ++page) {
     const batch = JSON.parse(execFileSync('gh', [
       'api', `repos/vega/vega/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=${page}`,
@@ -20,7 +18,7 @@ function mergedPulls(tag) {
     for (const pr of batch) {
       if (pr.merged_at && commits.has(pr.merge_commit_sha)) pulls.set(pr.number, pr);
     }
-    if (batch.length < 100 || Date.parse(batch.at(-1).updated_at) < since) break;
+    if (batch.length < 100 || Date.parse(batch.at(-1).updated_at) < tagTime) break;
   }
   return [...pulls.values()].sort((a, b) => a.number - b.number);
 }
@@ -30,7 +28,7 @@ function draftChangelog() {
   if (report.errors.length) throw new Error(report.errors.join('\n'));
   const sections = {Features: [], Fixes: [], Maintenance: []};
   for (const {number, title, login, type} of mergedPulls(report.tag)) {
-    const kind = /^(\w+)(?:\([^)]*\))?!?:/.exec(title)?.[1];
+    const kind = /^(feat|fix)(?:\([^)]*\))?!?:/.exec(title)?.[1];
     const section = kind === 'feat' ? 'Features' : kind === 'fix' ? 'Fixes' : 'Maintenance';
     const credit = type === 'User' && login ? ` (thanks @${login})` : '';
     const summary = title.replace(/[\r\n]+/g, ' ').replace(/[<>&@]/g, c => `&#${c.charCodeAt(0)};`);
