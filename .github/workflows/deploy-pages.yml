@@ -259,7 +259,10 @@ jobs:
                   pr.head.repo?.id !== context.payload.repository.id ||
                   !pr.labels.some(label => label.name === 'docs-preview')) return;
               const link = `[Download the Vega docs preview](${process.env.ARTIFACT_URL})`;
-              previews = [{ number, message: `${link} (ZIP, available for one day). This run only builds the preview.` }];
+              const workflow = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/workflows/deploy-pages.yml`;
+              const branch = pr.head.ref.replace(/[&<>]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[char]);
+              const instructions = `To publish a live test, a maintainer can open [Deploy Jekyll site to Pages](${workflow}), click **Run workflow**, select <code>${branch}</code>, and confirm. The \`github-pages\` environment must allow that branch.`;
+              previews = [{ number, message: `${link} (ZIP, available for one day).\n\n${instructions}` }];
             } else {
               const base = process.env.PAGE_URL.replace(/\/?$/, '/');
               previews = JSON.parse(process.env.PREVIEWS).map(({ number }) => ({
