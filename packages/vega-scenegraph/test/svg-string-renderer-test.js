@@ -74,6 +74,22 @@ tape('SVGStringRenderer should support descriptions', t => {
   t.end();
 });
 
+tape('SVGStringRenderer should provide a fallback for default graphics object roles', t => {
+  const scene = sceneFromJSON({
+    marktype: 'group',
+    items: [
+      {description: 'Overview', items: []},
+      {description: 'Details', ariaRole: 'region', items: []}
+    ]
+  });
+  const svg = render(scene, 400, 200);
+
+  t.ok(svg.includes('role="graphics-object group" aria-roledescription="group mark container"'));
+  t.ok(svg.includes('aria-label="Overview" role="graphics-object group"'));
+  t.ok(svg.includes('aria-label="Details" role="region"'));
+  t.end();
+});
+
 function guideScene(role, datum, description) {
   const scale = {type: 'band', domain: () => ['a', 'b', 'c']};
   return {
