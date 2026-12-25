@@ -22,9 +22,18 @@ node ../scripts/link-editor-packages.js
 echo "Copying Vega examples and data"
 node ../scripts/copy-editor-preview-examples.js
 
-# Vega-Lite examples are not in this repository; keep its required index empty.
+# The editor starts in Vega-Lite mode. Use examples from the same release as
+# its installed compiler, without downloading the separate Vega release archive.
+echo "Copying Vega-Lite examples"
+vega_lite_version=$(node -p "require('./node_modules/vega-lite/package.json').version")
+archive=$(mktemp)
+trap 'rm -f "$archive"' EXIT
+curl -fsSL --retry 2 -o "$archive" "https://github.com/vega/vega-lite/archive/refs/tags/v${vega_lite_version}.tar.gz"
 mkdir -p public/spec/vega-lite
-echo '{}' > public/spec/vega-lite/index.json
+tar -xzf "$archive" -C public/spec/vega-lite --strip-components=3 "vega-lite-${vega_lite_version}/examples/specs"
+tar -xOzf "$archive" "vega-lite-${vega_lite_version}/site/_data/examples.json" > public/spec/vega-lite/index.json
+rm -f "$archive"
+trap - EXIT
 
 # Build the editor site in the dist folder
 # Build options for disabling sourcemaps/adjusting minification if we go over the 25MB limit on cloudflare
