@@ -9,6 +9,24 @@ function match(t, actual, expect) {
   }
 }
 
+tape('Window recovers the product after a zero leaves the frame', t => {
+  const data = [0, 2, 3, 0, 5, 7].map((v, index) => ({v, index})),
+        df = new Dataflow(),
+        col = df.add(Collect),
+        win = df.add(Window, {
+          sort: compare('index'),
+          frame: [-1, 0],
+          fields: [field('v')],
+          ops: ['product'],
+          pulse: col
+        }),
+        out = df.add(Collect, {pulse: win});
+
+  df.pulse(col, changeset().insert(data)).run();
+  t.deepEqual(out.value.map(tuple => tuple.product_v), [0, 0, 6, 0, 0, 35]);
+  t.end();
+});
+
 tape('Window processes single partition', t => {
   const data = [
     {k:'a', v:1, key:0},

@@ -89,6 +89,24 @@ tape('Aggregate aggregates tuples', t => {
   t.end();
 });
 
+tape('Aggregate recovers the product when the last zero is removed', t => {
+  const data = [{v: 0}, {v: '0'}, {v: 2}, {v: 3}],
+        df = new Dataflow(),
+        col = df.add(Collect),
+        agg = df.add(Aggregate, {fields: [field('v')], ops: ['product'], pulse: col}),
+        out = df.add(Collect, {pulse: agg});
+
+  df.pulse(col, changeset().insert(data)).run();
+  t.equal(out.value[0].product_v, 0);
+
+  df.pulse(col, changeset().remove(data[0])).run();
+  t.equal(out.value[0].product_v, 0);
+
+  df.pulse(col, changeset().remove(data[1])).run();
+  t.equal(out.value[0].product_v, 6);
+  t.end();
+});
+
 tape('Aggregate handles count aggregates', t => {
   const data = [
     {foo:0, bar:1},
