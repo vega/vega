@@ -156,3 +156,55 @@ tape('Crossfilter excludes null values without hiding in-range rows', t => {
   t.deepEqual(out.value.map(d => d.temp), [-6, 4, -2, 9, 12, -9, 7]);
   t.end();
 });
+
+tape('Crossfilter reindexes modified tuples without removals', t => {
+  const data = [{id: 1, v: 1}, {id: 2, v: 5}, {id: 3, v: 9}];
+
+  const v = field('v'),
+        df = new Dataflow(),
+        q = df.add([0, 6]),
+        c0 = df.add(Collect),
+        cf = df.add(CrossFilter, {fields: [v], query: [q], pulse: c0}),
+        rf = df.add(ResolveFilter, {ignore: 0, filter: cf, pulse: cf}),
+        out = df.add(Collect, {pulse: rf});
+
+  df.pulse(c0, changeset().insert(data)).run();
+  t.deepEqual(out.value.map(d => d.id), [1, 2]);
+
+  // -- move an in-range value out of range
+  df.pulse(c0, changeset().modify(data[1], 'v', 8)).run();
+  t.deepEqual(out.value.map(d => d.id), [1]);
+
+  // -- move it back into range
+  df.pulse(c0, changeset().modify(data[1], 'v', 3)).run();
+  t.deepEqual(out.value.map(d => d.id).sort(), [1, 2]);
+
+  t.end();
+});
+
+tape('Crossfilter reindexing one field keeps other dimensions', t => {
+  const data = [{a: 1, b: 1}, {a: 2, b: 9}, {a: 3, b: 2}];
+
+  const a = field('a'),
+        b = field('b'),
+        df = new Dataflow(),
+        qa = df.add([0, 5]),
+        qb = df.add([0, 5]),
+        c0 = df.add(Collect),
+        cf = df.add(CrossFilter, {fields: [a, b], query: [qa, qb], pulse: c0}),
+        rf = df.add(ResolveFilter, {ignore: 0, filter: cf, pulse: cf}),
+        out = df.add(Collect, {pulse: rf});
+
+  df.pulse(c0, changeset().insert(data)).run();
+  t.deepEqual(out.value.map(d => d.a).sort(), [1, 3]);
+
+  // -- modify field a only: the b filter must still exclude a: 2
+  df.pulse(c0, changeset().modify(data[1], 'a', 4)).run();
+  t.deepEqual(out.value.map(d => d.a).sort(), [1, 3]);
+
+  // -- move a out of range for a tuple that passes b
+  df.pulse(c0, changeset().modify(data[2], 'a', 7)).run();
+  t.deepEqual(out.value.map(d => d.a), [1]);
+
+  t.end();
+});

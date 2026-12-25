@@ -72,8 +72,9 @@ inherits(CrossFilter, Transform, {
           out = (output.rem = output.add),
           mod = output.mod,
           m = query.length,
-          adds = {};
-    let add, index, key, mods, remMap, modMap, i, n, f;
+          adds = {},
+          modMap = {};
+    let add, index, key, mods, remMap = {}, i, k, n, f;
 
     // set prev to current state
     prev.set(curr);
@@ -90,7 +91,6 @@ inherits(CrossFilter, Transform, {
 
     // if pulse has modified tuples, create an index map
     if (pulse.mod.length) {
-      modMap = {};
       for (mods=pulse.mod, i=0, n=mods.length; i<n; ++i) {
         modMap[mods[i]._index] = 1;
       }
@@ -105,7 +105,12 @@ inherits(CrossFilter, Transform, {
           indices[key] = index = SortedIndex();
           adds[key] = add = index.insert(f, pulse.source, 0);
         }
-        dims[i] = Dimension(index, i, query[i]).onAdd(add, curr);
+        dims[i] = Dimension(index, i, query[i]);
+        // clear stale filter state for this dimension, skipping removed tuples
+        for (k=0, n=bits.data().length; k<n; ++k) {
+          if (!remMap[k]) curr[k] &= dims[i].zero;
+        }
+        dims[i].onAdd(add, curr);
       }
     }
 
