@@ -238,6 +238,11 @@ export default class SVGRenderer extends Renderer {
       } else {
         // IN-PLACE UPDATE
         this._update(mdef, item._svg, item);
+        // Axis and legend containers also derive their ARIA label from this item.
+        if ((mark.role === 'axis' || mark.role === 'legend')
+            && item === mark.items[0] && mark._svg) {
+          updateAriaMarkAttributes(mark._svg, mark);
+        }
       }
       item._update = id;
     }
@@ -671,6 +676,16 @@ function setStyle(el, name, value) {
       el.style.setProperty(name, str);
     }
     values[name] = value;
+  }
+}
+
+function updateAriaMarkAttributes(el, mark) {
+  const attrs = ariaMarkAttributes(mark);
+  for (const key in attrs) {
+    const value = attrs[key];
+    if (el.getAttribute(key) !== (value == null ? null : String(value))) {
+      setAttribute(el, key, value);
+    }
   }
 }
 
