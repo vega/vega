@@ -1,6 +1,5 @@
-# Build PR code without deployment credentials. The label check saves build
-# time; editor-preview-deploy.yml independently verifies what can be published.
-# Keep the workflow name stable for the publisher's workflow_run filter.
+# Build without Cloudflare credentials. The deploy workflow checks labels again.
+# Update the workflow_run filter if this name changes.
 name: Editor preview (forked PRs) - Build
 run-name: "Editor preview for PR #${{ github.event.number }} (${{ github.event.action }})"
 
@@ -38,16 +37,13 @@ jobs:
         ${{ github.event.pull_request.head.repo.id == github.event.repository.id &&
             github.event.pull_request.base.ref == 'main' &&
             contains(github.event.pull_request.labels.*.name, 'docs-preview') }}
-      # Skip the root postinstall script (dataset rsync); not needed for the
-      # editor preview build.
+      # The preview uses checked-in datasets.
       DISABLE_POSTINSTALL_SCRIPT: 1
       NOYARNPOSTINSTALL: 1
     steps:
       - name: Checkout PR head
         uses: actions/checkout@v7
         with:
-          # Explicitly check out the source repo and head SHA so PR code runs
-          # without any repository credentials.
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
@@ -62,8 +58,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Clones vega/editor, links every local Vega package into it, and
-      # builds the editor site to editor/dist with the local Vega changes.
+      # Use Vega packages from the PR in the editor build.
       - name: Build editor preview
         run: npm run build-editor-preview
 

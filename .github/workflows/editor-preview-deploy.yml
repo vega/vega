@@ -1,5 +1,4 @@
-# Publish only static artifacts from the PR build. This trusted workflow never
-# checks out or runs PR code. Use the existing Cloudflare Direct Upload project.
+# Upload static build artifacts to the Cloudflare Direct Upload project.
 name: Cloudflare PR preview - Deploy
 
 on:
@@ -27,7 +26,7 @@ jobs:
         with:
           script: |
             const run = context.payload.workflow_run;
-            // The title only identifies a candidate. GitHub metadata must match the run.
+            // Match the PR named in the title against the run's repository, branch, and SHA.
             const match = /^Editor preview for PR #(\d+) \((labeled|unlabeled|synchronize|reopened|closed)\)$/.exec(run.display_title);
             if (!match) return;
             const number = Number(match[1]);
@@ -59,8 +58,7 @@ jobs:
               }
               core.setOutput('artifact', artifact);
             } else {
-              // Repoint an existing public alias to an unavailable page. Do not
-              // create a Cloudflare deployment for PRs that never had a preview.
+              // Retire aliases with an existing preview comment.
               if (!existing || existing.body.includes('<!-- vega-preview-retired -->')) return;
               core.setOutput('retire', 'true');
             }
