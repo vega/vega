@@ -61,7 +61,6 @@
     "rollup": "^4.62.2",
     "rollup-plugin-bundle-size": "^1.0.3",
     "semver": "^6.3.1",
-    "release:smoke": "node scripts/release/smoke.js",
     "serve": "^14.2.6",
     "tape": "^5.10.2",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
