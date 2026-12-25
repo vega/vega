@@ -3,59 +3,83 @@ import {cpus} from 'node:os';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 
-const seed = 123456789;
-const size = 10000;
 const warmups = 5;
 const iterations = 15;
+const processes = 3;
 
-async function measure() {
+const seed = 123456789;
+const size = 10_000;
+const width = 500;
+const panOffset = 0.1;
+
+function createScatterplot(vega) {
+  // Vega ingests the input objects, so start each view with fresh data.
+  const random = vega.randomLCG(seed);
+  const values = Array.from({length: size}, () => ({x: random(), y: random()}));
+  const spec = {
+    width,
+    height: 500,
+    autosize: 'none',
+    signals: [{name: 'offset', value: 0}],
+    data: [{name: 'points', values}],
+    scales: [{
+      name: 'x', type: 'linear', zero: false, range: 'width',
+      domain: {signal: '[offset, offset + 1]'}
+    }],
+    marks: [{
+      name: 'symbols', type: 'symbol', from: {data: 'points'},
+      encode: {
+        enter: {y: {signal: 'datum.y * 500'}},
+        update: {x: {scale: 'x', field: 'x'}}
+      }
+    }]
+  };
+  return {spec, firstX: values[0].x * width};
+}
+
+function assertSymbols(view, expectedX) {
+  const symbols = view.data('symbols');
+  assert.equal(symbols.length, size);
+  assert.ok(Math.abs(symbols[0].x - expectedX) < 1e-6);
+}
+
+async function measureScatterplot(vega, logger) {
+  const {spec, firstX} = createScatterplot(vega);
+
+  const initStart = performance.now();
+  const view = new vega.View(vega.parse(spec), {renderer: 'none', logger});
+  try {
+    await view.runAsync();
+    const init = performance.now() - initStart;
+    assertSymbols(view, firstX);
+
+    const panStart = performance.now();
+    await view.signal('offset', panOffset).runAsync();
+    const pan = performance.now() - panStart;
+    assertSymbols(view, firstX - panOffset * width);
+
+    assert.ok([init, pan].every(ms => Number.isFinite(ms) && ms > 0));
+    return {scatter_init: init, scatter_pan: pan};
+  } finally {
+    view.finalize();
+  }
+}
+
+async function collectSamples() {
   const vega = await import('vega');
   const logger = vega.logger(vega.Error, undefined, (_, level, args) => {
     throw new Error(args.join(' '));
   });
-  const samples = {scatter_init: [], scatter_pan: []};
 
-  for (let i = -warmups; i < iterations; ++i) {
-    // Vega ingests the input objects, so start each view with fresh data.
-    const random = vega.randomLCG(seed);
-    const values = Array.from({length: size}, () => ({x: random(), y: random()}));
-    const spec = {
-      width: 500, height: 500, autosize: 'none',
-      signals: [{name: 'offset', value: 0}],
-      data: [{name: 'points', values}],
-      scales: [{
-        name: 'x', type: 'linear', zero: false, range: 'width',
-        domain: {signal: '[offset, offset + 1]'}
-      }],
-      marks: [{
-        name: 'symbols', type: 'symbol', from: {data: 'points'},
-        encode: {
-          enter: {y: {signal: 'datum.y * 500'}},
-          update: {x: {scale: 'x', field: 'x'}}
-        }
-      }]
-    };
+  for (let i = 0; i < warmups; ++i) {
+    await measureScatterplot(vega, logger);
+  }
 
-    const start = performance.now();
-    const view = new vega.View(vega.parse(spec), {renderer: 'none', logger});
-    await view.runAsync();
-    const init = performance.now() - start;
-
-    assert.equal(view.data('symbols').length, size);
-    const x = values[0].x * 500;
-    assert.ok(Math.abs(view.data('symbols')[0].x - x) < 1e-6);
-
-    const panStart = performance.now();
-    await view.signal('offset', 0.1).runAsync();
-    const pan = performance.now() - panStart;
-
-    assert.equal(view.data('symbols').length, size);
-    assert.ok(Math.abs(view.data('symbols')[0].x - (x - 50)) < 1e-6);
-    view.finalize();
-    assert.ok([init, pan].every(ms => Number.isFinite(ms) && ms > 0));
-    if (i >= 0) {
-      samples.scatter_init.push(init);
-      samples.scatter_pan.push(pan);
+  const samples = {};
+  for (let i = 0; i < iterations; ++i) {
+    const timings = await measureScatterplot(vega, logger);
+    for (const [name, ms] of Object.entries(timings)) {
+      (samples[name] ??= []).push(ms);
     }
   }
   return samples;
@@ -63,6 +87,23 @@ async function measure() {
 
 function median(values) {
   return values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
+}
+
+function runSuite() {
+  // Repeat serially in fresh processes to capture variation between V8 instances.
+  const samples = Array.from({length: processes}, () => JSON.parse(
+    execFileSync(process.execPath, [process.argv[1], '--sample'], {encoding: 'utf8'})
+  ));
+  const results = Object.keys(samples[0]).map(name => {
+    const medians = samples.map(run => median(run[name]));
+    return {name, medians, duration: median(medians)};
+  });
+  return {
+    suite: 'v1', timestamp: Math.floor(Date.now() / 1000), unit: 'millisecond',
+    sha: process.env.GITHUB_SHA, image: process.env.ImageVersion,
+    node: process.version, v8: process.versions.v8, cpu: cpus()[0].model,
+    seed, size, warmups, iterations, results, samples
+  };
 }
 
 function datadogMetrics(report) {
@@ -85,21 +126,7 @@ if (process.argv[2] === '--metrics') {
   const report = JSON.parse(readFileSync(0, 'utf8'));
   process.stdout.write(JSON.stringify(datadogMetrics(report)));
 } else if (process.argv[2] === '--sample') {
-  process.stdout.write(JSON.stringify(await measure()));
+  process.stdout.write(JSON.stringify(await collectSamples()));
 } else {
-  // Repeat serially in fresh processes to capture variation between V8 instances.
-  const samples = Array.from({length: 3}, () => JSON.parse(
-    execFileSync(process.execPath, [process.argv[1], '--sample'], {encoding: 'utf8'})
-  ));
-  const results = Object.keys(samples[0]).map(name => {
-    const medians = samples.map(run => median(run[name]));
-    return {name, medians, duration: median(medians)};
-  });
-  const report = {
-    suite: 'v1', timestamp: Math.floor(Date.now() / 1000), unit: 'millisecond',
-    sha: process.env.GITHUB_SHA, image: process.env.ImageVersion,
-    node: process.version, v8: process.versions.v8, cpu: cpus()[0].model,
-    seed, size, warmups, iterations, results, samples
-  };
-  process.stdout.write(JSON.stringify(report, null, 2) + '\n');
+  process.stdout.write(JSON.stringify(runSuite(), null, 2) + '\n');
 }
