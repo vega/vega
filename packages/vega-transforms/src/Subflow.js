@@ -20,6 +20,7 @@ inherits(Subflow, Operator, {
    * @param {Transform} target - A transform that receives the subflow of tuples.
    */
   connect(target) {
+    this.parentSignal = target.parentSignal;
     this.detachSubflow = target.detachSubflow;
     this.targets().add(target);
     return (target.source = this);
