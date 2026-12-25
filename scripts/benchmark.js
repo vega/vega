@@ -75,7 +75,7 @@ function datadogMetrics(report) {
       points: [{timestamp: report.timestamp, value: duration}],
       tags: [
         'service:vega', 'env:ci', `suite:${report.suite}`, `runtime:node${major}`,
-        'runner:linux_x64', 'cadence:nightly', `case:${name}`
+        'runner:linux_x64', 'cadence:scheduled', `case:${name}`
       ]
     }))
   };

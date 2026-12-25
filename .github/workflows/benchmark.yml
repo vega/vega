@@ -2,7 +2,7 @@ name: Vega benchmarks
 
 on:
   schedule:
-    - cron: '17 4 * * *'
+    - cron: '17 4,10,16,22 * * *'
   workflow_dispatch:
 
 permissions:
@@ -29,7 +29,7 @@ jobs:
           DISABLE_POSTINSTALL_SCRIPT: 1
       - run: npx lerna run build --scope vega --include-dependencies
 
-      - name: Measure scatterplot initialization and pan
+      - name: Run benchmark suite
         run: |
           node scripts/benchmark.js > benchmark.json
           jq -r '.results[] | "- \(.name) — \(.duration) ms"' benchmark.json >> "$GITHUB_STEP_SUMMARY"
@@ -41,7 +41,7 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-      - name: Submit nightly medians to Datadog
+      - name: Submit benchmark medians to Datadog
         if: github.event_name == 'schedule' && github.ref == 'refs/heads/main' && github.repository == 'vega/vega'
         env:
           DD_API_KEY: ${{ secrets.DD_API_KEY }}
