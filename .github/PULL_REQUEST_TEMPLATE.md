@@ -14,16 +14,24 @@ or `chore`.
 - `docs: clarify how to install Vega`
 
 For a breaking change, add `!` before the colon and explain who is affected and
-how to migrate in the Changes section.
+how to migrate in the Release impact section.
 -->
 
 ## Motivation
 
-<!-- Link the relevant issue, or describe what you were doing with Vega and why this change helps. If your change would modify the Vega language or types (as opposed to only runtime behavior), please start by opening or referencing an issue instead of opening a PR directly. -->
+<!-- In one or two sentences, describe the use case or problem and why this change helps. Link the relevant issue if there is one. If your change would modify the Vega language or types (as opposed to only runtime behavior), please start by opening or referencing an issue instead of opening a PR directly. -->
 
 ## Changes
 
 <!-- Summarize what changed. -->
+
+## Release impact
+
+<!-- In one sentence, describe what users will notice, if anything. Consider existing Vega specs, JavaScript callers, and TypeScript users. -->
+
+Breaking change (Yes / No / Unsure):
+
+<!-- If Yes, add `!` before the colon in the PR title, as in `feat(vega-view)!: change the default renderer`. Explain who is affected and how to migrate. If Unsure, briefly describe what might break. -->
 
 ## Type of change
 
