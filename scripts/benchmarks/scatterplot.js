@@ -1,43 +1,49 @@
 import assert from 'node:assert/strict';
 
-export const scatterplotFixture = {seed: 123456789, size: 10_000};
+export const scatterplotFixture = {seed: 123_456_789, size: 10_000};
 const {seed, size} = scatterplotFixture;
-const width = 500;
-const panOffset = 0.1;
+const chartSizePixels = 500;
+const xDomainSpan = 1;
+const initialXOffset = 0;
+const pannedXOffset = 0.1;
+const positionTolerancePixels = 1e-6;
 
 function createScatterplot(vega) {
   // Vega ingests the input objects, so start each view with fresh data.
   const random = vega.randomLCG(seed);
   const values = Array.from({length: size}, () => ({x: random(), y: random()}));
   const spec = {
-    width,
-    height: 500,
+    width: chartSizePixels,
+    height: chartSizePixels,
     autosize: 'none',
-    signals: [{name: 'offset', value: 0}],
+    signals: [{name: 'offset', value: initialXOffset}],
     data: [{name: 'points', values}],
     scales: [{
       name: 'x', type: 'linear', zero: false, range: 'width',
-      domain: {signal: '[offset, offset + 1]'}
+      domain: {signal: `[offset, offset + ${xDomainSpan}]`}
     }],
     marks: [{
       name: 'symbols', type: 'symbol', from: {data: 'points'},
       encode: {
-        enter: {y: {signal: 'datum.y * 500'}},
+        enter: {y: {signal: `datum.y * ${chartSizePixels}`}},
         update: {x: {scale: 'x', field: 'x'}}
       }
     }]
   };
-  return {spec, firstX: values[0].x * width};
+  const pixelsPerDomainUnit = chartSizePixels / xDomainSpan;
+  const firstX = (values[0].x - initialXOffset) * pixelsPerDomainUnit;
+  const panDistancePixels = (pannedXOffset - initialXOffset) * pixelsPerDomainUnit;
+  return {spec, firstX, panDistancePixels};
 }
 
 function assertSymbols(view, expectedX) {
   const symbols = view.data('symbols');
   assert.equal(symbols.length, size);
-  assert.ok(Math.abs(symbols[0].x - expectedX) < 1e-6);
+  assert.ok(Math.abs(symbols[0].x - expectedX) < positionTolerancePixels);
 }
 
 export async function measureScatterplot(vega, logger) {
-  const {spec, firstX} = createScatterplot(vega);
+  const {spec, firstX, panDistancePixels} = createScatterplot(vega);
 
   const initStart = performance.now();
   const view = new vega.View(vega.parse(spec), {renderer: 'none', logger});
@@ -47,9 +53,9 @@ export async function measureScatterplot(vega, logger) {
     assertSymbols(view, firstX);
 
     const panStart = performance.now();
-    await view.signal('offset', panOffset).runAsync();
+    await view.signal('offset', pannedXOffset).runAsync();
     const pan = performance.now() - panStart;
-    assertSymbols(view, firstX - panOffset * width);
+    assertSymbols(view, firstX - panDistancePixels);
 
     assert.ok([init, pan].every(ms => Number.isFinite(ms) && ms > 0));
     return {scatter_init: init, scatter_pan: pan};

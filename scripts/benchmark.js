@@ -7,6 +7,7 @@ const warmups = 5;
 const iterations = 15;
 // Three is the smallest sample whose median resists one unusually slow process.
 const processCount = 3;
+const millisecondsPerSecond = 1_000;
 
 // Each workload returns elapsed milliseconds keyed by case name.
 const workloads = [measureScatterplot];
@@ -58,7 +59,7 @@ function runBenchmarkSuite() {
     return {name, medians, duration: median(medians)};
   });
   return {
-    suite: 'v1', timestamp: Math.floor(Date.now() / 1000), unit: 'millisecond',
+    suite: 'v1', timestamp: Math.floor(Date.now() / millisecondsPerSecond), unit: 'millisecond',
     sha: process.env.GITHUB_SHA, image: process.env.ImageVersion,
     node: process.version, v8: process.versions.v8, cpu: cpus()[0].model,
     ...scatterplotFixture, warmups, iterations, results, samples
