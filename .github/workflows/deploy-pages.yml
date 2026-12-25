@@ -4,24 +4,113 @@ on:
   push:
     branches: ["main"]
   workflow_dispatch:
+  pull_request:
+    branches: ["main"]
+    types: [labeled, synchronize, reopened]
+    paths:
+      - '.github/workflows/deploy-pages.yml'
+      - '.github/workflows/request-docs-preview.yml'
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
-  group: "pages"
+  group: ${{ github.event_name == 'pull_request' && format('docs-preview-check-{0}', github.event.number) || 'pages' }}
   cancel-in-progress: false
 
 jobs:
-  build:
+  plan:
+    if: >-
+      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.id == github.event.repository.id &&
+       contains(github.event.pull_request.labels.*.name, 'docs-preview') &&
+       (github.event.action != 'labeled' || github.event.label.name == 'docs-preview'))
+    runs-on: ubuntu-latest
+    permissions:
+      pages: read
+      pull-requests: read
+    outputs:
+      previews: ${{ steps.prs.outputs.previews }}
+      origin: ${{ steps.pages.outputs.origin }}
+      base_path: ${{ steps.prs.outputs.base_path }}
+    steps:
+      - id: pages
+        uses: actions/configure-pages@v6
+      - id: prs
+        uses: actions/github-script@v9
+        env:
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        with:
+          script: |
+            // A PR run only builds a downloadable artifact for that PR.
+            const prs = context.eventName === 'pull_request'
+              ? [context.payload.pull_request]
+              : await github.paginate(github.rest.pulls.list, {
+                  ...context.repo, state: 'open', base: 'main', sort: 'created', direction: 'asc', per_page: 100,
+                });
+            const eligible = prs.filter(pr =>
+              pr.state === 'open' && pr.base.ref === 'main' &&
+              pr.head.repo?.id === context.payload.repository.id &&
+              pr.labels.some(label => label.name === 'docs-preview')
+            );
+            if (eligible.length > 5) core.warning('Publishing the five oldest eligible docs previews.');
+            core.setOutput('previews', eligible.slice(0, 5).map(pr => ({ number: pr.number, sha: pr.head.sha })));
+            core.setOutput('base_path', process.env.PAGES_BASE_PATH.replace(/\/$/, ''));
+
+  preview:
+    needs: plan
+    if: needs.plan.outputs.previews != '[]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pages: read # for actions/configure-pages
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.previews) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          working-directory: docs
+      - name: Build Jekyll preview
+        working-directory: docs
+        env:
+          PREVIEW_ORIGIN: ${{ needs.plan.outputs.origin }}
+          PREVIEW_PATH: ${{ needs.plan.outputs.base_path }}/pr-previews/${{ matrix.number }}
+          JEKYLL_ENV: production
+        run: |
+          ruby -rjson -e 'puts JSON.generate(url: ENV.fetch("PREVIEW_ORIGIN"), baseurl: ENV.fetch("PREVIEW_PATH"))' > "$RUNNER_TEMP/preview.yml"
+          bundle install
+          bundle exec jekyll build --config "_config.yml,$RUNNER_TEMP/preview.yml" --destination "$RUNNER_TEMP/preview"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: docs-preview-${{ github.run_attempt }}-${{ matrix.number }}
+          path: ${{ runner.temp }}/preview
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    needs: [plan, preview]
+    if: >-
+      !cancelled() && github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main' && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      pages: read
+      pull-requests: read
+    outputs:
+      previews: ${{ steps.current.outputs.previews }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
+          ref: refs/heads/main
           fetch-depth: 0  # Need full history to checkout from old commit
           persist-credentials: false
 
@@ -39,6 +128,64 @@ jobs:
           source: ./docs
           destination: ./_site
 
+      - name: Check current previews
+        id: current
+        uses: actions/github-script@v9
+        env:
+          PLANNED_PREVIEWS: ${{ needs.plan.outputs.previews }}
+        with:
+          script: |
+            const planned = JSON.parse(process.env.PLANNED_PREVIEWS);
+            const previews = [];
+            const artifacts = planned.length ? await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+              ...context.repo, run_id: context.runId, per_page: 100,
+            }) : [];
+            for (const { number, sha } of planned) {
+              const artifact = artifacts.find(item =>
+                item.name === `docs-preview-${process.env.GITHUB_RUN_ATTEMPT}-${number}` && !item.expired
+              );
+              if (!artifact) {
+                core.warning(`No built docs preview for PR #${number}.`);
+                continue;
+              }
+              const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: number });
+              if (pr.state === 'open' && pr.base.ref === 'main' && pr.head.sha === sha &&
+                  pr.head.repo?.id === context.payload.repository.id &&
+                  pr.labels.some(label => label.name === 'docs-preview')) {
+                previews.push({ number, artifact: artifact.name });
+              }
+            }
+            core.setOutput('previews', previews);
+
+      - uses: actions/download-artifact@v8
+        if: steps.current.outputs.previews != '[]'
+        with:
+          pattern: docs-preview-${{ github.run_attempt }}-*
+          path: preview-artifacts
+
+      - name: Add the previews to the Pages site
+        if: steps.current.outputs.previews != '[]'
+        env:
+          PREVIEWS: ${{ steps.current.outputs.previews }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import shutil
+          from pathlib import Path
+
+          destination = Path('_site/pr-previews')
+          destination.mkdir()
+          for preview in json.loads(os.environ['PREVIEWS']):
+              source = Path('preview-artifacts', preview['artifact'])
+              if source.is_symlink() or not (source / 'index.html').is_file():
+                  raise SystemExit(f'Missing preview HTML for PR #{preview["number"]}')
+              for path in source.rglob('*'):
+                  if path.is_symlink() or not (path.is_dir() or path.is_file()):
+                      raise SystemExit(f'Unexpected file type in {source}')
+              shutil.move(source, destination / str(preview['number']))
+          PY
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
 
@@ -48,6 +195,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     needs: build
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     permissions:
       pages: write
       id-token: write
@@ -55,3 +204,32 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+  comment:
+    needs: [build, deploy]
+    if: needs.build.outputs.previews != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@v9
+        env:
+          PREVIEWS: ${{ needs.build.outputs.previews }}
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+        with:
+          script: |
+            const marker = '<!-- vega-docs-preview -->';
+            const base = process.env.PAGE_URL.replace(/\/?$/, '/');
+            for (const { number } of JSON.parse(process.env.PREVIEWS)) {
+              const url = new URL(`pr-previews/${number}/`, base);
+              const body = `${marker}\n[View the Vega docs preview](${url})`;
+              const options = { ...context.repo, issue_number: number };
+              const comments = await github.paginate(github.rest.issues.listComments, options);
+              const existing = comments.find(comment =>
+                comment.user?.login === 'github-actions[bot]' && comment.body?.startsWith(marker)
+              );
+              if (!existing) await github.rest.issues.createComment({ ...options, body });
+              else if (existing.body !== body) {
+                await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body });
+              }
+            }

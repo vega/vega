@@ -1,20 +1,15 @@
 # Vega docs preview pilot
 
-This proof of concept uses a dedicated GitHub Pages repository and GitHub Actions to render docs for up to five open `vega/vega` PRs. A PR qualifies when it targets `main`, comes from a branch in `vega/vega`, and carries the `docs-preview` label. The pilot runs on demand and lists links in the Actions run summary and at the preview site root.
+Add `docs-preview` to an open PR targeting `main` from a branch in `vega/vega`. After Pages deploys, the PR gets a comment pointing to `https://vega.github.io/vega/pr-previews/<PR number>/`. Pushes refresh the preview at this URL. Removing the label or closing the PR drops its preview from the next successful Pages deployment.
 
-## Run the pilot
+## Verify the pilot
 
-1. Set up a dedicated public repository with its own HTTPS Pages origin. Use a different GitHub organization or account, or a custom hostname reserved for previews. A second repository at `vega.github.io` shares the production browser origin. Use the preview origin solely for PR content.
-2. Set **Settings → Pages → Source** to **GitHub Actions**. Restrict the `github-pages` deployment environment to the preview repository’s default branch. Set the Actions repository variable `DOCS_PREVIEW_PILOT` to `true`.
-3. Copy `preview.yml` into `.github/workflows/` on the **preview repository’s default branch**. The copy in Vega sits outside `.github/workflows/` so the pilot runs only where it is set up.
-4. Create the `docs-preview` label in `vega/vega` if needed. Add it to a same-repository test PR, then run **Vega docs preview pilot** from the preview repository’s Actions tab. Open the deployed preview links from the run summary. Use a PR that includes the projection script path fix when checking the projections example.
+1. Create the `docs-preview` label if needed. Before merge, apply it to the PR that changes the workflows. Its **Deploy Jekyll site to Pages** run should produce a downloadable `docs-preview-*` artifact. Check the generated HTML for the preview path and confirm that the run has no Pages deployment.
+2. Once the workflows are on `main`, add the label to two same-repository PRs. Follow the comments to both previews. Check navigation, styles, and the projections example. Open the production docs and check an existing release archive link.
+3. Push a docs edit to the first PR and remove the label from the second. After Pages deploys, the first URL should show the edit and the second should return 404. Repeat with a closed PR. Applying the label to a fork PR should produce neither a preview nor a preview comment.
 
-Try with two labeled PRs. Check the docs navigation, styles, and an interactive example with a dataset. Then push a change to one PR, remove the other’s label, and rerun the pilot. The first URL should show the new content and the second should return 404. Repeat for a closed PR and check that a fork PR bearing the label is excluded.
+## How publishing works
 
-## Publishing design
+The label workflow dispatches the Pages workflow on `main` using the repository token. It reads event metadata and never checks out PR code. The Pages workflow builds up to five eligible previews from their exact head SHAs in separate jobs with read-only permissions and no deployment secrets. The production build restores the legacy release archives and rebuilds `main`. Before assembling the Pages artifact, it rechecks each preview’s PR state, label, and SHA. A failed preview build is omitted, and production and the other successful previews can still publish. The Pages concurrency group serializes deployments, and each deployment reconciles the current set of eligible previews.
 
-- The preview repository reads the public Vega PR list. A separate build job checks out each selected head SHA, without persisting credentials, and uses the Jekyll dependencies and checked-in Vega bundles from that revision. The job has read-only permissions and receives no deployment secrets. The pilot omits the legacy release archives restored by the production workflow.
-- A packaging job queries current PR state before accepting each artifact. It assembles a fresh site with one directory per PR. A dedicated Pages job publishes the full site using `upload-pages-artifact` and `deploy-pages`, with write access scoped to that site. Production keeps its own Pages workflow. Pages replaces the previous preview site, so an ineligible PR disappears on the next successful run. A failed build leaves the last site live and the pilot reports failure.
-- Each preview gets a distinct path. All previews share the dedicated preview origin, so the pilot assumes maintainers trust the same-repository branches they opt in. GitHub Pages serves the deployed output publicly.
-
-For launch, add a workflow on Vega’s default branch that dispatches the pilot workflow on `labeled`, `unlabeled`, `synchronize`, `reopened`, and `closed` events relevant to `docs-preview`. It can use `pull_request_target` for metadata-only routing and must never check out PR code. Use a GitHub App installation limited to the preview repository with `Actions: write` for `workflow_dispatch`. Add a scheduled reconciliation to recover from missed events. Update a single PR comment using the result of a successful deployment, and make cleanup independent of individual build failures before enabling the workflow for regular use. The pilot needs no cross-repository write credentials because dispatch and verification are manual.
+The previews are public and their scripts share a browser origin with Vega’s live Pages sites. Apply the label to same-repository PRs whose content you trust, including follow-up pushes. The pilot builds the checked-in Vega bundles, matching the production docs build.
