@@ -13,17 +13,24 @@ or `chore`.
 - `chore(build): remove unused build dependencies`
 - `docs: clarify how to install Vega`
 
-For a breaking change, add `!` before the colon and explain who is affected and
-how to migrate in the Changes section.
+For breaking changes, see Release impact below.
 -->
 
 ## Motivation
 
-<!-- Link the relevant issue, or describe what you were doing with Vega and why this change helps. If your change would modify the Vega language or types (as opposed to only runtime behavior), please start by opening or referencing an issue instead of opening a PR directly. -->
+<!-- Briefly describe the use case and why this helps. Link any relevant issue. Open or reference an issue first for changes to the Vega language or types. -->
 
 ## Changes
 
 <!-- Summarize what changed. -->
+
+## Release impact
+
+<!-- What changes for users? Share a real-world Vega spec (a reduced version is fine) or a short API example. For internal changes, say what changed and why. -->
+
+Breaking change (Yes / No / Unsure):
+
+<!-- If Yes, add `!` before the colon in the PR title and explain who is affected and how to migrate. If Unsure, say what might break. -->
 
 ## Type of change
 
@@ -40,4 +47,4 @@ how to migrate in the Changes section.
 
 ## How to verify
 
-<!-- Give reviewers the steps to try and the expected result. Where applicable, include a minimal Vega specification (whether or not this is a visual change) and/or a https://vega.github.io/editor link; before-and-after screenshots are optional depending on whether there is a visual change. A branch preview will be provided to all PRs after they have been triaged by a maintainer, so you can point out what to look for even if the preview has not been posted yet. -->
+<!-- Give steps and expected results for the example or branch preview. Editor links and before-and-after screenshots are welcome. Branch previews are posted after triage. -->
