@@ -50,16 +50,7 @@ jobs:
             echo "::warning::DD_API_KEY unavailable. Benchmark retained as an artifact only."
             exit 0
           fi
-          jq '{
-            series: [. as $run | .results[] | {
-              metric: "vega.benchmark.duration",
-              type: 3,
-              unit: $run.unit,
-              points: [{timestamp: $run.timestamp, value: .duration}],
-              tags: ["service:vega", "env:ci", "suite:\($run.suite)", "runtime:node24",
-                     "runner:linux_x64", "cadence:nightly", "case:\(.name)"]
-            }]
-          }' benchmark.json > metrics.json
+          node scripts/benchmark.js --metrics < benchmark.json > metrics.json
           curl --fail-with-body --silent --show-error --retry 3 --max-time 30 \
             -H "DD-API-KEY: $DD_API_KEY" -H 'Content-Type: application/json' \
             --data-binary @metrics.json https://api.datadoghq.com/api/v2/series

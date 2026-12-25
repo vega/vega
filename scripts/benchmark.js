@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {cpus} from 'node:os';
 import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
 
 const seed = 123456789;
 const size = 10000;
@@ -27,7 +28,7 @@ async function measure() {
         domain: {signal: '[offset, offset + 1]'}
       }],
       marks: [{
-        type: 'symbol', from: {data: 'points'},
+        name: 'symbols', type: 'symbol', from: {data: 'points'},
         encode: {
           enter: {y: {signal: 'datum.y * 500'}},
           update: {x: {scale: 'x', field: 'x'}}
@@ -40,17 +41,16 @@ async function measure() {
     await view.runAsync();
     const init = performance.now() - start;
 
-    const symbols = () => view.scenegraph().root.items[0].items[0].items;
-    assert.equal(symbols().length, size);
+    assert.equal(view.data('symbols').length, size);
     const x = values[0].x * 500;
-    assert.ok(Math.abs(symbols()[0].x - x) < 1e-6);
+    assert.ok(Math.abs(view.data('symbols')[0].x - x) < 1e-6);
 
     const panStart = performance.now();
     await view.signal('offset', 0.1).runAsync();
     const pan = performance.now() - panStart;
 
-    assert.equal(symbols().length, size);
-    assert.ok(Math.abs(symbols()[0].x - (x - 50)) < 1e-6);
+    assert.equal(view.data('symbols').length, size);
+    assert.ok(Math.abs(view.data('symbols')[0].x - (x - 50)) < 1e-6);
     view.finalize();
     assert.ok([init, pan].every(ms => Number.isFinite(ms) && ms > 0));
     if (i >= 0) {
@@ -65,7 +65,26 @@ function median(values) {
   return values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
 }
 
-if (process.argv[2] === '--sample') {
+function datadogMetrics(report) {
+  const major = report.node.slice(1).split('.')[0];
+  return {
+    series: report.results.map(({name, duration}) => ({
+      metric: 'vega.benchmark.duration',
+      type: 3, // gauge
+      unit: report.unit,
+      points: [{timestamp: report.timestamp, value: duration}],
+      tags: [
+        'service:vega', 'env:ci', `suite:${report.suite}`, `runtime:node${major}`,
+        'runner:linux_x64', 'cadence:nightly', `case:${name}`
+      ]
+    }))
+  };
+}
+
+if (process.argv[2] === '--metrics') {
+  const report = JSON.parse(readFileSync(0, 'utf8'));
+  process.stdout.write(JSON.stringify(datadogMetrics(report)));
+} else if (process.argv[2] === '--sample') {
   process.stdout.write(JSON.stringify(await measure()));
 } else {
   // Repeat serially in fresh processes to capture variation between V8 instances.
