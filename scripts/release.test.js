@@ -9,7 +9,7 @@ import {parse} from 'yaml';
 function fixture(t) {
   const cwd = mkdtempSync(path.join(tmpdir(), 'vega-release-'));
   t.after(() => rmSync(cwd, {recursive: true, force: true}));
-  const docs = path.join(cwd, 'docs/_data/versions.yml');
+  const docs = 'docs/_data/versions.yml';
   function write(file, data) {
     const target = path.join(cwd, file);
     mkdirSync(path.dirname(target), {recursive: true});
@@ -20,60 +20,56 @@ function fixture(t) {
     const dependencies = name === 'vega-cli' ? {vega: '6.4.4'} : {};
     write(`packages/${name}/package.json`, {name, version: name === 'other' ? '2.0.0' : '6.4.4', dependencies});
   }
-  write('docs/_data/versions.yml', {vega__latest: '6.4.4', vega: '6', schema: '6'});
-  const git = (...args) => execFileSync('git', args, {cwd});
+  write(docs, {vega__latest: '6.4.4', vega: '6', schema: '6'});
+  const git = (...args) => execFileSync('git', args, {cwd, encoding: 'utf8'}).trim();
   git('init', '-q');
   git('add', '.');
-  // Use a synthetic fixture so CI needs no Git identity or signing setup.
-  const tree = git('write-tree').toString().trim();
+  // Create the tag without relying on Git identity or signing settings.
+  const tree = git('write-tree');
   const identity = 'Fixture <fixture@example.com> 1000000000 +0000';
   const input = `tree ${tree}\nauthor ${identity}\ncommitter ${identity}\n\nbaseline\n`;
   const commit = execFileSync('git', ['hash-object', '-w', '-t', 'commit', '--stdin'], {cwd, input});
   git('update-ref', 'HEAD', commit.toString().trim());
   git('tag', 'v6.4.4');
 
-  function run(script, ...args) {
-    return spawnSync(process.execPath, [path.join(import.meta.dirname, script), ...args], {cwd, encoding: 'utf8'});
+  function run(script, args, errors = []) {
+    const file = path.join(import.meta.dirname, script);
+    const {status, stderr} = spawnSync(process.execPath, [file, ...args], {cwd, encoding: 'utf8'});
+    assert.equal(status, errors.length ? 1 : 0, stderr || args.join(' '));
+    for (const error of errors) assert.match(stderr, error);
   }
   return {
-    docs, write,
-    check: (...args) => run('check-release.js', ...args),
+    write,
+    check: (args = [], ...errors) => run('check-release.js', args, errors),
     plan(version) {
-      const result = run('plan-release.js', version, '--write');
-      assert.equal(result.status, 0, result.stderr);
-      return parse(readFileSync(docs, 'utf8'));
+      run('plan-release.js', [version, '--write']);
+      return parse(readFileSync(path.join(cwd, docs), 'utf8'));
     }
   };
 }
 
-test('affected packages must advance beyond the tagged version', t => {
-  const {write, check} = fixture(t);
-  for (const version of ['1.0.0', '2.0.0', '2.0.0-rc.1']) {
-    write('packages/other/package.json', {name: 'other', version});
-    const result = check();
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, /other .* must exceed 2\.0\.0/);
-  }
-});
+for (const version of ['1.0.0', '2.0.0', '2.0.0-rc.1']) {
+  test(`rejects ${version} for a package last released at 2.0.0`, t => {
+    const {write, check} = fixture(t);
+    write('packages/other/package.json', {name: 'other', version, description: 'Changed'});
+    check([], /other .* must exceed 2\.0\.0/);
+  });
+}
 
-test('release branch requires a matching, newer Vega version even with no changes', t => {
+test('a release branch must match Vega and advance the version', t => {
   const {check, plan} = fixture(t);
-  assert.equal(check().status, 0);
-  assert.match(check('--expected', '6.4.5').stderr, /Expected vega 6\.4\.5/);
-  assert.match(check('--expected', '6.4.4').stderr, /must exceed 6\.4\.4/);
+  check();
+  check(['--expected', '6.4.4'], /must exceed 6\.4\.4/);
   plan('6.4.5');
-  assert.equal(check('--expected', '6.4.5').status, 0);
+  check(['--expected', '6.4.6'], /Expected vega 6\.4\.6/);
 });
 
 test('only stable releases advance the docs major aliases', t => {
-  const {plan, check, docs} = fixture(t);
-  assert.deepEqual(plan('7.0.0-rc.1'), {vega__latest: '7.0.0-rc.1', vega: '6', schema: '6'});
-  assert.equal(check('--expected', '7.0.0-rc.1').status, 0);
-  assert.deepEqual(plan('7.0.0'), {vega__latest: '7.0.0', vega: '7', schema: '7'});
-  assert.equal(check('--expected', '7.0.0').status, 0);
-  writeFileSync(docs, 'vega__latest: "7.0.0"\nvega: "6"\nschema: "6"\n');
-  const result = check('--markdown');
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /expected vega 7/);
-  assert.match(result.stderr, /expected schema 7/);
+  const {plan, check, write} = fixture(t);
+  for (const [version, major] of [['7.0.0-rc.1', '6'], ['7.0.0', '7']]) {
+    assert.deepEqual(plan(version), {vega__latest: version, vega: major, schema: major});
+    check(['--expected', version]);
+  }
+  write('docs/_data/versions.yml', {vega__latest: '7.0.0', vega: '6', schema: '6'});
+  check(['--markdown'], /expected vega 7/, /expected schema 7/);
 });
