@@ -6,12 +6,11 @@
 
 ## 1. Prepare the release PR
 
-1. Create a release branch from `origin/main` (e.g. `release-vX.Y.Z`).
-2. Bump versions in `packages/*/package.json` using semver against the last release tag (minor for features, patch for fixes or dependency-range updates):
-   - `vega` takes the release version and `vega-schema` tracks it.
-   - `vega-cli` pins `vega` to an exact version. Bump its version and `vega` pin in lockstep, or npm installs a nested registry copy and CI fails (`vg2png` throws `ERR_MODULE_NOT_FOUND`).
-   - Raise inter-package dependency ranges in dependents to match the new versions. When a shared package like `vega-dataflow` or `vega-util` changes, bump transitive dependents too so CDN ESM resolvers do not load duplicate copies.
-3. Update `vega__latest` in `docs/_data/versions.yml`. If new `vega-expression` functions are shipping, update any `"unreleased"` badges in `docs/`.
+1. Create a branch from `origin/main` named `release-v<version>` (for example, `release-v6.4.5`). The `release-v` prefix triggers `npm run release:check` in CI when you open the PR.
+2. Preview the version changes with `npm run release:plan -- X.Y.Z`. Affected packages default to a patch. For features or breaking changes, add a repeatable override such as `--bump vega-parser=minor` or `--bump vega-view=major`. Review the plan and repeat the command with `--write`.
+   - The planner aligns `vega-schema`, the exact `vega-cli` dependency on `vega`, and `vega__latest` with the Vega release version. The exact pin prevents npm from installing a nested copy of Vega.
+   - It raises exact, tilde, and caret dependency minimums and bumps transitive dependents so CDN resolvers pick up the updated packages. Review complex ranges manually.
+3. If new expression functions are shipping, replace their `"unreleased"` badges in `docs/`.
 4. Regenerate the lockfile and build bundles:
 
    ```sh
@@ -22,10 +21,12 @@
 
    `npm ci` matches CI. `npm install` alone can drop `node_modules/.bin/tsc` when a removed dependency also provided `tsc` ([npm/cli#5091](https://github.com/npm/cli/issues/5091)).
 
-   Confirm `docs/vega.min.js` contains the new version string. `git status --short` should contain only the changed `packages/*/package.json`, `package-lock.json`, `docs/_data/versions.yml`, `docs/vega.js`, `docs/vega.min.js`, `docs/vega-core.js`, `docs/vega-core.min.js`, `docs/vega-schema.json`, and any doc badge edits. If running scene tests locally, set `TZ=America/Los_Angeles`.
-5. Open a PR (`chore: vX.Y.Z`) labeled `release-candidate` with a changelog and package version table:
+   Include the lockfile, changed manifests, and regenerated docs artifacts in the PR. Release CI compares the tracked bundles and schema with a fresh build. Use `TZ=America/Los_Angeles` for local scene tests.
+5. Run `npm run release:check` to validate the working tree against the last tag, including uncommitted edits. The report lists each affected workspace, its old and new versions, and the reason for its bump. Tests, fixtures, READMEs, and site-only changes are excluded. Other workspace documentation counts.
+6. Open a PR (`chore: vX.Y.Z`) against `main` with a changelog and package version table. CI applies the `release-candidate` label to PRs from `release-v*` branches in this repository. For a release PR from a fork, add the label manually.
    - Lead with a short **Highlights** TL;DR of user-facing changes.
    - Group entries under **Features**, **Fixes**, and **Maintenance** with one bullet per item. When **Maintenance** has many entries, split it into semantic subsections (e.g. Documentation, Release & dependencies, Tests, CI & build) instead of comma-separated lists.
+   - Generate the package version table with `npm run --silent release:check -- --markdown`.
    - Verify every `thanks @handle` against `gh pr view <PR> --json author -q .author.login` rather than inferring from git log; when a PR supersedes an external contributor's PR, credit both authors and note `supersedes #<orig>`.
    - End with a brief note pointing readers to [vega.github.io/sponsor](https://vega.github.io/sponsor/).
 

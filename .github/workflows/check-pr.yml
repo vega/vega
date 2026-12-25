@@ -19,3 +19,22 @@ jobs:
       - uses: amannn/action-semantic-pull-request@v6
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  label-release:
+    name: Label release candidate
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.base_ref == 'main' && startsWith(github.head_ref, 'release-v') &&
+      !contains(github.event.pull_request.labels.*.name, 'release-candidate')
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            await github.rest.issues.addLabels({
+              ...context.repo,
+              issue_number: context.issue.number,
+              labels: ['release-candidate']
+            });
