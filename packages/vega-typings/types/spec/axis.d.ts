@@ -349,7 +349,7 @@ export interface BaseAxis {
   tickDashOffset?: NumberValue;
 
   /**
-   * Boolean flag indicating if an extra axis tick should be added for the initial position of the axis. This flag is useful for styling axes for `band` scales such that ticks are placed on band boundaries rather in the middle of a band. Use in conjunction with `"bandPosition": 1` and an axis `"padding"` value of `0`.
+   * If true, adds an extra tick at the start of the first band. For ticks at band boundaries, set `paddingInner` to `0` on the scale. Then use `"tickBand": "extent"` or set `"tickExtra": true`, `"bandPosition": 1`, and `"tickOffset": 0`.
    */
   tickExtra?: BooleanValue;
 
