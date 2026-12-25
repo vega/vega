@@ -5,12 +5,25 @@ import {readFileSync} from 'node:fs';
 
 const warmups = 5;
 const iterations = 15;
-const processes = 3;
+// Three is the smallest sample whose median resists one unusually slow process.
+const processCount = 3;
+const DATADOG_GAUGE = 3; // MetricIntakeType.GAUGE in the v2 series API
 
 const seed = 123456789;
 const size = 10_000;
 const width = 500;
 const panOffset = 0.1;
+
+async function main(mode) {
+  if (mode === '--metrics') {
+    const report = JSON.parse(readFileSync(0, 'utf8'));
+    process.stdout.write(JSON.stringify(datadogMetrics(report)));
+  } else if (mode === '--sample') {
+    process.stdout.write(JSON.stringify(await collectSamples()));
+  } else {
+    process.stdout.write(JSON.stringify(runBenchmarkSuite(), null, 2) + '\n');
+  }
+}
 
 function createScatterplot(vega) {
   // Vega ingests the input objects, so start each view with fresh data.
@@ -89,9 +102,9 @@ function median(values) {
   return values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
 }
 
-function runSuite() {
+function runBenchmarkSuite() {
   // Repeat serially in fresh processes to capture variation between V8 instances.
-  const samples = Array.from({length: processes}, () => JSON.parse(
+  const samples = Array.from({length: processCount}, () => JSON.parse(
     execFileSync(process.execPath, [process.argv[1], '--sample'], {encoding: 'utf8'})
   ));
   const results = Object.keys(samples[0]).map(name => {
@@ -111,7 +124,7 @@ function datadogMetrics(report) {
   return {
     series: report.results.map(({name, duration}) => ({
       metric: 'vega.benchmark.duration',
-      type: 3, // gauge
+      type: DATADOG_GAUGE,
       unit: report.unit,
       points: [{timestamp: report.timestamp, value: duration}],
       tags: [
@@ -122,11 +135,4 @@ function datadogMetrics(report) {
   };
 }
 
-if (process.argv[2] === '--metrics') {
-  const report = JSON.parse(readFileSync(0, 'utf8'));
-  process.stdout.write(JSON.stringify(datadogMetrics(report)));
-} else if (process.argv[2] === '--sample') {
-  process.stdout.write(JSON.stringify(await collectSamples()));
-} else {
-  process.stdout.write(JSON.stringify(runSuite(), null, 2) + '\n');
-}
+await main(process.argv[2]);
