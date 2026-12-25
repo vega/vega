@@ -17,7 +17,6 @@ npm ci --ignore-scripts
 echo "Linking local Vega packages"
 node ../scripts/link-editor-packages.js
 
-# Use this branch's examples; the editor's vendor script would download released ones.
 echo "Copying Vega examples and data"
 mkdir -p public/spec/vega public/images/examples/vg public/data
 cp ../docs/_data/examples.json public/spec/vega/index.json
@@ -27,7 +26,6 @@ for image in ../docs/examples/img/*.png; do
 done
 cp -R ../docs/data/. public/data/
 
-# Vega-Lite isn't in this repository, so use the examples for the editor's installed version.
 echo "Copying Vega-Lite examples"
 vl_version=$(node -p "require('./node_modules/vega-lite/package.json').version")
 curl -fsSL --retry 2 -o vega-lite.tar.gz "https://github.com/vega/vega-lite/archive/refs/tags/v${vl_version}.tar.gz"
