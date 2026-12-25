@@ -17,6 +17,9 @@ export {default as MultiPulse} from './src/MultiPulse.js';
 export {default as Operator, isOperator} from './src/Operator.js';
 export {default as Transform} from './src/Transform.js';
 
+// Tuple Constants
+export {SCENEGRAPH_ITEM} from './src/Tuple.js';
+
 // Tuple Methods
 export {
   derive,

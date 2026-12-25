@@ -14,7 +14,8 @@ export {
 } from './accessors.js';
 
 export {
-  DisallowedObjectProperties
+  DisallowedObjectProperties,
+  isReservedItemProperty
 } from './interpreter.js';
 
 export {

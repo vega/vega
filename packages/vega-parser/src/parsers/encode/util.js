@@ -1,5 +1,6 @@
 import {
-  DisallowedObjectProperties, error, extend, hasOwnProperty, isArray, isObject
+  DisallowedObjectProperties, error, extend, hasOwnProperty, isArray, isObject,
+  isReservedItemProperty
 } from 'vega-util';
 
 export const encoder = _ => isObject(_) && !isArray(_)
@@ -34,12 +35,6 @@ export function addEncoders(object, enter, update) {
   }
 }
 
-// Keep in sync with RESERVED_ITEM_KEYS in packages/vega-functions/src/functions/modify.js
-const ReservedEncodeChannels = new Set([
-  'mark', 'bounds', 'items', 'datum', 'context',
-  'pathCache', 'dirty', 'exit', 'clip_id'
-]);
-
 function checkEncodeSet(key) {
   if (DisallowedObjectProperties.has(key) || key === 'prototype') {
     error('Illegal property: ' + key);
@@ -49,7 +44,7 @@ function checkEncodeSet(key) {
 export function checkEncodeChannel(key) {
   checkEncodeSet(key);
   // _anchor is used internally for legend title encoding
-  if (ReservedEncodeChannels.has(key) || (key[0] === '_' && key !== '_anchor')) {
+  if (isReservedItemProperty(key) && key !== '_anchor') {
     error('Illegal property: ' + key);
   }
 }

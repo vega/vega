@@ -1,7 +1,7 @@
 import {Transform} from 'vega-dataflow';
 import {
-  error, inherits, isArray, isFunction, isString, peek, stringValue,
-  toSet, zoomLinear, zoomLog, zoomPow, zoomSymlog
+  error, hasOwnProperty, inherits, isArray, isFunction, isString, peek,
+  stringValue, toSet, zoomLinear, zoomLog, zoomPow, zoomSymlog
 } from 'vega-util';
 
 import {
@@ -42,7 +42,39 @@ import {
   interpolateRound
 } from 'd3-interpolate';
 
-const DEFAULT_COUNT = 5;
+const DEFAULT_COUNT = 5,
+      slice = Array.prototype.slice;
+
+function hasOwnFunction(value) {
+  for (const key in value) {
+    if (hasOwnProperty(value, key) && isFunction(value[key])) return true;
+  }
+  return false;
+}
+
+/**
+ * Copy array-shaped values of the parameters in SKIP. Own methods of the
+ * supplied value never run, in the copy or afterward. The dataflow
+ * already copies static parameter values. Signal-resolved values arrive
+ * by reference, and the copies here cover them. Plain data objects (the
+ * {start, stop, step} form of bins) pass through unchanged. Values with
+ * own function properties are rejected. Other shapes flow to the
+ * consumers, which validate each parameter's documented form.
+ */
+function copyArrayParameters(_) {
+  const params = {..._};
+  for (const name in params) {
+    if (!SKIP[name]) continue;
+    const value = params[name];
+    if (value == null || isString(value) || isFunction(value)) continue;
+    if (isArray(value) || typeof value.length === 'number') {
+      params[name] = slice.call(value);
+    } else if (hasOwnFunction(value)) {
+      error(`Scale ${name} must be an array or plain object.`);
+    }
+  }
+  return params;
+}
 
 function includeZero(scale) {
   const type = scale.type;
@@ -74,6 +106,8 @@ export default function Scale(params) {
 
 inherits(Scale, Transform, {
   transform(_, pulse) {
+    _ = copyArrayParameters(_);
+
     var df = pulse.dataflow,
         scale = this.value,
         key = scaleKey(_);
@@ -134,6 +168,8 @@ function configureDomain(scale, _, df) {
       zero = _.zero || (_.zero === undefined && includeZero(scale)),
       n, mid;
 
+  if (domain && !isArray(domain)) error('Scale domain must be an array.');
+
   if (!domain) return 0;
 
   // adjust domain based on zero, min, max settings
@@ -179,6 +215,7 @@ function configureDomain(scale, _, df) {
 
 function rawDomain(scale, raw, df) {
   if (raw) {
+    if (!isArray(raw)) error('Scale domainRaw must be an array.');
     scale.domain(domainCheck(scale.type, raw, df));
     return raw.length;
   } else {
@@ -262,6 +299,10 @@ function configureRange(scale, _, count) {
       round = _.round || false,
       range = _.range;
 
+  if (range && !isString(range) && !isArray(range)) {
+    error('Scale range must be an array or string.');
+  }
+
   // if range step specified, calculate full range extent
   if (_.rangeStep != null) {
     range = configureRangeStep(type, _, count);
@@ -314,6 +355,9 @@ function configureScheme(type, _, count) {
   var extent = _.schemeExtent,
       name, scheme;
 
+  if (!isArray(_.scheme) && !isString(_.scheme)) error('Scale scheme must be an array or string.');
+  if (extent && !isArray(extent)) error('Scale schemeExtent must be an array.');
+
   if (isArray(_.scheme)) {
     scheme = interpolateColors(_.scheme, _.interpolate, _.interpolateGamma);
   } else {
@@ -342,5 +386,5 @@ function adjustScheme(scheme, extent, reverse) {
 }
 
 function flip(array, reverse) {
-  return reverse ? array.slice().reverse() : array;
+  return reverse ? slice.call(array).reverse() : array;
 }

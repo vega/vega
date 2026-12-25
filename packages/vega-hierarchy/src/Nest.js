@@ -26,7 +26,8 @@ Nest.Definition = {
   ]
 };
 
-const children = n => n.values;
+// Only groups made by this transform have children. A values field on a tuple is data.
+const children = n => isTuple(n) ? null : n.values;
 
 inherits(Nest, Transform, {
   transform(_, pulse) {

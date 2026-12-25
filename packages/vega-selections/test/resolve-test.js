@@ -22,6 +22,24 @@ function resolve(store, op, isMulti, vl5) {
   );
 }
 
+tape('selectionResolve does not change the values of the store', t => {
+  const entry = (values, type = 'E') => ({unit: 'u', fields: [{field: 'a', type}], values: [values]});
+
+  for (const op of ['union', 'intersect']) {
+    for (const types of ['EE', 'ER', 'RE']) {
+      const store = [entry([1, 2], types[0]), entry([0, 3], types[1])],
+            data = {store: {values: {value: store}}};
+      vega.selectionResolve.call({context: {data}}, 'store', op);
+      t.deepEqual(store.map(_ => _.values), [[[1, 2]], [[0, 3]]], `${op} ${types}`);
+    }
+  }
+
+  const store = [entry([1]), entry([2])],
+        result = vega.selectionResolve.call({context: {data: {store: {values: {value: store}}}}}, 'store');
+  t.deepEqual(result, {a: [1, 2]});
+  t.end();
+});
+
 tape('selectionResolve isolates Object.prototype field and unit names', t => {
   const fields = [...PROTO_KEYS, 'cat'].map(field => ({field, type: 'E'}));
   const makeStore = () => [

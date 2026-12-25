@@ -1,7 +1,9 @@
 import {error, hasOwnProperty, isArray, isDate, isFunction} from 'vega-util';
 
 const TUPLE_ID_KEY = Symbol('vega_id');
-const SCENEGRAPH_ITEM = Symbol.for('vega_scenegraph_item');
+// Brand for scenegraph items. Registering through Symbol.for keeps
+// independently loaded package copies on the same value.
+export const SCENEGRAPH_ITEM = Symbol.for('vega_scenegraph_item');
 let TUPLE_ID = 1;
 
 const BUILTIN_PROTOTYPES = new Set([

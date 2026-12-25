@@ -22,7 +22,7 @@ Lookup.Definition = {
         {'name': 'from', 'type': 'data', 'required': true },
         {'name': 'key', 'type': 'field', 'required': true }
       ] },
-    { 'name': 'values', 'type': 'field', 'array': true },
+    { 'name': 'values', 'type': 'field', 'array': true, 'output': 'as' },
     { 'name': 'fields', 'type': 'field', 'array': true, 'required': true },
     { 'name': 'as', 'type': 'string', 'array': true },
     { 'name': 'default', 'default': null }

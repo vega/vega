@@ -1,16 +1,9 @@
-import {isTuple} from 'vega-dataflow';
+import {SCENEGRAPH_ITEM, isTuple} from 'vega-dataflow';
 import {
   DisallowedObjectProperties,
-  error, hasOwnProperty, isArray, isFunction, isObject, truthy
+  error, hasOwnProperty, isArray, isFunction, isObject,
+  isReservedItemProperty, truthy
 } from 'vega-util';
-
-const SCENEGRAPH_ITEM = Symbol.for('vega_scenegraph_item');
-
-// Keep in sync with ReservedEncodeChannels in packages/vega-parser/src/parsers/encode/util.js
-const RESERVED_ITEM_KEYS = new Set([
-  'mark', 'bounds', 'items', 'datum', 'context',
-  'pathCache', 'dirty', 'exit', 'clip_id'
-]);
 
 function isScenegraphItem(v) {
   return !!(v && typeof v === 'object' && v[SCENEGRAPH_ITEM]);
@@ -118,6 +111,10 @@ export default function(name, insert, remove, toggle, modify, values) {
   checkData(remove, 'remove argument');
   checkData(toggle, 'toggle argument');
 
+  if (data.mark === input && (insert || toggle)) {
+    error('modify can not add items to a mark');
+  }
+
   let changes = data.changes,
       predicate, key;
 
@@ -127,7 +124,7 @@ export default function(name, insert, remove, toggle, modify, values) {
     for (key in values) {
       if (!hasOwnProperty(values, key)) continue;
       if (DisallowedObjectProperties.has(key) || key === 'prototype'
-          || (hasItem && (RESERVED_ITEM_KEYS.has(key) || key[0] === '_'))) {
+          || (hasItem && isReservedItemProperty(key))) {
         error('modify values contain invalid property name');
       }
       checkData(values[key], 'values', 'any');

@@ -1,6 +1,6 @@
 import tape from 'tape';
 import vm from 'vm';
-import { Dataflow, ingest } from 'vega-dataflow';
+import { Dataflow, SCENEGRAPH_ITEM, ingest } from 'vega-dataflow';
 import { Item } from 'vega-scenegraph';
 import { modify } from '../index.js';
 
@@ -159,6 +159,34 @@ tape('modify guards scenegraph items and reserved item fields', async t => {
   t.equal(sgItem.fy, 20);
   t.equal(dataTuple.bounds, 5);
   t.equal(dataTuple._id, 'k');
+});
+
+tape('modify does not add items to a named mark', async t => {
+  const ctx = await context(),
+        data = ctx.context.data.d;
+
+  data.mark = data.input;
+  t.throws(() => modify.call(ctx, 'd', {a: 2}), /can not add items/);
+  t.throws(() => modify.call(ctx, 'd', null, null, {a: 2}), /can not add items/);
+  t.equal(modify.call(ctx, 'd', null, null, null, data.input.value[0], {a: 3}), 1);
+
+  // the guard matches the input operator, not the data set name
+  data.input = ctx.context.dataflow.add([]);
+  t.equal(modify.call(ctx, 'd', {a: 2}), 1);
+  t.end();
+});
+
+tape('modify rejects reserved properties of early DataJoin items', async t => {
+  const ctx = await context(),
+        // a hand-branded item, as DataJoin brands items before Mark runs
+        item = ingest({});
+  item[SCENEGRAPH_ITEM] = true;
+  ctx.context.data.d.input.value = [item];
+  for (const key of ['bounds', 'mark', 'items', 'datum', '_svg']) {
+    t.throws(() => modify.call(ctx, 'd', null, null, null, item, {[key]: {}}), /invalid property name/, key);
+  }
+  t.equal(modify.call(ctx, 'd', null, null, null, item, {fill: 'red'}), 1);
+  t.end();
 });
 
 tape('modify ignores inherited keys on values when Object.prototype is polluted', async t => {

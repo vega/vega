@@ -2,7 +2,7 @@ import {intersection, union} from 'd3-array';
 import {array, isString, toNumber} from 'vega-util';
 import {$selectionId, And, Or, SelectionId, Union, VlMulti, VlPoint} from './util.js';
 
-const { filter, includes, map, push } = Array.prototype;
+const { filter, includes, map, push, slice } = Array.prototype;
 
 // Use null-prototype maps for dataset-keyed selection store lookups.
 const dict = () => Object.create(null);
@@ -96,7 +96,8 @@ var ops = Object.assign(dict(), {
   [`${SelectionId}_intersect`]: intersection,
 
   E_union: function(base, value) {
-    if (!base.length) return value;
+    // copy before later entries append more values
+    if (!base.length) return slice.call(value);
 
     var i = 0, n = value.length;
     for (; i<n; ++i) if (!includes.call(base, value[i])) push.call(base, value[i]);
@@ -104,7 +105,7 @@ var ops = Object.assign(dict(), {
   },
 
   E_intersect: function(base, value) {
-    return !base.length ? value :
+    return !base.length ? slice.call(value) :
       filter.call(base, v => includes.call(value, v));
   },
 

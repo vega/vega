@@ -4,7 +4,8 @@ import {entry, fieldRef, isSignal, ref} from '../util.js';
 import {definition} from 'vega-dataflow';
 import {parseExpression} from 'vega-functions';
 import {
-  DisallowedObjectProperties, error, extend, isArray, isString, stringValue
+  DisallowedObjectProperties, accessorName, error, extend, field,
+  isArray, isString, stringValue
 } from 'vega-util';
 
 /**
@@ -56,19 +57,23 @@ function parseParameter(def, spec, scope, isMark) {
     return scope.projectionRef(spec[def.name]);
   }
 
+  // def.output marks a field parameter that names output columns after its
+  // fields. A string value names the overriding parameter.
+  const derivesOutput = !!def.output && !(isString(def.output) && spec[def.output] != null);
+
   return def.array && !isSignal(value)
-    ? value.map(v => parameterValue(def, v, scope, isMark))
-    : parameterValue(def, value, scope, isMark);
+    ? value.map(v => parameterValue(def, v, scope, isMark, derivesOutput))
+    : parameterValue(def, value, scope, isMark, derivesOutput);
 }
 
 /**
  * Parse a single parameter value.
  */
-function parameterValue(def, value, scope, isMark) {
+function parameterValue(def, value, scope, isMark, derivesOutput) {
   const type = def.type;
 
   if (isSignal(value)) {
-    if (isMark && def.name === 'as') {
+    if (isMark && (def.name === 'as' || derivesOutput)) {
       error('Mark transform output names cannot be signals.');
     }
     return isExpr(type) ? error('Expression references can not be signals.')
@@ -76,6 +81,7 @@ function parameterValue(def, value, scope, isMark) {
          : isCompare(type) ? scope.compareRef(value)
          : scope.signalRef(value.signal);
   } else {
+    if (isMark && derivesOutput) checkOutputField(value);
     const expr = def.expr || isField(type);
     return expr && outerExpr(value) ? scope.exprRef(value.expr, checkOutputName(value.as, isMark))
          : expr && outerField(value) ? fieldRef(value.field, checkOutputName(value.as, isMark))
@@ -99,6 +105,18 @@ function checkOutputName(value, isMark) {
     error('Illegal property: ' + value);
   }
   return value;
+}
+
+/**
+ * Check the output name a field parameter writes under, when the spec
+ * supplies no "as" name. Names supplied through "as" are checked in
+ * checkOutputName. Derived names follow the encoding channel restrictions.
+ */
+function checkOutputField(value) {
+  if (value && value.as) return;
+  const name = isString(value) ? value : value && value.field;
+  if (!isString(name)) error('Invalid output field of a mark transform.');
+  checkEncodeChannel(accessorName(field(name)));
 }
 
 /**
