@@ -9,7 +9,7 @@ import {visit} from './util/visit.js';
 import clip from './util/svg/clip.js';
 import metadata from './util/svg/metadata.js';
 import {rootAttributes, stylesAttr, stylesCss} from './util/svg/styles.js';
-import {extend, isArray, isString} from 'vega-util';
+import {isArray, isString} from 'vega-util';
 
 export default class SVGStringRenderer extends Renderer {
   constructor(loader) {
@@ -37,12 +37,12 @@ export default class SVGStringRenderer extends Renderer {
     const m = markup();
 
     // svg tag
-    m.open('svg', extend({}, metadata, {
+    m.open('svg', metadata, {
       class:   'marks',
       width:   this._width * this._scale,
       height:  this._height * this._scale,
       viewBox: `0 0 ${this._width} ${this._height}`
-    }));
+    });
 
     // background, if defined
     const bg = this._bgcolor;

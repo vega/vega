@@ -1,4 +1,4 @@
-export const stylesAttr = {
+export const stylesAttr = Object.assign(Object.create(null), {
   fill:             'fill',
   fillOpacity:      'fill-opacity',
   stroke:           'stroke',
@@ -10,11 +10,11 @@ export const stylesAttr = {
   strokeDashOffset: 'stroke-dashoffset',
   strokeMiterLimit: 'stroke-miterlimit',
   opacity:          'opacity'
-};
+});
 
-export const stylesCss = {
+export const stylesCss = Object.assign(Object.create(null), {
   blend:            'mix-blend-mode'
-};
+});
 
 // ensure miter limit default is consistent with canvas (#2498);
 // both renderers use the SVG default limit of 4

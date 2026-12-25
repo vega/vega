@@ -1,7 +1,7 @@
 import {domCreate} from './util/dom.js';
 import resolveItem from './util/resolveItem.js';
 import {loader} from 'vega-loader';
-import {isString} from 'vega-util';
+import {hasOwnProperty, isString} from 'vega-util';
 
 export default class Handler {
   /**
@@ -15,7 +15,7 @@ export default class Handler {
    */
   constructor(customLoader, customTooltip) {
     this._active = null;
-    this._handlers = {};
+    this._handlers = Object.create(null);
     this._loader = customLoader || loader();
     this._tooltip = customTooltip || defaultTooltip;
   }
@@ -140,7 +140,9 @@ export default class Handler {
       .sanitize(href, { context: 'href' })
       .then(opt => {
         const e = new MouseEvent(event.type, event), a = domCreate(null, 'a');
-        for (const name in opt) a.setAttribute(name, opt[name]);
+        for (const name in opt) {
+          if (hasOwnProperty(opt, name)) a.setAttribute(name, opt[name]);
+        }
         a.dispatchEvent(e);
       })
       .catch(() => { });
