@@ -2,7 +2,7 @@ import {execFileSync} from 'node:child_process';
 import {globSync} from 'node:fs';
 import path from 'node:path';
 import semver from 'semver';
-import {readManifest} from './read-manifest.js';
+import {readManifest} from '../read-manifest.js';
 
 export function docsVersions(version) {
   const versions = {vega__latest: version};

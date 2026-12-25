@@ -40,9 +40,9 @@ function fixture(t) {
   }
   return {
     write,
-    check: (args = [], ...errors) => run('check-release.js', args, errors),
+    check: (args = [], ...errors) => run('check.js', args, errors),
     plan(version) {
-      run('plan-release.js', [version, '--write']);
+      run('plan.js', [version, '--write']);
       return parse(readFileSync(path.join(cwd, docs), 'utf8'));
     }
   };

@@ -4,7 +4,7 @@ import path from 'node:path';
 import {parseArgs} from 'node:util';
 import semver from 'semver';
 import {parseDocument} from 'yaml';
-import {docsVersions, releaseState} from './release-state.js';
+import {docsVersions, releaseState} from './state.js';
 
 function writeEdits(edits) {
   // Finish all writes before replacing any files.

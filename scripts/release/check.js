@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 import {parseArgs} from 'node:util';
-import {markdownTable, releaseReport} from './release-report.js';
+import {markdownTable, releaseReport} from './report.js';
 
 try {
   const {values} = parseArgs({options: {markdown: {type: 'boolean'}, expected: {type: 'string'}}});

@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {parse} from 'yaml';
 import semver from 'semver';
-import {docsVersions, releaseState} from './release-state.js';
+import {docsVersions, releaseState} from './state.js';
 
 function markdownRow(cells) {
   // Keep file paths in one table cell.
