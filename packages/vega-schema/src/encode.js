@@ -17,7 +17,7 @@ export const fontWeightEnum = [
 ];
 
 export const alignEnum = ['left', 'right', 'center'];
-export const baselineEnum = ['top', 'middle', 'bottom', 'alphabetic'];
+export const baselineEnum = ['top', 'middle', 'bottom', 'alphabetic', 'line-top', 'line-bottom'];
 export const anchorEnum = ['start', 'middle', 'end'];
 export const orientEnum = ['left', 'right', 'top', 'bottom'];
 export const directionEnum = ['horizontal', 'vertical'];
