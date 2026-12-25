@@ -82,7 +82,8 @@ inherits(DataJoin, Transform, {
       const k = key(t),
             x = map.get(k);
 
-      if (t === x.datum && !x.exit) {
+      // x is missing if a tuple with the same key was cleaned up before
+      if (x && t === x.datum && !x.exit) {
         out.rem.push(x);
         x.exit = true;
         ++map.empty;

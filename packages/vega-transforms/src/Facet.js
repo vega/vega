@@ -64,7 +64,8 @@ inherits(Facet, Transform, {
     }
 
     // remove inactive targets from the active targets array
-    if (detached) {
+    // a nested facet has none if its own subflow was just detached
+    if (detached && this._targets) {
       const active = this._targets.filter(sf => sf && sf.count > 0);
       this.initTargets(active);
     }

@@ -95,6 +95,28 @@ tape('PreFacet partitions pre-faceted tuple sets', t => {
   t.end();
 });
 
+tape('PreFacet passes clean requests on to subflows', t => {
+  const data = [{key: 'a', tuples: [{x:1}]}, {key: 'b', tuples: [{x:2}]}],
+        cleans = [];
+
+  const df = new Dataflow(),
+        source = df.add(Collect),
+        subflow = df => {
+          const col = df.add(Collect);
+          df.add(null, (_, pulse) => { cleans.push(!!pulse.clean()); }, {pulse: col});
+          return col;
+        };
+
+  df.add(PreFacet, {subflow, field: field('tuples'), pulse: source});
+  df.pulse(source, changeset().insert(data)).run();
+  t.deepEqual(cleans, [false, false]);
+
+  df.pulse(source, changeset().remove([data[0]])).run();
+  t.deepEqual(cleans, [false, false, true]);
+
+  t.end();
+});
+
 tape('PreFacet raises error if tuple sets are modified', t => {
   const data = [
     {'id': 'a', 'tuples': [{x:1},{x:2}]},
