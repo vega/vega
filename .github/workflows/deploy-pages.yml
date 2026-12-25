@@ -42,6 +42,9 @@ jobs:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
         with:
           script: |
+            // Each deployment rebuilds all selected previews and bundles them with production.
+            const maxActivePreviews = 5;
+
             // A PR run only builds a downloadable artifact for that PR.
             const prs = context.eventName === 'pull_request'
               ? [context.payload.pull_request]
@@ -53,8 +56,10 @@ jobs:
               pr.head.repo?.id === context.payload.repository.id &&
               pr.labels.some(label => label.name === 'docs-preview')
             );
-            if (eligible.length > 5) core.warning('Publishing the five oldest eligible docs previews.');
-            core.setOutput('previews', eligible.slice(0, 5).map(pr => ({ number: pr.number, sha: pr.head.sha })));
+            if (eligible.length > maxActivePreviews) {
+              core.warning(`Publishing only the ${maxActivePreviews} oldest eligible docs previews.`);
+            }
+            core.setOutput('previews', eligible.slice(0, maxActivePreviews).map(pr => ({ number: pr.number, sha: pr.head.sha })));
             core.setOutput('base_path', process.env.PAGES_BASE_PATH.replace(/\/$/, ''));
 
   preview:
