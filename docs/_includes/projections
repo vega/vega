@@ -1,1 +1,1 @@
-<script src="/vega/vega-projections.min.js"></script>
+<script src="{{ site.baseurl }}/vega-projections.min.js"></script>
