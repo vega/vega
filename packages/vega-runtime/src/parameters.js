@@ -12,6 +12,7 @@ export default function parseParameters(spec, params) {
   const ctx = this;
 
   for (const key in spec) {
+    if (!hasOwnProperty(spec, key)) continue;
     const value = spec[key];
     params[key] = isArray(value)
       ? value.map(v => parseParameter(v, ctx, params))
@@ -107,6 +108,7 @@ function getEncode(_, ctx) {
         encode = {};
 
   for (const name in spec) {
+    if (!hasOwnProperty(spec, name)) continue;
     const enc = spec[name];
     encode[name] = accessor(ctx.encodeExpression(enc.$expr), enc.$fields);
     encode[name].output = enc.$output;

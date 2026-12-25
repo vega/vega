@@ -1,5 +1,5 @@
 import {domainCaption, isDiscrete} from 'vega-scale';
-import {array, peek, toSet} from 'vega-util';
+import {array, peek} from 'vega-util';
 
 const ARIA_HIDDEN = 'aria-hidden';
 const ARIA_LABEL = 'aria-label';
@@ -16,7 +16,7 @@ const bundle = (role, roledesc, label) => ({
 
 // these roles are covered by related roles
 // we can ignore them, no need to generate attributes
-const AriaIgnore = toSet([
+const AriaIgnore = new Set([
   'axis-domain',
   'axis-grid',
   'axis-label',
@@ -32,7 +32,7 @@ const AriaIgnore = toSet([
 ]);
 
 // aria attribute generators for guide roles
-const AriaGuides = {
+const AriaGuides = Object.assign(Object.create(null), {
   'axis': {desc: 'axis', caption: axisCaption},
   'legend': {desc: 'legend', caption: legendCaption},
   'title-text': {
@@ -43,14 +43,14 @@ const AriaGuides = {
     desc: 'subtitle',
     caption: item => `Subtitle text '${titleCaption(item)}'`
   }
-};
+});
 
 // aria properties generated for mark item encoding channels
-export const AriaEncode = {
+export const AriaEncode = Object.assign(Object.create(null), {
   ariaRole: ARIA_ROLE,
   ariaRoleDescription: ARIA_ROLEDESCRIPTION,
   description: ARIA_LABEL
-};
+});
 
 export function ariaItemAttributes(emit, item) {
   const hide = item.aria === false;
@@ -79,7 +79,7 @@ export function ariaItemAttributes(emit, item) {
 
 export function ariaMarkAttributes(mark) {
   return mark.aria === false ? { [ARIA_HIDDEN]: true }
-    : AriaIgnore[mark.role] ? null
+    : AriaIgnore.has(mark.role) ? null
     : AriaGuides[mark.role] ? ariaGuide(mark, AriaGuides[mark.role])
     : ariaMark(mark);
 }

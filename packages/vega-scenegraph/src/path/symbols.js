@@ -1,7 +1,7 @@
 import pathParse from './parse.js';
 import pathRender from './render.js';
 import {HalfSqrt3, Tau} from '../util/constants.js';
-import {hasOwnProperty} from 'vega-util';
+import {hasOwnProperty, isString} from 'vega-util';
 
 const Tan30 = 0.5773502691896257;
 
@@ -138,10 +138,12 @@ const builtins = {
 };
 
 export default function symbols(_) {
-  return hasOwnProperty(builtins, _) ? builtins[_] : customSymbol(_);
+  return !_ || !isString(_) ? builtins.circle
+    : hasOwnProperty(builtins, _) ? builtins[_]
+    : customSymbol(_);
 }
 
-var custom = {};
+var custom = Object.create(null);
 
 function customSymbol(path) {
   if (!hasOwnProperty(custom, path)) {

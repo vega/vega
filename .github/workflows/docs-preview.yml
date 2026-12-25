@@ -1,0 +1,132 @@
+# Apply docs-preview to a same-repository PR targeting main to publish the editor
+# and docs. Pushes update the links in the PR comment. Removing the label or
+# closing the PR stops updates and leaves the last deployment available.
+name: Cloudflare docs preview
+
+on:
+  pull_request:
+    branches: [main]
+    types: [labeled, synchronize, reopened]
+
+permissions: {}
+
+concurrency:
+  group: cloudflare-docs-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: >-
+      github.event.pull_request.head.repo.id == github.event.repository.id &&
+      contains(github.event.pull_request.labels.*.name, 'docs-preview') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'docs-preview')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      DISABLE_POSTINSTALL_SCRIPT: 1
+      NOYARNPOSTINSTALL: 1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run build-editor-preview
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          working-directory: docs
+      - name: Build docs under /vega/
+        working-directory: docs
+        env:
+          JEKYLL_ENV: production
+        run: |
+          bundle install
+          bundle exec jekyll build --baseurl /vega --destination "$GITHUB_WORKSPACE/editor/dist/vega"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: docs-preview
+          path: editor/dist
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Check current PR state
+        id: pr
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const number = context.payload.pull_request.number;
+            const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: number });
+            if (pr.state !== 'open' || pr.base.ref !== 'main' ||
+                pr.head.repo?.id !== context.payload.repository.id ||
+                pr.head.sha !== context.payload.pull_request.head.sha ||
+                !pr.labels.some(label => label.name === 'docs-preview')) return;
+            core.setOutput('publish', 'true');
+
+      - uses: actions/download-artifact@v8
+        if: steps.pr.outputs.publish == 'true'
+        with:
+          name: docs-preview
+          path: preview-dist
+
+      - name: Check static output
+        if: steps.pr.outputs.publish == 'true'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          root = Path('preview-dist')
+          for page in ('index.html', 'vega/index.html'):
+              if not (root / page).is_file():
+                  raise SystemExit(f'Missing preview page: {page}')
+          for path in root.rglob('*'):
+              if path.is_symlink() or not (path.is_file() or path.is_dir()):
+                  raise SystemExit(f'Unexpected file type: {path}')
+              if path.name in {'_worker.js', '_routes.json'} or path == root / 'functions':
+                  raise SystemExit(f'Only static output can be deployed: {path}')
+          PY
+
+      - name: Deploy combined preview
+        if: steps.pr.outputs.publish == 'true'
+        id: pages
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CF_API_TOKEN }}
+          accountId: ${{ vars.CF_ACCOUNT_ID }}
+          command: pages deploy preview-dist --project-name=${{ vars.CF_PAGES_PROJECT }} --branch=pr-${{ github.event.pull_request.number }}
+
+      - name: Update preview links
+        if: steps.pr.outputs.publish == 'true'
+        uses: actions/github-script@v9
+        env:
+          DEPLOYMENT_URL: ${{ steps.pages.outputs.deployment-url }}
+          BRANCH_URL: ${{ steps.pages.outputs.pages-deployment-alias-url }}
+        with:
+          script: |
+            const marker = '<!-- vega-docs-preview -->';
+            const url = process.env.BRANCH_URL || process.env.DEPLOYMENT_URL;
+            if (!url) throw new Error('Cloudflare did not return a preview URL.');
+            const body = `${marker}\n[Open the editor](${new URL('/', url)}) · [Open the Vega docs](${new URL('/vega/', url)})`;
+            const options = { ...context.repo, issue_number: context.payload.pull_request.number };
+            const comments = await github.paginate(github.rest.issues.listComments, options);
+            const existing = comments.find(comment =>
+              comment.user?.login === 'github-actions[bot]' && comment.body?.startsWith(marker)
+            );
+            if (existing) {
+              await github.rest.issues.updateComment({
+                ...context.repo, comment_id: existing.id, body,
+              });
+            } else {
+              await github.rest.issues.createComment({ ...options, body });
+            }

@@ -1,0 +1,56 @@
+name: Vega benchmarks
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vega-benchmarks
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        env:
+          DISABLE_POSTINSTALL_SCRIPT: 1
+      - run: npx lerna run build --scope vega --include-dependencies
+
+      - name: Run benchmark suite
+        run: |
+          node scripts/benchmark.js > benchmark.json
+          jq -r '.results[] | "- \(.name) — \(.duration) ms"' benchmark.json >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vega-benchmark
+          path: benchmark.json
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Submit benchmark samples to Datadog
+        if: github.event_name == 'schedule' && github.ref == 'refs/heads/main' && github.repository == 'vega/vega'
+        env:
+          DD_API_KEY: ${{ secrets.DD_API_KEY }}
+        run: |
+          if [[ -z "$DD_API_KEY" ]]; then
+            echo "::warning::DD_API_KEY is missing. Skipped the Datadog upload. Download the results from this workflow run."
+            exit 0
+          fi
+          node scripts/benchmark.js --metrics < benchmark.json > metrics.json
+          curl --fail-with-body --silent --show-error --retry 3 --max-time 30 \
+            -H "DD-API-KEY: $DD_API_KEY" -H 'Content-Type: application/json' \
+            --data-binary @metrics.json https://api.datadoghq.com/api/v1/distribution_points

@@ -199,3 +199,73 @@ tape('selectionTest TYPE_PRED_ONE_OF predicate type', t => {
 
   t.end();
 });
+
+tape('selectionTuples ignores own map properties on arrays and non-array fields', t => {
+  let called = 0;
+  const spy = () => { ++called; return []; };
+  const items = Object.assign([{datum: {a: 1}}], {map: spy});
+  const fields = Object.assign([{field: 'a'}], {map: spy});
+
+  const res = vega.selectionTuples(items, {unit: 'u', fields});
+  t.equal(res.length, 1);
+  t.deepEqual(res[0].values, [1]);
+  t.throws(() => vega.selectionTuples([{datum: {a: 1}}], {unit: 'u', fields: {map: spy}}));
+  t.equal(called, 0);
+  t.end();
+});
+
+tape('selectionResolve resolves ordinary point, interval, and id stores', t => {
+  const store = [
+    {unit: 'u1', fields: [{field: 'a', type: 'E'}, {field: 'b', type: 'R'}], values: ['x', [1, 10]]},
+    {unit: 'u1', fields: [{field: 'a', type: 'E'}, {field: 'b', type: 'R'}], values: ['y', [5, 15]]},
+    {unit: 'u2', fields: [{field: 'a', type: 'E'}, {field: 'b', type: 'R'}], values: ['y', [8, 20]]}
+  ];
+  const resolve = vega.selectionResolve.bind({
+    context: {data: {sel: {values: {value: store}}}}
+  });
+
+  t.deepEqual(resolve('sel', 'union'), {a: ['x', 'y'], b: [1, 20]});
+  t.deepEqual(resolve('sel', 'intersect'), {a: ['y'], b: [8, 15]});
+
+  const multiUnion = resolve('sel', 'union', true, true);
+  t.deepEqual(multiUnion.vlPoint, {
+    or: [{a: 'x', b: [1, 10]}, {a: 'y', b: [5, 15]}, {a: 'y', b: [8, 20]}]
+  });
+
+  const multiIntersect = resolve('sel', 'intersect', true, false);
+  t.deepEqual(multiIntersect.vlMulti, {
+    and: [
+      {or: [{a: 'x', b: [1, 10]}, {a: 'y', b: [5, 15]}]},
+      {or: [{a: 'y', b: [8, 20]}]}
+    ]
+  });
+
+  const idStore = [
+    {unit: 'u1', _vgsid_: 1},
+    {unit: 'u1', _vgsid_: 2},
+    {unit: 'u2', _vgsid_: 2},
+    {unit: 'u2', _vgsid_: 3}
+  ];
+  const resolveId = vega.selectionResolve.bind({
+    context: {data: {ids: {values: {value: idStore}}}}
+  });
+  t.deepEqual([...resolveId('ids', 'union')._vgsid_], [1, 2, 3]);
+  t.deepEqual([...resolveId('ids', 'intersect')._vgsid_], [2]);
+  t.end();
+});
+
+tape('selectionTest intersects across ordinary units', t => {
+  const store = [
+    {unit: 'u1', fields: [{field: 'a', type: 'E'}], values: [1]},
+    {unit: 'u2', fields: [{field: 'b', type: 'E'}], values: [2]}
+  ];
+  const unitIdx = new Map([['u1', {count: 1}], ['u2', {count: 1}]]);
+  const test = vega.selectionTest.bind({
+    context: {data: {sel: {values: {value: store}, 'index:unit': {value: unitIdx}}}}
+  });
+
+  t.equal(test('sel', {a: 1, b: 2}, 'intersect'), true);
+  t.equal(test('sel', {a: 1, b: 3}, 'intersect'), false);
+  t.equal(test('sel', {a: 1, b: 3}, 'union'), true);
+  t.end();
+});

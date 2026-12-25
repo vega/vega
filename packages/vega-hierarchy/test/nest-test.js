@@ -84,6 +84,20 @@ tape('Nest tuples', t => {
   t.end();
 });
 
+tape('Nest does not use a values field of the input data', t => {
+  const inner = {id: 'B'},
+        data = {id: 'A', job: 'Doctor', values: [inner]},
+        df = new Dataflow(),
+        collect = df.add(Collect),
+        nest = df.add(Nest, { keys: [field('job')], generate: true, pulse: collect }),
+        out = df.add(Collect, { pulse: nest });
+
+  df.pulse(collect, changeset().insert([data])).run();
+  t.deepEqual(out.value.root.leaves().map(node => node.data), [data]);
+  t.deepEqual(out.value.map(d => d.key), [undefined, undefined, 'Doctor']);
+  t.end();
+});
+
 tape('Nest empty data', t => {
   // Setup nest aggregation
   const df = new Dataflow(),

@@ -11,6 +11,9 @@ export default function DataScope(scope, input, output, values, aggr) {
   // last aggregate in transform pipeline
   this.aggregate = aggr;
 
+  // true if this data set holds a named mark's items
+  this.mark = false;
+
   // lookup table of field indices
   this.index = {};
 }

@@ -71,6 +71,7 @@
         {"name": "force-directed-layout"},
         {"name": "reorderable-matrix"},
         {"name": "arc-diagram"},
+        {"name": "biofabric"},
         {"name": "airport-connections"}
     ],
     "Other Chart Types": [

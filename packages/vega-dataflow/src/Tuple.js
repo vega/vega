@@ -1,7 +1,38 @@
-import {isDate, setProperty} from 'vega-util';
+import {error, hasOwnProperty, isArray, isDate, isFunction, setProperty} from 'vega-util';
 
 const TUPLE_ID_KEY = Symbol('vega_id');
+// Brand for scenegraph items. Registering through Symbol.for keeps
+// independently loaded package copies on the same value.
+export const SCENEGRAPH_ITEM = Symbol.for('vega_scenegraph_item');
 let TUPLE_ID = 1;
+
+const BUILTIN_PROTOTYPES = new Set([
+  Object.prototype, Array.prototype, Function.prototype,
+  Map.prototype, Set.prototype, WeakMap.prototype, WeakSet.prototype,
+  RegExp.prototype, Date.prototype, Error.prototype, Promise.prototype
+]);
+
+function isPrototypeOrBuiltin(v) {
+  if (BUILTIN_PROTOTYPES.has(v)) return true;
+  // Built-in namespaces like Math, JSON, and Reflect inherit directly from Object.prototype.
+  if (hasOwnProperty(v, Symbol.toStringTag)) return true;
+  return hasOwnProperty(v, 'constructor') && isFunction(v.constructor) && v.constructor.prototype === v;
+}
+
+function isPlainTuple(v) {
+  if (typeof v !== 'object' || isPrototypeOrBuiltin(v)) return false;
+  // Root group item is ingested once during View init before it has a tuple id.
+  // Reject scenegraph items on any later ingest.
+  if (tupleid(v) && v[SCENEGRAPH_ITEM]) return false;
+  const proto = Object.getPrototypeOf(v);
+  if (proto === Object.prototype || proto === null) return true;
+  if (proto === Array.prototype) return isArray(v);
+  if (isArray(v)) {
+    const base = Object.getPrototypeOf(proto);
+    return base !== null && Object.getPrototypeOf(base) === null;
+  }
+  return Object.getPrototypeOf(proto) === null;
+}
 
 /**
  * Resets the internal tuple id counter to one.
@@ -49,7 +80,15 @@ function setid(t, id) {
  * @return {object} The ingested data tuple.
  */
 export function ingest(datum) {
-  const t = (datum === Object(datum) && !isDate(datum)) ? datum : {data: datum};
+  let t;
+  if (datum === Object(datum) && !isDate(datum)) {
+    if (!isPlainTuple(datum)) {
+      error('Data tuples must be plain objects or arrays.');
+    }
+    t = datum;
+  } else {
+    t = {data: datum};
+  }
   return tupleid(t) ? t : setid(t, TUPLE_ID++);
 }
 

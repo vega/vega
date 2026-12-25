@@ -12,7 +12,9 @@ export default class Scenegraph {
         name: 'root',
         role: 'frame'
       });
-      this.root.items = [new GroupItem(this.root)];
+      const item = {};
+      GroupItem.call(item, this.root);
+      this.root.items = [item];
     }
   }
 
@@ -30,26 +32,28 @@ export default class Scenegraph {
 }
 
 
+class SceneMark {
+  constructor(def, group) {
+    this.bounds = new Bounds();
+    this.clip = !!def.clip;
+    this.group = group;
+    this.interactive = def.interactive === false ? false : true;
+    this.items = [];
+    this.marktype = def.marktype;
+    this.name = def.name || undefined;
+    this.role = def.role || undefined;
+    this.zindex = def.zindex || 0;
+
+    // add accessibility properties if defined
+    if (def.aria != null) {
+      this.aria = def.aria;
+    }
+    if (def.description) {
+      this.description = def.description;
+    }
+  }
+}
+
 function createMark(def, group) {
-  const mark = {
-    bounds:      new Bounds(),
-    clip:        !!def.clip,
-    group:       group,
-    interactive: def.interactive === false ? false : true,
-    items:       [],
-    marktype:    def.marktype,
-    name:        def.name || undefined,
-    role:        def.role || undefined,
-    zindex:      def.zindex || 0
-  };
-
-  // add accessibility properties if defined
-  if (def.aria != null) {
-    mark.aria = def.aria;
-  }
-  if (def.description) {
-    mark.description = def.description;
-  }
-
-  return mark;
+  return new SceneMark(def, group);
 }

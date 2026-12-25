@@ -65,7 +65,7 @@ export default function(spec, scope) {
   // add post-encoding transforms, if defined
   if (spec.transform) {
     spec.transform.forEach(_ => {
-      const tx = parseTransform(_, scope),
+      const tx = parseTransform(_, scope, true),
             md = tx.metadata;
       if (md.generates || md.changes) {
         error('Mark transforms should not generate new data.');
@@ -128,7 +128,7 @@ export default function(spec, scope) {
   // add trigger updates if defined
   if (spec.name != null) {
     name = spec.name;
-    scope.addData(name, new DataScope(scope, store, render, sieve));
+    scope.addData(name, new DataScope(scope, store, render, sieve)).mark = true;
     if (spec.on) spec.on.forEach(on => {
       if (on.insert || on.remove || on.toggle) {
         error('Marks only support modify triggers.');

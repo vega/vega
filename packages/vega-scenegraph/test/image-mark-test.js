@@ -1,5 +1,8 @@
 import tape from 'tape';
-import {Marks} from '../index.js';
+import jsdom from 'jsdom';
+import {canvas} from 'vega-canvas';
+import {Bounds, Marks, SVGRenderer, SVGStringRenderer, sceneFromJSON} from '../index.js';
+import './__init__.js';
 
 function scene(image) {
   return {
@@ -33,5 +36,46 @@ tape('Image mark canvas draw should draw loaded images', t => {
   Marks.image.draw(context(calls), scene(img));
   t.equal(calls.length, 1);
   t.equal(calls[0], img);
+  t.end();
+});
+
+tape('Image mark ignores non-canvas objects and renders canvas images', t => {
+  let invoked = 0;
+  const recordCall = () => (++invoked, 10);
+  const coercingNumber = {valueOf: recordCall};
+  const invalidImages = [
+    {toDataURL: recordCall, src: {toString: recordCall}, width: coercingNumber, height: 10, naturalWidth: coercingNumber, complete: true},
+    {toDataURL: recordCall, width: 10, height: coercingNumber}
+  ];
+
+  const doc = (new jsdom.JSDOM()).window.document;
+  const makeScene = (img, size = 10) =>
+    sceneFromJSON({marktype: 'image', items: [{x: 0, y: 0, width: size, height: size, image: img}]});
+
+  for (const img of invalidImages) {
+    new SVGStringRenderer().initialize(null, 20, 20).render(makeScene(img)).svg();
+    doc.body.innerHTML = '';
+    new SVGRenderer().initialize(doc.body, 20, 20).render(makeScene(img)).svg();
+
+    Marks.image.bound(new Bounds(), {x: 0, y: 0, height: 10, image: img});
+    Marks.image.bound(new Bounds(), {x: 0, y: 0, width: 10, image: img});
+
+    const drawn = [];
+    Marks.image.draw(context(drawn), makeScene(img));
+    t.equal(drawn.length, 0);
+  }
+  t.equal(invoked, 0);
+
+  const realCanvas = canvas(4, 4);
+  if (realCanvas) {
+    const svg = new SVGStringRenderer().initialize(null, 20, 20).render(makeScene(realCanvas, 4)).svg();
+    t.ok(svg.includes('data:image/png;base64,'));
+
+    const drawn = [];
+    Marks.image.draw(context(drawn), makeScene(realCanvas, 4));
+    t.equal(drawn.length, 1);
+    t.equal(drawn[0], realCanvas);
+  }
+
   t.end();
 });

@@ -13,7 +13,8 @@ export default function Graticule(params) {
 
 Graticule.Definition = {
   'type': 'Graticule',
-  'metadata': {'changes': true, 'generates': true},
+  // adds tuples, but also passes source tuples through
+  'metadata': {'changes': true},
   'params': [
     { 'name': 'extent', 'type': 'array', 'array': true, 'length': 2,
       'content': {'type': 'number', 'array': true, 'length': 2} },

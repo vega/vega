@@ -14,7 +14,8 @@ export {
 } from './accessors.js';
 
 export {
-  DisallowedObjectProperties
+  DisallowedObjectProperties,
+  isReservedItemProperty
 } from './interpreter.js';
 
 export {
@@ -49,6 +50,7 @@ export {
 } from './quarter.js';
 
 export {default as array} from './array.js';
+export {default as registerPackageInstance} from './registerPackageInstance.js';
 export {default as clampRange} from './clampRange.js';
 export {default as compare, ascending} from './compare.js';
 export {default as constant} from './constant.js';

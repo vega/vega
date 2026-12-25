@@ -12,6 +12,7 @@
 .sass-cache
 .jekyll-metadata
 /build
+/coverage
 /docs/_site
 /docs/Gemfile.lock
 /docs/.bundle/

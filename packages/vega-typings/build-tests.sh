@@ -1,38 +1,39 @@
 #!/usr/bin/env bash
-# Script to generate typings test cases from valid specifications
-
+# Script to generate typings test cases from valid specifications.
+#
+# Usage: ./build-tests.sh [--spec-only] [ignored...]
+#   --spec-only  Only regenerate the tracked tests/spec/valid fixtures. This does not
+#                need a Vega build, so the pre-commit hook can run it quickly.
+# Extra arguments (such as file names passed by lint-staged) are ignored.
 
 set -e
 set -o pipefail
 set -o nounset
 
+cd "$(dirname "$0")"
+
+SPEC_ONLY=false
+if [ "${1:-}" = "--spec-only" ]; then
+  SPEC_ONLY=true
+fi
+
 rm -rf tests/spec/valid
 mkdir tests/spec/valid
+
+if [ "$SPEC_ONLY" = true ]; then
+  node ./generate-test-fixtures.js --spec-only ../vega/test/specs-valid/*.json
+  npx prettier --write --log-level warn 'tests/spec/valid/*.ts'
+  exit 0
+fi
+
+# The dataflow fixtures use vega.parse, so build Vega if it isn't built yet.
+if ! node --input-type=module -e "await import('vega')" > /dev/null 2>&1; then
+  echo "Vega is not built. Building vega and its dependencies..."
+  (cd ../.. && npx lerna run build --scope vega --include-dependencies)
+fi
 
 rm -rf tests/dataflow
 mkdir tests/dataflow
 
-for file in ../vega/test/specs-valid/*.json
-do
-  name=${file##*/}
-  base=${name%.vg.json}
-  content=$(<$file)
-  output=tests/spec/valid/$base.ts
-  outputDataflow=tests/dataflow/$base.ts
-
-  echo "Creating $output"
-
-  printf "import { Spec } from 'vega';\n\n" > "$output"
-  printf "export const spec: Spec = " >> "$output"
-  cat $file | perl -pe 'chomp if eof' >> "$output"
-  printf ";\n" >> "$output"
-
-  echo "Creating $outputDataflow"
-
-  printf "import { Runtime } from 'vega';\n\n" > "$outputDataflow"
-  printf "export const dataflow: Runtime = " >> "$outputDataflow"
-  ./vega-to-dataflow.js "$file" "$outputDataflow"
-
-done
-
+node ./generate-test-fixtures.js ../vega/test/specs-valid/*.json
 npm run format-tests

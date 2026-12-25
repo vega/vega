@@ -8,6 +8,7 @@ import parseParameters from './parameters.js';
 import parseStream from './stream.js';
 import parseUpdate from './update.js';
 
+import {hasOwnProperty} from 'vega-util';
 import {getState, setState} from './state.js';
 import {canonicalType, isCollect} from './util.js';
 
@@ -119,6 +120,7 @@ Context.prototype = Subcontext.prototype = {
 
     if (spec.data) {
       for (const name in spec.data) {
+        if (!hasOwnProperty(spec.data, name)) continue;
         const data = ctx.data[name] || (ctx.data[name] = {});
         spec.data[name].forEach(role => data[role] = op);
       }

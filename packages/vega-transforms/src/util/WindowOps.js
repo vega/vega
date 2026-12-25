@@ -47,7 +47,7 @@ export const WindowOps = {
   cume_dist: function() {
     let cume;
     return {
-      init: () => cume = 0,
+      init: () => cume = -1,
       next: w => {
         const d = w.data,
               c = w.compare;

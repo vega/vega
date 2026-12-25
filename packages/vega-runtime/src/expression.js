@@ -1,5 +1,5 @@
 import {adjustSpatial} from './util.js';
-import {stringValue} from 'vega-util';
+import {hasOwnProperty, stringValue} from 'vega-util';
 
 function expression(ctx, args, code) {
   // wrap code in return statement if expression does not terminate
@@ -50,6 +50,7 @@ export default {
 
     let code = 'var o=item,datum=o.datum,m=0,$;';
     for (const name in channels) {
+      if (!hasOwnProperty(channels, name)) continue;
       const o ='o[' + stringValue(name) + ']';
       code += `$=${channels[name].code};if(${o}!==$)${o}=$,m=1;`;
     }

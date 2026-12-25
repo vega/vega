@@ -1,4 +1,29 @@
-const innerText = val => (val + '')
+import {hasOwnProperty, isArray, isFunction, isString} from 'vega-util';
+
+function isPrimitive(val) {
+  const t = typeof val;
+  return t === 'string' || t === 'number' || t === 'boolean';
+}
+
+export function svgValue(val) {
+  if (isPrimitive(val)) return val + '';
+  if (isArray(val)) return val.every(isPrimitive) ? val.join(',') : null;
+  if (!val || typeof val !== 'object') return null;
+  for (const k of Reflect.ownKeys(val)) {
+    if (typeof k === 'symbol') return null;
+    const d = Object.getOwnPropertyDescriptor(val, k);
+    if (!('value' in d) || !isPrimitive(d.value)) return null;
+  }
+  if (!isFunction(val.toString) || val.toString === Object.prototype.toString) return null;
+  try {
+    const str = val.toString();
+    return isString(str) ? str : null;
+  } catch {
+    return null;
+  }
+}
+
+const innerText = val => val
   .replace(/&/g, '&amp;')
   .replace(/</g, '&lt;')
   .replace(/>/g, '&gt;');
@@ -21,7 +46,8 @@ export function markup() {
           stack.push(tag);
         },
         attr = (name, value) => {
-          if (value != null) outer += ` ${name}="${attrText(value)}"`;
+          const str = svgValue(value);
+          if (str !== null) outer += ` ${name}="${attrText(str)}"`;
           return m;
         },
 
@@ -30,7 +56,9 @@ export function markup() {
             push(tag);
             outer = '<' + tag;
             for (const set of attrs) {
-              for (const key in set) attr(key, set[key]);
+              for (const key in set) {
+                if (hasOwnProperty(set, key)) attr(key, set[key]);
+              }
             }
             return m;
           },
@@ -47,7 +75,7 @@ export function markup() {
             return m;
           },
           attr,
-          text: t => (inner += innerText(t), m),
+          text: t => (inner += innerText(svgValue(t) ?? ''), m),
           toString: () => buf
         };
 

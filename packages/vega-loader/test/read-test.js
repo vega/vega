@@ -329,6 +329,17 @@ tape('TopoJSON reader should throw error if TopoJSON is invalid', t => {
   t.end();
 });
 
+tape('JSON reader rejects a property path to a prototype object', t => {
+  const data = {q: {constructed: [1]}};
+  for (const property of ['__proto__', 'constructor.prototype', 'q["__proto__"]', '[constructor][prototype]']) {
+    t.throws(() => read(data, {type: 'json', property}), /Illegal property/, property);
+    t.throws(() => read(JSON.stringify(data), {type: 'json', property}), /Illegal property/, property);
+  }
+  t.deepEqual(read(data, {type: 'json', property: 'q.constructed'}), [1]);
+  t.deepEqual(read('{"constructor": {"prototype": [2]}}', {type: 'json', property: 'constructor.prototype'}), [2]);
+  t.end();
+});
+
 tape('TopoJSON reader should throw error if TopoJSON parameters are missing', t => {
   t.throws(() => { read(worldText, {type:'topojson'}); });
   t.end();

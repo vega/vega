@@ -159,6 +159,7 @@ Scope.prototype = Subscope.prototype = {
       annotate(ds.input,  name, 'input');
       annotate(ds.output, name, 'output');
       annotate(ds.values, name, 'values');
+      if (ds.mark) annotate(ds.input, name, 'mark');
       for (const field in ds.index) {
         annotate(ds.index[field], name, 'index:' + field);
       }

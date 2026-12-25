@@ -5,7 +5,6 @@ _site
 rollup.js
 rollup-node.js
 schema-copy.js
-schema-deploy.sh
 docs/
 test/
 !build/

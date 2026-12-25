@@ -1,11 +1,36 @@
-import { ascending, isString } from 'vega-util';
+import { ascending, error, isArray, isFunction, isString } from 'vega-util';
 
-const slice = Array.prototype.slice;
+const ArrayProto = Array.prototype;
+const StringProto = String.prototype;
+const TypedArrayProto = Object.getPrototypeOf(Uint8Array.prototype);
+const regexpExec = RegExp.prototype.exec;
+const regexpSource = Object.getOwnPropertyDescriptor(RegExp.prototype, 'source').get;
 
-const apply = (m, args, cast) => {
-  const obj = cast ? cast(args[0]) : args[0];
-  return obj[m].apply(obj, slice.call(args, 1));
-};
+// check RegExp internal slot
+function isRealRegExp(v) {
+  if (!v || typeof v !== 'object' || v === RegExp.prototype) return false;
+  try {
+    regexpSource.call(v);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function assertRegExp(v, name) {
+  if (!isRealRegExp(v)) error('Please pass a string or RegExp argument to ' + name + '.');
+  return v;
+}
+
+function arrayProto(seq) {
+  if (isArray(seq)) return ArrayProto;
+  if (ArrayBuffer.isView(seq) && !(seq instanceof DataView)) return TypedArrayProto;
+  error('Expected an array or typed array argument.');
+}
+
+function sequenceProto(seq) {
+  return isString(seq) ? StringProto : arrayProto(seq);
+}
 
 const datetime = (yearOrTimestring, m = 0, d = 1, H = 0, M = 0, S = 0, ms = 0) =>
    isString(yearOrTimestring)
@@ -62,21 +87,38 @@ export default {
 
   // sequence functions
   length:       x => x.length,
-  join:         function() { return apply('join', arguments); },
-  indexof:      function() { return apply('indexOf', arguments); },
-  lastindexof:  function() { return apply('lastIndexOf', arguments); },
-  slice:        function() { return apply('slice', arguments); },
-  reverse:      x => x.slice().reverse(),
-  sort:         x => x.slice().sort(ascending),
+  join:         (seq, ...args) => arrayProto(seq).join.apply(seq, args),
+  indexof:      (seq, ...args) => sequenceProto(seq).indexOf.apply(seq, args),
+  lastindexof:  (seq, ...args) => sequenceProto(seq).lastIndexOf.apply(seq, args),
+  slice:        (seq, ...args) => sequenceProto(seq).slice.apply(seq, args),
+  reverse:      seq => {
+    const proto = arrayProto(seq);
+    return proto.reverse.call(proto.slice.call(seq));
+  },
+  sort:         seq => {
+    const proto = arrayProto(seq);
+    return proto.sort.call(proto.slice.call(seq), ascending);
+  },
 
   // string functions
   parseFloat:   parseFloat,
   parseInt:     parseInt,
   upper:        x => String(x).toUpperCase(),
   lower:        x => String(x).toLowerCase(),
-  substring:    function() { return apply('substring', arguments, String); },
-  split:        function() { return apply('split', arguments, String); },
-  replace:      function() { return apply('replace', arguments, String); },
+  substring:    (s, ...args) => StringProto.substring.apply(String(s), args),
+  split:        (str, sep, limit) => String(str).split(
+    // clone RegExp to ignore own properties
+    sep === undefined || isString(sep) ? sep : new RegExp(assertRegExp(sep, 'split')),
+    limit
+  ),
+  replace:      (str, pattern, repl) => {
+    if (isFunction(repl)) error('Function argument passed to replace.');
+    // clone RegExp to ignore own properties
+    return String(str).replace(
+      isString(pattern) ? pattern : new RegExp(assertRegExp(pattern, 'replace')),
+      repl
+    );
+  },
   trim:         x => String(x).trim(),
   // Base64 encode/decode
   // Convert binary string to base64-encoded ascii
@@ -87,6 +129,16 @@ export default {
   encodeURIComponent: x => encodeURIComponent(x),
 
   // regexp functions
-  regexp:       RegExp,
-  test:         (r, t) => RegExp(r).test(t)
+  regexp:       (pattern, flags) => {
+    const p = isString(pattern) ? pattern : assertRegExp(pattern, 'regexp');
+    if (flags !== undefined && !isString(flags)) {
+      error('Please pass a string flags argument to regexp.');
+    }
+    return new RegExp(p, flags);
+  },
+  test:         (pattern, str) => {
+    if (isString(pattern)) return regexpExec.call(new RegExp(pattern), str) !== null;
+    assertRegExp(pattern, 'test');
+    return regexpExec.call(typeof pattern.lastIndex === 'number' ? pattern : new RegExp(pattern), str) !== null;
+  }
 };
