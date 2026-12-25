@@ -352,7 +352,8 @@ const MARKS = {
       'cornerRadiusTopLeft': { 'type': 'number' },
       'cornerRadiusTopRight': { 'type': 'number' },
       'cornerRadiusBottomRight': { 'type': 'number' },
-      'cornerRadiusBottomLeft': { 'type': 'number' }
+      'cornerRadiusBottomLeft': { 'type': 'number' },
+      'pixelAlign': { 'enum': [true, false, 'x', 'y'] }
     }
   },
   'rule': {
