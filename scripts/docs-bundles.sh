@@ -8,14 +8,14 @@ if [[ ${1:-} == --check ]]; then
   status=0
   for file in "${files[@]}"; do
     if ! cmp -s "$build/$file" "docs/$file"; then
-      echo "::error file=docs/$file::Release artifact differs from the production build. Run npm run build and include docs/$file."
+      echo "::error file=docs/$file::Run 'npm run build' and commit the updated docs/$file."
       status=1
     fi
   done
   exit "$status"
 fi
 
-# Preserve the companion files (such as source maps) copied by docsbuild.
+# Copy source maps and other companion files too.
 cd "$build"
 shopt -s nullglob
 cp "${files[@]}" vega.js?* vega.min.js?* vega-core.min.js?* ../../../docs/

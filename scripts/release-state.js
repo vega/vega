@@ -27,8 +27,7 @@ function ignored(file) {
     || /\.test\./.test(name) || /^readme(?:\.|$)/i.test(name);
 }
 
-// Shared by the planner and checker. Simple ranges can follow a local version;
-// complex ranges need a maintainer's choice if they no longer accept it.
+// Leave complex ranges for manual review.
 function dependencyUpdate({name, field, dependency, range}, version) {
   if (name === 'vega-cli' && field === 'dependencies' && dependency === 'vega') {
     return {wanted: version};
@@ -68,13 +67,12 @@ export function releaseState() {
     }
   }
 
-  // The CLI must pin Vega even when the dependency entry itself is missing.
+  // Restore a missing CLI pin.
   if (!Object.hasOwn(packages.get('vega-cli').manifest.dependencies ?? {}, 'vega')) {
     edges.push({name: 'vega-cli', field: 'dependencies', dependency: 'vega'});
   }
 
-  // Include pending release edits. Treat moves as a deletion and an addition
-  // so a move between packages affects both owners.
+  // Count a moved file against both packages.
   const files = git('diff', '--no-renames', '--name-only', '-z', tag, '--') +
     git('ls-files', '--others', '--exclude-standard', '-z');
   for (const file of files.split('\0').filter(Boolean)) {
@@ -86,8 +84,7 @@ export function releaseState() {
     }
   }
 
-  // Diffing against the empty tree lists every path matching the tagged
-  // workspace globs, including packages that have since moved.
+  // Match tagged packages by name in case they moved.
   const {workspaces = ['packages/*']} = JSON.parse(git('show', `${tag}:package.json`));
   const patterns = manifestPatterns(workspaces).map(pattern => ':(glob)' + pattern);
   const emptyTree = git('hash-object', '-t', 'tree', '--stdin').trim();
@@ -106,7 +103,7 @@ export function releaseState() {
   function affectedPackages(extra = []) {
     const affected = new Map(reasons);
     for (const name of extra) affected.set(name, 'planned edit');
-    // Map iteration visits newly added dependents and stops even for cycles.
+    // Map iteration also visits dependents added during the loop.
     for (const name of affected.keys()) {
       for (const dependent of dependents.get(name) ?? []) {
         if (!affected.has(dependent)) affected.set(dependent, `depends on ${name}`);
@@ -115,8 +112,7 @@ export function releaseState() {
     return affected;
   }
 
-  // Reevaluate against the manifest versions each time: planning first finds
-  // existing stale ranges, then assigns versions and updates their dependents.
+  // The planner checks ranges before and after bumping versions.
   function* dependencyUpdates() {
     for (const edge of edges) {
       const decision = dependencyUpdate(edge, packages.get(edge.dependency).manifest.version);

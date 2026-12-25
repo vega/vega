@@ -4,7 +4,7 @@ import semver from 'semver';
 import {docsVersions, releaseState} from './release-state.js';
 
 function markdownRow(cells) {
-  // Keep paths with Markdown punctuation or embedded newlines in a single cell.
+  // Keep file paths in one table cell.
   const escaped = cells.map(cell => cell.replace(/[\\|`*_~[\]<>&@]/g, c => `&#${c.charCodeAt(0)};`)
     .replace(/[\r\n]+/g, ' '));
   return `| ${escaped.join(' | ')} |`;
@@ -21,12 +21,12 @@ export function releaseReport(expected) {
   }
 
   const rows = [];
+  const version = packages.get('vega').manifest.version;
   const affected = affectedPackages();
   if (expected !== undefined) {
     if (!semver.valid(expected) || !/^\d/.test(expected)) throw new Error(`Invalid release version: ${expected}`);
-    const {manifest} = packages.get('vega');
-    if (manifest.version !== expected) errors.push(`Expected vega ${expected} (found ${manifest.version}).`);
-    // A release branch must advance Vega even if no workspace files changed.
+    if (version !== expected) errors.push(`Expected vega ${expected} (found ${version}).`);
+    // Check Vega even on an empty release branch.
     if (!affected.has('vega')) affected.set('vega', 'release target');
   }
   for (const name of [...affected.keys()].sort()) {
@@ -37,7 +37,6 @@ export function releaseReport(expected) {
     }
   }
 
-  const version = packages.get('vega').manifest.version;
   const schemaVersion = packages.get('vega-schema').manifest.version;
   if (schemaVersion !== version) errors.push(`vega-schema must match vega ${version} (found ${schemaVersion}).`);
   const docs = parse(readFileSync('docs/_data/versions.yml', 'utf8'));

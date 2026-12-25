@@ -7,15 +7,16 @@ import {parseDocument} from 'yaml';
 import {docsVersions, releaseState} from './release-state.js';
 
 function writeEdits(edits) {
-  // Stage complete files on the same filesystem. An interrupted rename loop
-  // can be retried because the plan derives each bump from the tag.
+  // Finish all writes before replacing any files.
   const stage = mkdtempSync('.release-plan-');
   try {
-    const files = [...edits.keys()];
-    for (const [i, file] of files.entries()) {
-      writeFileSync(path.join(stage, String(i)), edits.get(file));
+    const staged = [];
+    for (const [file, contents] of edits) {
+      const temp = path.join(stage, String(staged.length));
+      writeFileSync(temp, contents);
+      staged.push([file, temp]);
     }
-    for (const [i, file] of files.entries()) renameSync(path.join(stage, String(i)), file);
+    for (const [file, temp] of staged) renameSync(temp, file);
   } finally {
     rmSync(stage, {recursive: true, force: true});
   }
@@ -36,33 +37,36 @@ function planRelease() {
   const versions = new Map([['vega', target], ['vega-schema', target]]);
   for (const bump of values.bump ?? []) {
     const [name, level] = bump.split('=');
-    if (!packages.get(name)?.previous || !['minor', 'major'].includes(level)
+    const previous = packages.get(name)?.previous;
+    if (!previous || !['minor', 'major'].includes(level)
         || bump !== `${name}=${level}` || versions.has(name)) {
       throw new Error(`Invalid or duplicate bump: ${bump}. Vega and vega-schema use the release version.`);
     }
-    versions.set(name, semver.inc(packages.get(name).previous, level));
+    versions.set(name, semver.inc(previous, level));
   }
-  // A stale range also requires a release of its owner and all dependents.
-  const seeds = new Set(versions.keys());
+
+  // Packages with stale ranges also need a release.
+  const planned = new Set(versions.keys());
   for (const {name, wanted} of dependencyUpdates()) {
-    if (wanted !== undefined) seeds.add(name);
+    if (wanted !== undefined) planned.add(name);
   }
 
   const changes = [];
-  const changed = new Set();
-  function update(name, object, key, value, field) {
+  const changedPackages = new Set();
+  function update(name, object, key, value, field = key) {
     if (object[key] === value) return;
     changes.push(`${name} ${field}: ${object[key] ?? '(missing)'} -> ${value}`);
-    changed.add(name);
+    changedPackages.add(name);
     object[key] = value;
   }
-  for (const name of affectedPackages(seeds).keys()) {
-    const {manifest: pkg, previous: baseline} = packages.get(name);
-    const version = versions.get(name) ?? (baseline === pkg.version ? semver.inc(baseline, 'patch') : pkg.version);
-    if (semver.lt(version, pkg.version) || (baseline && !semver.gt(version, baseline))) {
-      throw new Error(`Review ${name}: proposed ${version}, current ${pkg.version}, last release ${baseline}.`);
+  for (const name of affectedPackages(planned).keys()) {
+    const {manifest, previous} = packages.get(name);
+    const current = manifest.version;
+    const version = versions.get(name) ?? (previous === current ? semver.inc(previous, 'patch') : current);
+    if (semver.lt(version, current) || (previous && !semver.gt(version, previous))) {
+      throw new Error(`${name}: proposed ${version}, current ${current}, last release ${previous}.`);
     }
-    update(name, pkg, 'version', version, 'version');
+    update(name, manifest, 'version', version);
   }
 
   for (const {name, field, dependency, wanted, error, warning} of dependencyUpdates()) {
@@ -79,17 +83,18 @@ function planRelease() {
   const docs = parseDocument(readFileSync(docsFile, 'utf8'));
   if (docs.errors.length) throw docs.errors[0];
   const edits = new Map();
-  for (const name of changed) {
+  for (const name of changedPackages) {
     const {file, manifest} = packages.get(name);
     edits.set(file, JSON.stringify(manifest, null, 2) + '\n');
   }
   for (const [key, value] of Object.entries(docsVersions(target))) {
-    if (docs.get(key) === value) continue;
-    changes.push(`${docsFile} ${key}: ${docs.get(key)} -> ${value}`);
+    const current = docs.get(key);
+    if (current === value) continue;
+    changes.push(`${docsFile} ${key}: ${current} -> ${value}`);
     docs.set(key, value);
     edits.set(docsFile, docs.toString());
   }
-  console.log(changes.join('\n') || 'Release versions are already up to date.');
+  console.log(changes.join('\n') || 'Versions are up to date.');
   if (values.write && edits.size) writeEdits(edits);
 }
 
