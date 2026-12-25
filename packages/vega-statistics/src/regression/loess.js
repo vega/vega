@@ -102,7 +102,7 @@ function output(xv, yhat, ux, uy) {
       prev[1] += (yhat[i] - prev[1]) / (++cnt);
     } else {
       // add new output point
-      cnt = 0;
+      cnt = 1;
       prev[1] += uy;
       prev = [v, yhat[i]];
       out.push(prev);

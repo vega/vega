@@ -90,3 +90,14 @@ tape('regressionPoly fits a polynomial regression model', t => {
 
   t.end();
 });
+
+tape('regressionLoess averages fitted values for repeated x values', t => {
+  const data = [[0, 2], [0, 3], [0, 9], [3, 8], [3, 7]],
+        fit = vega.regressionLoess(data, d => d[0], d => d[1], 0.5);
+
+  t.equal(fit.length, 2);
+  t.equal(fit[0][0], 0);
+  // fitted values at x = 0 are [2, 6, 6]
+  closeTo(t, fit[0][1], 14 / 3);
+  t.end();
+});
