@@ -19,7 +19,13 @@ node ../scripts/link-editor-packages.js
 
 # Use this branch's examples; the editor's vendor script would download released ones.
 echo "Copying Vega examples and data"
-node ../scripts/copy-editor-preview-examples.js
+mkdir -p public/spec/vega public/images/examples/vg public/data
+cp ../docs/_data/examples.json public/spec/vega/index.json
+cp ../docs/examples/*.vg.json public/spec/vega/
+for image in ../docs/examples/img/*.png; do
+  cp "$image" "public/images/examples/vg/$(basename "$image" .png).vg.png"
+done
+cp -R ../docs/data/. public/data/
 
 # Vega-Lite isn't in this repository, so use the examples for the editor's installed version.
 echo "Copying Vega-Lite examples"
