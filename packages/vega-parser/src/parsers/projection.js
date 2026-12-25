@@ -4,7 +4,7 @@ export default function(proj, scope) {
   const config = scope.config.projection || {},
         params = {};
 
-  for (const name in proj) {
+  for (const name of Object.keys(proj)) {
     if (name === 'name') continue;
     params[name] = parseParameter(proj[name], name, scope);
   }

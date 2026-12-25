@@ -17,6 +17,7 @@ import {
   isArray, isObject, isString, peek, stringValue
 } from 'vega-util';
 
+/** Expects configuration already merged by mergeConfig. */
 export default function Scope(config, options) {
   this.config = config || {};
   this.options = options || {};
@@ -433,6 +434,7 @@ function objectLambda(obj) {
       key, value;
 
   for (key in obj) {
+    if (!hasOwnProperty(obj, key)) continue;
     value = obj[key];
     code += (++i > 1 ? ',' : '')
       + stringValue(key) + ':'
