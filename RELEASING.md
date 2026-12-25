@@ -29,7 +29,7 @@
    - Summarize user-facing changes under **Highlights**. Use one bullet per item under **Features**, **Fixes**, and **Maintenance**. For longer maintenance lists, group entries by topic, such as Documentation, Tests, or CI & build.
    - To refresh just the package table, run `npm run --silent release:check -- --markdown`.
    - Credit all human PR authors with `thanks @handle` and skip bots. Check handles with `gh pr view <PR> --json author -q .author.login`. For a superseded PR, also credit its human author and add `supersedes #<orig>`.
-   - After the package table, add a **New Contributors** section for people making their first contribution to Vega in this release, as in [v6.4.0](https://github.com/vega/vega/releases/tag/v6.4.0). Review the release's credited contributors, including co-authors and authors of superseded PRs, and check their contribution history in this repository (including earlier releases). For each new human contributor, add one bullet: `* @handle made their first contribution in #<PR>`. Link the PR that contains their contribution; omit the section if there are no new contributors.
+   - Check repository history for first-time human contributors to this release, including co-authors and authors of superseded PRs. After the package table, add a **New Contributors** section (see [v6.4.0](https://github.com/vega/vega/releases/tag/v6.4.0)) with one bullet per person: `* @handle made their first contribution in #<PR>`, linking to the PR containing their contribution. Omit the section if there are no new contributors.
    - End with a brief note pointing readers to [vega.github.io/sponsor](https://vega.github.io/sponsor/).
 
 ## 2. Tag and publish
