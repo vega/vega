@@ -123,6 +123,16 @@ inherits(Impute, Transform, {
   }
 });
 
+// Preserve array-join coercion but make field boundaries unambiguous.
+function groupKey(values) {
+  let key = '';
+  for (let i=0; i<values.length; ++i) {
+    const value = values[i] == null ? '' : String(values[i]);
+    key += value.length + ':' + value;
+  }
+  return key;
+}
+
 function partition(data, groupby, key, keyvals) {
   var get = f => f(t),
       groups = [],
@@ -139,7 +149,8 @@ function partition(data, groupby, key, keyvals) {
     k = key(t);
     j = kMap[k] || (kMap[k] = domain.push(k));
 
-    gKey = (gVals = groupby ? groupby.map(get) : Empty) + '';
+    gVals = groupby ? groupby.map(get) : Empty;
+    gKey = groupKey(gVals);
     if (!(group = gMap[gKey])) {
       group = (gMap[gKey] = []);
       groups.push(group);
