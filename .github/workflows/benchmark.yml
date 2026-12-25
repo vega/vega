@@ -47,7 +47,7 @@ jobs:
           DD_API_KEY: ${{ secrets.DD_API_KEY }}
         run: |
           if [[ -z "$DD_API_KEY" ]]; then
-            echo "::warning::DD_API_KEY unavailable. Benchmark retained as an artifact only."
+            echo "::warning::DD_API_KEY is missing. Skipped the Datadog upload. Download the results from this workflow run."
             exit 0
           fi
           node scripts/benchmark.js --metrics < benchmark.json > metrics.json
