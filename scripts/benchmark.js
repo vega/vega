@@ -7,7 +7,6 @@ const warmups = 5;
 const iterations = 15;
 // Three is the smallest sample whose median resists one unusually slow process.
 const processCount = 3;
-const DATADOG_GAUGE = 3; // MetricIntakeType.GAUGE in the v2 series API
 
 const seed = 123456789;
 const size = 10_000;
@@ -122,11 +121,9 @@ function runBenchmarkSuite() {
 function datadogMetrics(report) {
   const major = report.node.slice(1).split('.')[0];
   return {
-    series: report.results.map(({name, duration}) => ({
-      metric: 'vega.benchmark.duration',
-      type: DATADOG_GAUGE,
-      unit: report.unit,
-      points: [{timestamp: report.timestamp, value: duration}],
+    series: report.results.map(({name}) => ({
+      metric: 'vega.benchmark.duration_ms',
+      points: [[report.timestamp, report.samples.flatMap(run => run[name])]],
       tags: [
         'service:vega', 'env:ci', `suite:${report.suite}`, `runtime:node${major}`,
         'runner:linux_x64', 'cadence:scheduled', `case:${name}`

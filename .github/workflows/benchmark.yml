@@ -2,7 +2,7 @@ name: Vega benchmarks
 
 on:
   schedule:
-    - cron: '17 4,10,16,22 * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -41,7 +41,7 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-      - name: Submit benchmark medians to Datadog
+      - name: Submit benchmark samples to Datadog
         if: github.event_name == 'schedule' && github.ref == 'refs/heads/main' && github.repository == 'vega/vega'
         env:
           DD_API_KEY: ${{ secrets.DD_API_KEY }}
@@ -53,4 +53,4 @@ jobs:
           node scripts/benchmark.js --metrics < benchmark.json > metrics.json
           curl --fail-with-body --silent --show-error --retry 3 --max-time 30 \
             -H "DD-API-KEY: $DD_API_KEY" -H 'Content-Type: application/json' \
-            --data-binary @metrics.json https://api.datadoghq.com/api/v2/series
+            --data-binary @metrics.json https://api.datadoghq.com/api/v1/distribution_points
