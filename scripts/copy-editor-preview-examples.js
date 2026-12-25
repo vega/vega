@@ -14,7 +14,6 @@ mkdirSync(imageDir, {recursive: true});
 for (const entries of Object.values(index)) {
   for (const entry of entries) {
     const {name} = entry;
-    if (!/^[a-z0-9-]+$/.test(name)) throw new Error(`Invalid example name: ${name}`);
     const page = readFileSync(join(examples, `${name}.md`), 'utf8');
     const title = /^title:\s*(.+)$/m.exec(page)?.[1];
     if (!title) throw new Error(`Missing title for example: ${name}`);
