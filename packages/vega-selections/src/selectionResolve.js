@@ -2,7 +2,10 @@ import {intersection, union} from 'd3-array';
 import {array, isString, toNumber} from 'vega-util';
 import {$selectionId, And, Or, SelectionId, Union, VlMulti, VlPoint} from './util.js';
 
-const { filter, includes, push, reduce } = Array.prototype;
+const { filter, includes, map, push } = Array.prototype;
+
+// Use null-prototype maps for dataset-keyed selection store lookups.
+const dict = () => Object.create(null);
 
 /**
  * Resolves selection for use as a scale domain or reads via the API.
@@ -20,7 +23,7 @@ const { filter, includes, push, reduce } = Array.prototype;
 export function selectionResolve(name, op, isMulti, vl5) {
   var data = this.context.data[name],
     entries = data ? data.values.value : [],
-    resolved = {}, multiRes = {}, types = {},
+    resolved = dict(), multiRes = dict(), types = dict(),
     entry, fields, values, unit, field, value, res, resUnit, type, union,
     n = entries.length, i = 0, j, m;
 
@@ -34,7 +37,7 @@ export function selectionResolve(name, op, isMulti, vl5) {
     if (fields && values) { // Intentional selection stores
       for (j = 0, m = fields.length; j < m; ++j) {
         field = fields[j];
-        res = resolved[field.field] || (resolved[field.field] = {});
+        res = resolved[field.field] || (resolved[field.field] = dict());
         resUnit = res[unit] || (res[unit] = []);
         types[field.field] = type = isString(field.type) ? field.type.charAt(0) : '';
         union = ops[`${type}_union`];
@@ -49,12 +52,12 @@ export function selectionResolve(name, op, isMulti, vl5) {
       // a more human-friendly one.
       if (isMulti) {
         resUnit = multiRes[unit] || (multiRes[unit] = []);
-        resUnit.push(reduce.call(array(values), (obj, curr, j) => (obj[fields[j].field] = curr, obj), {}));
+        resUnit.push(Object.fromEntries(map.call(array(values), (value, j) => [fields[j].field, value])));
       }
     } else {  // Short circuit extensional selectionId stores which hold sorted IDs unique to each unit.
       field = SelectionId;
       value = $selectionId(entry);
-      res = resolved[field] || (resolved[field] = {});
+      res = resolved[field] || (resolved[field] = dict());
       resUnit = res[unit] || (res[unit] = []);
       resUnit.push(value);
 
@@ -85,10 +88,10 @@ export function selectionResolve(name, op, isMulti, vl5) {
       : {[And]: entries.map(k => ({[Or]: multiRes[k]}))};
   }
 
-  return resolved;
+  return {...resolved};
 }
 
-var ops = {
+var ops = Object.assign(dict(), {
   [`${SelectionId}_union`]: union,
   [`${SelectionId}_intersect`]: intersection,
 
@@ -134,4 +137,4 @@ var ops = {
     }
     return base;
   }
-};
+});
