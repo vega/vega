@@ -228,8 +228,11 @@ Scope.prototype = Subscope.prototype = {
       : isExpr(_) ? (signal = true, this.exprRef(_.expr))
       : _;
 
-    const fields = array(cmp.field).map(check),
-          orders = array(cmp.order).map(check);
+    // A standalone signal supplies the parameter itself, which may be a list.
+    // A signal inside an explicit list supplies only its own slot.
+    const parameter = value => isSignal(value) ? check(value) : array(value).map(check),
+          fields = parameter(cmp.field),
+          orders = parameter(cmp.order);
 
     return signal
       ? ref(this.add(Compare({fields: fields, orders: orders})))
