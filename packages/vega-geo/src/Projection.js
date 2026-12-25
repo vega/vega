@@ -20,7 +20,10 @@ inherits(Projection, Transform, {
     if (!proj || _.modified('type')) {
       this.value = (proj = create(_.type));
       projectionProperties.forEach(prop => {
-        if (_[prop] != null) set(proj, prop, _[prop]);
+        const value = _[prop];
+        if (prop === 'clipAngle' ? value !== undefined : value != null) {
+          set(proj, prop, value);
+        }
       });
     } else {
       projectionProperties.forEach(prop => {
