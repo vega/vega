@@ -1,13 +1,12 @@
 import {copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
-import {dirname, join} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {join} from 'node:path';
 
 // The editor imports the indexes at build time and fetches specs at runtime.
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const examples = join(root, 'docs', 'examples');
+const docs = '../docs';
+const examples = join(docs, 'examples');
 const specDir = 'public/spec/vega';
 const imageDir = 'public/images/examples/vg';
-const index = JSON.parse(readFileSync(join(root, 'docs/_data/examples.json'), 'utf8'));
+const index = JSON.parse(readFileSync(join(docs, '_data/examples.json'), 'utf8'));
 
 mkdirSync(specDir, {recursive: true});
 mkdirSync(imageDir, {recursive: true});
@@ -23,4 +22,4 @@ for (const entries of Object.values(index)) {
   }
 }
 writeFileSync(join(specDir, 'index.json'), JSON.stringify(index));
-cpSync(join(root, 'docs/data'), 'public/data', {recursive: true});
+cpSync(join(docs, 'data'), 'public/data', {recursive: true});
