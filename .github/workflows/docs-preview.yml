@@ -1,0 +1,184 @@
+name: Cloudflare docs preview
+
+on:
+  pull_request:
+    branches: [main]
+    types: [labeled, unlabeled, synchronize, reopened, closed]
+
+permissions: {}
+
+concurrency:
+  group: cloudflare-docs-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: >-
+      github.event.pull_request.head.repo.id == github.event.repository.id &&
+      github.event.action != 'closed' &&
+      ((github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
+       github.event.label.name == 'docs-preview' || github.event.label.name == 'preview') &&
+      (contains(github.event.pull_request.labels.*.name, 'docs-preview') ||
+       (github.event.action == 'unlabeled' && github.event.label.name == 'docs-preview' &&
+        contains(github.event.pull_request.labels.*.name, 'preview')))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      include_docs: ${{ contains(github.event.pull_request.labels.*.name, 'docs-preview') }}
+    env:
+      DISABLE_POSTINSTALL_SCRIPT: 1
+      NOYARNPOSTINSTALL: 1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run build-editor-preview
+      - uses: ruby/setup-ruby@v1
+        if: contains(github.event.pull_request.labels.*.name, 'docs-preview')
+        with:
+          ruby-version: '3.3'
+          working-directory: docs
+      - name: Build docs under /vega/
+        if: contains(github.event.pull_request.labels.*.name, 'docs-preview')
+        working-directory: docs
+        env:
+          CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          JEKYLL_ENV: production
+        run: |
+          : "${CF_PAGES_PROJECT:?Set the CF_PAGES_PROJECT repository variable}"
+          export PREVIEW_ORIGIN="https://pr-$PR_NUMBER.$CF_PAGES_PROJECT.pages.dev"
+          ruby -rjson -e 'puts JSON.generate(url: ENV.fetch("PREVIEW_ORIGIN"), baseurl: "/vega")' > "$RUNNER_TEMP/preview.yml"
+          bundle install
+          bundle exec jekyll build --config "_config.yml,$RUNNER_TEMP/preview.yml" --destination "$GITHUB_WORKSPACE/editor/dist/vega"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: docs-preview
+          path: editor/dist
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    needs: build
+    if: >-
+      !cancelled() && github.event.pull_request.head.repo.id == github.event.repository.id &&
+      (needs.build.result == 'success' || github.event.action == 'closed' ||
+       (github.event.action == 'unlabeled' &&
+        (github.event.label.name == 'docs-preview' || github.event.label.name == 'preview')))
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Check current PR state
+        id: pr
+        uses: actions/github-script@v9
+        env:
+          BUILD_RESULT: ${{ needs.build.result }}
+          BUILT_DOCS: ${{ needs.build.outputs.include_docs }}
+        with:
+          script: |
+            const number = context.payload.pull_request.number;
+            const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: number });
+            if (pr.head.repo?.id !== context.payload.repository.id ||
+                pr.head.sha !== context.payload.pull_request.head.sha || pr.base.ref !== 'main') return;
+            const labels = new Set(pr.labels.map(label => label.name));
+            const docs = labels.has('docs-preview');
+            const active = pr.state === 'open' && (docs || labels.has('preview'));
+            const marker = '<!-- vega-docs-preview -->';
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo, issue_number: number, per_page: 100,
+            });
+            const existing = comments.find(comment =>
+              comment.user?.login === 'github-actions[bot]' && comment.body?.startsWith(marker)
+            );
+            if (active) {
+              if (process.env.BUILD_RESULT !== 'success' || String(docs) !== process.env.BUILT_DOCS) return;
+            } else {
+              if (!existing || existing.body.includes('<!-- vega-preview-retired -->')) return;
+              core.setOutput('retire', 'true');
+            }
+            core.setOutput('publish', 'true');
+            core.setOutput('include_docs', docs);
+            core.setOutput('comment_id', existing?.id ?? '');
+
+      - uses: actions/download-artifact@v8
+        if: steps.pr.outputs.publish == 'true' && steps.pr.outputs.retire != 'true'
+        with:
+          name: docs-preview
+          path: preview-dist
+
+      - name: Check static output
+        if: steps.pr.outputs.publish == 'true' && steps.pr.outputs.retire != 'true'
+        env:
+          INCLUDE_DOCS: ${{ steps.pr.outputs.include_docs }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          root = Path('preview-dist')
+          if not (root / 'index.html').is_file():
+              raise SystemExit('Missing editor index.html')
+          if (root / 'vega/index.html').is_file() != (os.environ['INCLUDE_DOCS'] == 'true'):
+              raise SystemExit('Docs output does not match the current preview labels')
+          for path in root.rglob('*'):
+              if path.is_symlink() or not (path.is_file() or path.is_dir()):
+                  raise SystemExit(f'Unexpected file type: {path}')
+              if path.name in {'_worker.js', '_routes.json'} or path == root / 'functions':
+                  raise SystemExit(f'Only static output can be deployed: {path}')
+          PY
+
+      - name: Prepare retired preview
+        if: steps.pr.outputs.retire == 'true'
+        run: |
+          mkdir preview-dist
+          printf '%s\n' '<!doctype html><html lang="en"><title>Preview unavailable</title><h1>This Vega PR preview is no longer available</h1></html>' > preview-dist/index.html
+          cp preview-dist/index.html preview-dist/404.html
+
+      - name: Deploy combined preview
+        if: steps.pr.outputs.publish == 'true'
+        id: pages
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CF_API_TOKEN }}
+          accountId: ${{ vars.CF_ACCOUNT_ID }}
+          command: pages deploy preview-dist --project-name=${{ vars.CF_PAGES_PROJECT }} --branch=pr-${{ github.event.pull_request.number }}
+
+      - name: Update preview links
+        if: steps.pages.outcome == 'success' && steps.pr.outputs.publish == 'true'
+        uses: actions/github-script@v9
+        env:
+          DEPLOYMENT_URL: ${{ steps.pages.outputs.deployment-url }}
+          BRANCH_URL: ${{ steps.pages.outputs.pages-deployment-alias-url }}
+          INCLUDE_DOCS: ${{ steps.pr.outputs.include_docs }}
+          RETIRE: ${{ steps.pr.outputs.retire }}
+          COMMENT_ID: ${{ steps.pr.outputs.comment_id }}
+        with:
+          script: |
+            let body = '<!-- vega-docs-preview -->\n';
+            if (process.env.RETIRE === 'true') {
+              body += '<!-- vega-preview-retired -->\nThis preview is no longer available.';
+            } else {
+              const url = process.env.BRANCH_URL || process.env.DEPLOYMENT_URL;
+              if (!url) throw new Error('Cloudflare did not return a preview URL.');
+              body += `[Open the editor](${new URL('/', url)})`;
+              if (process.env.INCLUDE_DOCS === 'true') {
+                body += ` · [Open the Vega docs](${new URL('/vega/', url)})`;
+              }
+            }
+            if (process.env.COMMENT_ID) {
+              await github.rest.issues.updateComment({
+                ...context.repo, comment_id: Number(process.env.COMMENT_ID), body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                ...context.repo, issue_number: context.payload.pull_request.number, body,
+              });
+            }
