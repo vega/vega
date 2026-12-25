@@ -27,7 +27,7 @@ how to migrate in the Release impact section.
 
 ## Release impact
 
-<!-- In one sentence, describe what users will notice, if anything. Consider existing Vega specs, JavaScript callers, and TypeScript users. -->
+<!-- Describe what changes for users. For spec-related changes, share a real-world Vega spec that demonstrates the use case from Motivation, or a reduced version that still shows it. For JavaScript API or TypeScript changes, share a short usage example. If the change is internal, briefly name the code path or tooling affected and explain why the change is needed. -->
 
 Breaking change (Yes / No / Unsure):
 
@@ -48,4 +48,4 @@ Breaking change (Yes / No / Unsure):
 
 ## How to verify
 
-<!-- Give reviewers the steps to try and the expected result. Where applicable, include a minimal Vega specification (whether or not this is a visual change) and/or a https://vega.github.io/editor link; before-and-after screenshots are optional depending on whether there is a visual change. A branch preview will be provided to all PRs after they have been triaged by a maintainer, so you can point out what to look for even if the preview has not been posted yet. -->
+<!-- Give reviewers the steps to try and the expected result. Refer to the example in Release impact if you included one. A https://vega.github.io/editor link can make a spec easier to try. Before-and-after screenshots are optional for visual changes. A branch preview will be provided to all PRs after they have been triaged by a maintainer, so you can point out what to look for even if the preview has not been posted yet. -->
