@@ -8,7 +8,7 @@ import parseParameters from './parameters.js';
 import parseStream from './stream.js';
 import parseUpdate from './update.js';
 
-import {hasOwnProperty} from 'vega-util';
+import {hasOwnProperty, isObject} from 'vega-util';
 import {getState, setState} from './state.js';
 import {canonicalType, isCollect} from './util.js';
 
@@ -83,9 +83,9 @@ Context.prototype = Subcontext.prototype = {
     ctx.set(spec.id, op);
 
     if (isCollect(spec.type) && data) {
-      if (data.$ingest) {
+      if (isObject(data) && hasOwnProperty(data, '$ingest') && data.$ingest) {
         df.ingest(op, data.$ingest, data.$format);
-      } else if (data.$request) {
+      } else if (isObject(data) && hasOwnProperty(data, '$request') && data.$request) {
         df.preload(op, data.$request, data.$format);
       } else {
         df.pulse(op, df.changeset().insert(data));
@@ -96,7 +96,7 @@ Context.prototype = Subcontext.prototype = {
       ctx.root = op;
     }
 
-    if (spec.parent) {
+    if (isObject(spec.parent) && hasOwnProperty(spec.parent, '$ref')) {
       let p = ctx.get(spec.parent.$ref);
       if (p) {
         df.connect(p, [op]);

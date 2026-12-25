@@ -1,8 +1,8 @@
 import {checkEncodeChannel} from './encode/util.js';
 import {Params} from '../transforms.js';
-import {entry, fieldRef, isSignal, ref} from '../util.js';
+import {exprDirective, fieldRef, ref} from '../directives.js';
+import {entry, isSignal} from '../util.js';
 import {definition} from 'vega-dataflow';
-import {parseExpression} from 'vega-functions';
 import {
   DisallowedObjectProperties, accessorName, error, extend, field,
   isArray, isString, stringValue
@@ -85,7 +85,7 @@ function parameterValue(def, value, scope, isMark, derivesOutput) {
     const expr = def.expr || isField(type);
     return expr && outerExpr(value) ? scope.exprRef(value.expr, checkOutputName(value.as, isMark))
          : expr && outerField(value) ? fieldRef(value.field, checkOutputName(value.as, isMark))
-         : isExpr(type) ? parseExpression(value, scope)
+         : isExpr(type) ? exprDirective(value, scope)
          : isData(type) ? ref(scope.getData(value).values)
          : isField(type) ? fieldRef(value)
          : isCompare(type) ? scope.compareRef(value)

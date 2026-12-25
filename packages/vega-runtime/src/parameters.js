@@ -1,3 +1,4 @@
+import {cloneLiteral} from './util.js';
 import {tupleid} from 'vega-dataflow';
 import {
   accessor, array, compare, error, field,
@@ -35,11 +36,12 @@ function parseParameter(spec, ctx, params) {
     }
   }
 
-  return spec;
+  return cloneLiteral(spec);
 }
 
 /** Reference parsers. */
 var PARSERS = [
+  {key: '$value',    parse: getValue},
   {key: '$ref',      parse: getOperator},
   {key: '$key',      parse: getKey},
   {key: '$expr',     parse: getExpression},
@@ -52,6 +54,13 @@ var PARSERS = [
 ];
 
 /**
+ * Unwrap an explicit literal value.
+ */
+function getValue(_) {
+  return cloneLiteral(_.$value);
+}
+
+/**
  * Resolve an operator reference.
  */
 function getOperator(_, ctx) {
@@ -62,7 +71,7 @@ function getOperator(_, ctx) {
  * Resolve an expression reference.
  */
 function getExpression(_, ctx, params) {
-  if (_.$params) { // parse expression parameters
+  if (hasOwnProperty(_, '$params') && _.$params) { // parse expression parameters
     ctx.parseParameters(_.$params, params);
   }
   const k = 'e:' + _.$expr.code;
@@ -96,7 +105,7 @@ function getCompare(_, ctx) {
   // As of Vega 5.5.3, $tupleid sort is no longer used.
   // Keep here for now for backwards compatibility.
   const k = 'c:' + _.$compare + '_' + _.$order,
-        c = array(_.$compare).map(_ => (_ && _.$tupleid) ? tupleid : _);
+        c = array(_.$compare).map(_ => (isObject(_) && hasOwnProperty(_, '$tupleid') && _.$tupleid) ? tupleid : _);
   return ctx.fn[k] || (ctx.fn[k] = compare(c, _.$order, ctx.expr.codegen));
 }
 

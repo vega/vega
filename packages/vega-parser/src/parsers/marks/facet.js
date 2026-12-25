@@ -1,7 +1,7 @@
 import {getDataRef} from './data.js';
 import DataScope from '../../DataScope.js';
 import {Collect, Facet, PreFacet, Sieve} from '../../transforms.js';
-import {ref} from '../../util.js';
+import {ref, subflowDirective} from '../../directives.js';
 import {error, stringValue} from 'vega-util';
 
 export default function(spec, scope, group) {
@@ -40,7 +40,5 @@ export default function(spec, scope, group) {
   subscope.addSignal('parent', null);
 
   // parse faceted subflow
-  op.params.subflow = {
-    $subflow: subscope.parse(spec).toRuntime()
-  };
+  op.params.subflow = subflowDirective(subscope.parse(spec).toRuntime());
 }

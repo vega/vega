@@ -1,11 +1,12 @@
-import {error, isObject} from 'vega-util';
+import {cloneLiteral} from './util.js';
+import {error, hasOwnProperty, isObject} from 'vega-util';
 
 /**
  * Parse an event-driven operator update.
  */
 export default function(spec) {
   var ctx = this,
-      srcid = isObject(srcid = spec.source) ? srcid.$ref : srcid,
+      srcid = isObject(srcid = spec.source) && hasOwnProperty(srcid, '$ref') ? srcid.$ref : srcid,
       source = ctx.get(srcid),
       target = null,
       update = spec.update,
@@ -13,15 +14,21 @@ export default function(spec) {
 
   if (!source) error('Source not defined: ' + spec.source);
 
-  target = spec.target && spec.target.$expr
+  target = isObject(spec.target) && hasOwnProperty(spec.target, '$expr') && spec.target.$expr
     ? ctx.eventExpression(spec.target.$expr)
     : ctx.get(spec.target);
 
-  if (update && update.$expr) {
-    if (update.$params) {
-      params = ctx.parseParameters(update.$params);
+  if (isObject(update)) {
+    if (hasOwnProperty(update, '$value')) {
+      update = cloneLiteral(update.$value);
+    } else if (hasOwnProperty(update, '$expr') && update.$expr) {
+      if (hasOwnProperty(update, '$params') && update.$params) {
+        params = ctx.parseParameters(update.$params);
+      }
+      update = ctx.handlerExpression(update.$expr);
+    } else {
+      update = cloneLiteral(update);
     }
-    update = ctx.handlerExpression(update.$expr);
   }
 
   ctx.update(spec, source, target, update, params);

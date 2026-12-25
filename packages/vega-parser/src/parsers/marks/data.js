@@ -1,6 +1,6 @@
 import parseTransform from '../transform.js';
 import {Collect} from '../../transforms.js';
-import {ref} from '../../util.js';
+import {isDirective, ref} from '../../directives.js';
 import {array, error, extend} from 'vega-util';
 
 export default function(from, group, scope) {
@@ -49,7 +49,7 @@ export default function(from, group, scope) {
 }
 
 export function getDataRef(from, scope) {
-  return from.$ref ? from
-    : from.data && from.data.$ref ? from.data
+  return isDirective(from) ? from
+    : isDirective(from.data) ? from.data
     : ref(scope.getData(from.data).output);
 }

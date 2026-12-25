@@ -1,7 +1,7 @@
 import parseStream from './stream.js';
+import {exprDirective, valueExprDirective} from '../directives.js';
 import {Scope, View} from '../util.js';
 import {parseSelector} from 'vega-event-selector';
-import {parseExpression} from 'vega-functions';
 import {array, error, extend, isString, stringValue} from 'vega-util';
 
 // bypass expression parser for internal operator references
@@ -47,13 +47,13 @@ export default function(spec, scope, target) {
   }
 
   // resolve update value
-  entry.update = isString(update) ? parseExpression(update, scope)
-    : update.expr != null ? parseExpression(update.expr, scope)
+  entry.update = isString(update) ? exprDirective(update, scope)
+    : update.expr != null ? exprDirective(update.expr, scope)
     : update.value != null ? update.value
-    : update.signal != null ? {
-        $expr:   OP_VALUE_EXPR,
-        $params: {$value: scope.signalRef(update.signal)}
-      }
+    : update.signal != null ? valueExprDirective(
+        OP_VALUE_EXPR,
+        {$value: scope.signalRef(update.signal)}
+      )
     : error('Invalid signal update specification.');
 
   if (spec.force) {

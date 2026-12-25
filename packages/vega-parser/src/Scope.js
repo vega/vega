@@ -5,8 +5,12 @@ import {
 } from './transforms.js';
 
 import {
-  Ascending, Entry, aggrField, compareRef, fieldRef, isExpr,
-  isSignal, keyRef, operator, ref
+  compareRef, escapeParams, escapeUpdate, exprDirective,
+  fieldRef, keyRef, ref
+} from './directives.js';
+
+import {
+  Ascending, Entry, aggrField, isExpr, isSignal, operator
 } from './util.js';
 
 import parseScope from './parsers/scope.js';
@@ -86,6 +90,10 @@ Scope.prototype = Subscope.prototype = {
 
   toRuntime() {
     this.finish();
+    this.operators.forEach(op => {
+      if (op.params) escapeParams(op.params);
+    });
+    this.updates.forEach(escapeUpdate);
     return {
       description: this.description,
       operators:   this.operators,
@@ -124,6 +132,7 @@ Scope.prototype = Subscope.prototype = {
   },
 
   addUpdate(update) {
+    escapeUpdate(update);
     this.updates.push(update);
     return update;
   },
@@ -226,6 +235,7 @@ Scope.prototype = Subscope.prototype = {
     const check = _ => isSignal(_)
       ? (signal = true, this.signalRef(_.signal))
       : isExpr(_) ? (signal = true, this.exprRef(_.expr))
+      : isObject(_) ? error('Unsupported compare parameter: ' + stringValue(_))
       : _;
 
     const fields = array(cmp.field).map(check),
@@ -240,10 +250,10 @@ Scope.prototype = Subscope.prototype = {
     let signal = false;
 
     const check = _ => isSignal(_)
-      ? (signal = true, ref(sig[_.signal]))
+      ? (signal = true, this.signalRef(_.signal))
+      : isObject(_) ? error('Unsupported key parameter: ' + stringValue(_))
       : _;
 
-    const sig = this.signals;
     fields = array(fields).map(check);
 
     return signal
@@ -333,7 +343,7 @@ Scope.prototype = Subscope.prototype = {
   },
 
   exprRef(code, name) {
-    const params = {expr: parseExpression(code, this)};
+    const params = {expr: exprDirective(code, this)};
     if (name) params.expr.$name = name;
     return ref(this.add(Expression(params)));
   },

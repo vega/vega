@@ -2,6 +2,7 @@ import applyDefaults from './encode/defaults.js';
 import entry from './encode/entry.js';
 import rule from './encode/rule.js';
 import {checkEncode, checkEncodeChannel} from './encode/util.js';
+import {encodeDirective} from '../directives.js';
 
 import {parseExpression} from 'vega-functions';
 import {extend, hasOwnProperty, isArray} from 'vega-util';
@@ -9,7 +10,7 @@ import {extend, hasOwnProperty, isArray} from 'vega-util';
 export default function(encode, type, role, style, scope, params) {
   const enc = {};
   params = params || {};
-  params.encoders = {$encode: enc};
+  params.encoders = encodeDirective(enc);
 
   checkEncode(encode);
   encode = applyDefaults(encode, type, role, style, scope.config);
