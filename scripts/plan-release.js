@@ -4,7 +4,7 @@ import path from 'node:path';
 import {parseArgs} from 'node:util';
 import semver from 'semver';
 import {parseDocument} from 'yaml';
-import {releaseState} from './release-state.js';
+import {docsVersions, releaseState} from './release-state.js';
 
 function writeEdits(edits) {
   // Stage complete files on the same filesystem. An interrupted rename loop
@@ -83,9 +83,10 @@ function planRelease() {
     const {file, manifest} = packages.get(name);
     edits.set(file, JSON.stringify(manifest, null, 2) + '\n');
   }
-  if (docs.get('vega__latest') !== target) {
-    changes.push(`${docsFile} vega__latest: ${docs.get('vega__latest')} -> ${target}`);
-    docs.set('vega__latest', target);
+  for (const [key, value] of Object.entries(docsVersions(target))) {
+    if (docs.get(key) === value) continue;
+    changes.push(`${docsFile} ${key}: ${docs.get(key)} -> ${value}`);
+    docs.set(key, value);
     edits.set(docsFile, docs.toString());
   }
   console.log(changes.join('\n') || 'Release versions are already up to date.');

@@ -6,9 +6,9 @@
 
 ## 1. Prepare the release PR
 
-1. Create a branch from `origin/main` named `release-v<version>` (for example, `release-v6.4.5`). The `release-v` prefix triggers `npm run release:check` in CI when you open the PR.
+1. Create a branch from `origin/main` named `release-v<version>` (for example, `release-v6.4.5`). CI runs `npm run release:check -- --expected X.Y.Z` using the branch version. It must match the Vega manifest and exceed the last release.
 2. Preview the version changes with `npm run release:plan -- X.Y.Z`. Affected packages default to a patch. For features or breaking changes, add a repeatable override such as `--bump vega-parser=minor` or `--bump vega-view=major`. Review the plan and repeat the command with `--write`.
-   - The planner aligns `vega-schema`, the exact `vega-cli` dependency on `vega`, and `vega__latest` with the Vega release version. The exact pin prevents npm from installing a nested copy of Vega.
+   - The planner aligns `vega-schema`, the exact `vega-cli` dependency on `vega`, and `vega__latest` with the Vega release version. The exact pin prevents npm from installing a nested copy of Vega. Stable releases also set the `vega` and `schema` aliases in `docs/_data/versions.yml` to the release major. Prereleases leave both aliases unchanged.
    - It raises exact, tilde, and caret dependency minimums and bumps transitive dependents so CDN resolvers pick up the updated packages. Review complex ranges manually.
 3. If new expression functions are shipping, replace their `"unreleased"` badges in `docs/`.
 4. Regenerate the lockfile and build bundles:

@@ -4,6 +4,14 @@ import path from 'node:path';
 import semver from 'semver';
 import {readManifest} from './read-manifest.js';
 
+export function docsVersions(version) {
+  const versions = {vega__latest: version};
+  if (!semver.prerelease(version)) {
+    versions.vega = versions.schema = String(semver.major(version));
+  }
+  return versions;
+}
+
 function git(...args) {
   return execFileSync('git', args, {encoding: 'utf8'});
 }

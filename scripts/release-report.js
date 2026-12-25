@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {parse} from 'yaml';
-import {releaseState} from './release-state.js';
+import semver from 'semver';
+import {docsVersions, releaseState} from './release-state.js';
 
 function markdownRow(cells) {
   // Keep paths with Markdown punctuation or embedded newlines in a single cell.
@@ -9,7 +10,7 @@ function markdownRow(cells) {
   return `| ${escaped.join(' | ')} |`;
 }
 
-export function releaseReport() {
+export function releaseReport(expected) {
   const {tag, packages, dependencyUpdates, affectedPackages} = releaseState();
   const errors = [];
   for (const {name, field, dependency, range, wanted, error} of dependencyUpdates()) {
@@ -21,17 +22,28 @@ export function releaseReport() {
 
   const rows = [];
   const affected = affectedPackages();
+  if (expected !== undefined) {
+    if (!semver.valid(expected) || !/^\d/.test(expected)) throw new Error(`Invalid release version: ${expected}`);
+    const {manifest} = packages.get('vega');
+    if (manifest.version !== expected) errors.push(`Expected vega ${expected} (found ${manifest.version}).`);
+    // A release branch must advance Vega even if no workspace files changed.
+    if (!affected.has('vega')) affected.set('vega', 'release target');
+  }
   for (const name of [...affected.keys()].sort()) {
     const {manifest, previous} = packages.get(name);
     rows.push({package: name, [tag]: previous ?? '(new)', current: manifest.version, reason: affected.get(name)});
-    if (previous === manifest.version) errors.push(`${name} still has version ${previous} from ${tag}`);
+    if (previous && !semver.gt(manifest.version, previous)) {
+      errors.push(`${name} ${manifest.version} must exceed ${previous} from ${tag}.`);
+    }
   }
 
   const version = packages.get('vega').manifest.version;
   const schemaVersion = packages.get('vega-schema').manifest.version;
   if (schemaVersion !== version) errors.push(`vega-schema must match vega ${version} (found ${schemaVersion}).`);
-  const latest = parse(readFileSync('docs/_data/versions.yml', 'utf8')).vega__latest;
-  if (latest !== version) errors.push(`docs/_data/versions.yml: expected vega__latest ${version} (found ${latest}).`);
+  const docs = parse(readFileSync('docs/_data/versions.yml', 'utf8'));
+  for (const [key, value] of Object.entries(docsVersions(version))) {
+    if (docs[key] !== value) errors.push(`docs/_data/versions.yml: expected ${key} ${value} (found ${docs[key]}).`);
+  }
   return {tag, rows, errors};
 }
 

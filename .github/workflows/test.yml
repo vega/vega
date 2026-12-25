@@ -48,9 +48,12 @@ jobs:
           DISABLE_POSTINSTALL_SCRIPT: 1
         run: npm ci
 
+      - name: Test release tooling
+        run: node --test scripts/release.test.js
+
       - name: Check release versions
         if: startsWith(github.head_ref, 'release-v')
-        run: npm run release:check
+        run: npm run release:check -- --expected "${GITHUB_HEAD_REF#release-v}"
 
       - name: Run tests
         run: npm run ${{ env.COLLECT_COVERAGE == 'true' && 'test:coverage' || 'test:no-lint' }}

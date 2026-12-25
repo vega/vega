@@ -3,8 +3,8 @@ import {parseArgs} from 'node:util';
 import {markdownTable, releaseReport} from './release-report.js';
 
 try {
-  const {values} = parseArgs({options: {markdown: {type: 'boolean'}}});
-  const report = releaseReport();
+  const {values} = parseArgs({options: {markdown: {type: 'boolean'}, expected: {type: 'string'}}});
+  const report = releaseReport(values.expected);
   if (values.markdown) {
     console.log(markdownTable(report));
   } else {
