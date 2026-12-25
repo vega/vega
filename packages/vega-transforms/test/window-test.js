@@ -1,7 +1,7 @@
 import tape from 'tape';
 import {compare, field} from 'vega-util';
 import {Dataflow, changeset} from 'vega-dataflow';
-import {collect as Collect, window as Window} from '../index.js';
+import {aggregate as Aggregate, collect as Collect, window as Window} from '../index.js';
 
 function match(t, actual, expect) {
   for (const k in expect) {
@@ -700,5 +700,87 @@ tape('Window computes cume_dist and ntile for peers of the first row', t => {
   const d = out.value;
   t.deepEqual(d.map(_ => _.cume_dist), [0.5, 0.5, 0.75, 1]);
   t.deepEqual(d.map(_ => _.ntile), [2, 2, 3, 4]);
+  t.end();
+});
+
+// Compute window aggregates, and the same aggregates from scratch for each frame.
+function testFrames(t, values, frame, ops) {
+  const v = field('v'),
+        data = values.map((v, i) => ({i, v})),
+        as = ops.map(op => op + '_out');
+
+  const df = new Dataflow(),
+        col = df.add(Collect);
+  df.add(Window, {
+    sort: compare('i'), frame, ops, as, fields: ops.map(() => v), pulse: col
+  });
+  df.pulse(col, changeset().insert(data)).run();
+
+  data.forEach((d, i) => {
+    const lo = frame[0] == null ? 0 : Math.max(0, i + frame[0]),
+          hi = frame[1] == null ? data.length : Math.max(0, i + frame[1] + 1),
+          rows = data.slice(lo, hi);
+
+    ops.forEach((op, j) => {
+      // one op per aggregate, so that no results are shared among ops
+      const df = new Dataflow(),
+            col = df.add(Collect),
+            agg = df.add(Aggregate, {ops: [op], as: ['x'], fields: [v], drop: false, pulse: col}),
+            out = df.add(Collect, {pulse: agg});
+      df.pulse(col, changeset().insert(rows)).run();
+      if (out.value.length) {
+        t.deepEqual(d[as[j]], out.value[0].x, `${op} [${frame}] row ${i}`);
+      }
+    });
+  });
+}
+
+const FRAMES = [[null, 0], [-2, 0], [-1, 1], [-3, -2], [0, null], [null, null]];
+
+tape('Window updates stored value aggregates incrementally', t => {
+  const inputs = [
+    [5, 3, 3, 8, 1, 1, 9, 2, 7, 7],
+    [9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
+    [2, null, NaN, '', 0, undefined, -1, 2, null, 5],
+    [true, 0, false, new Date(1), 1, new Date(NaN), 3],
+    ['b', 'a', '10', '9', '', 'a', '__proto__', 'constructor', '__proto__', 'b'],
+    [3, '10', 9, 'a', '9', 1, null, '2', 4]
+  ];
+
+  for (const values of inputs) {
+    for (const frame of [...FRAMES, [1, 3]]) {
+      testFrames(t, values, frame, ['distinct']);
+      testFrames(t, values, frame, ['q1', 'median', 'q3']);
+    }
+  }
+  for (const values of inputs.slice(0, 2)) {
+    for (const frame of FRAMES) {
+      testFrames(t, values, frame, ['min', 'max']);
+    }
+  }
+
+  t.end();
+});
+
+tape('Window argmin and argmax return the first extreme tuple', t => {
+  for (const frame of FRAMES) {
+    testFrames(t, [5, 3, 3, 8, 1, 1, 8, 8, 2, 2], frame, ['argmin', 'argmax']);
+  }
+  t.end();
+});
+
+tape('Window aggregates handle overwritten values', t => {
+  const data = [1, 9, 5, 7].map((v, i) => ({i, v})),
+        v = field('v'),
+        df = new Dataflow(),
+        col = df.add(Collect);
+
+  df.add(Window, {
+    sort: compare('i'), frame: [-1, 0], ops: ['median'], as: ['v'], fields: [v], pulse: col
+  });
+  df.pulse(col, changeset().insert(data)).run();
+
+  // each frame includes the overwritten value of the previous row
+  t.deepEqual(data.map(v), [1, 5, 5, 6]);
   t.end();
 });
