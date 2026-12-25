@@ -32,7 +32,7 @@
     {
       "name": "sp500",
       "url": "data/sp500-2000.csv",
-      "format": {"type": "csv", "parse": {"close": "number", "date": "date"}},
+      "format": {"type": "csv", "parse": {"close": "number", "date": "date:%Y-%m-%d"}},
       "transform": [
         {
           "type": "window",
@@ -126,7 +126,7 @@
           "name": "max",
           "source": "values",
           "transform": [
-            {"type": "aggregate", "ops": ["max"], "fields": ["date"]}
+            {"type": "aggregate", "ops": ["max"], "fields": ["w0"]}
           ]
         },
         {
@@ -136,7 +136,7 @@
             {"type": "formula", "expr": "datetime(parent.year, 0, 1 + datum.weeknum * 7)", "as": "date"},
             {"type": "timeunit", "units": ["year", "week"], "field": "date", "as": ["w0", "w1"]},
             {"type": "formula", "expr": "timeOffset('day', datum.w0)", "as": "w0"},
-            {"type": "filter", "expr": "datum.date < data('max')[0].max_date"}
+            {"type": "filter", "expr": "datum.w0 <= data('max')[0].max_w0"}
           ]
         }
       ],
