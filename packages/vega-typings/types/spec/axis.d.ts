@@ -349,7 +349,7 @@ export interface BaseAxis {
   tickDashOffset?: NumberValue;
 
   /**
-   * If true, adds an extra tick at the start of the axis. To place ticks at band boundaries, set `"tickExtra": true`, `"bandPosition": 1`, and `"tickOffset": 0`, or use `"tickBand": "extent"`.
+   * If true, adds an extra tick at the start of the first band. For ticks at band boundaries, set `paddingInner` to `0` on the scale. Then use `"tickBand": "extent"` or set `"tickExtra": true`, `"bandPosition": 1`, and `"tickOffset": 0`.
    */
   tickExtra?: BooleanValue;
 
