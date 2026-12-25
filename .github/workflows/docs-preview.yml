@@ -1,3 +1,6 @@
+# Apply docs-preview to a same-repository PR targeting main to publish the editor
+# and docs. Pushes update the links in the PR comment. Removing the label or
+# closing the PR stops updates and leaves the last deployment available.
 name: Cloudflare docs preview
 
 on:
