@@ -6,10 +6,11 @@
 
 ## 1. Prepare the release PR
 
-1. Create a branch from `origin/main` named `release-v<version>` (for example, `release-v6.4.5`). CI runs `npm run release:check -- --expected X.Y.Z` using the branch version. It must match the Vega manifest and exceed the last release.
-2. Preview the version changes with `npm run release:plan -- X.Y.Z`. Affected packages default to a patch. For features or breaking changes, add a repeatable override such as `--bump vega-parser=minor` or `--bump vega-view=major`. Review the plan and repeat the command with `--write`.
-   - The planner aligns `vega-schema`, the exact `vega-cli` dependency on `vega`, and `vega__latest` with the Vega release version. The exact pin prevents npm from installing a nested copy of Vega. Stable releases also set the `vega` and `schema` aliases in `docs/_data/versions.yml` to the release major. Prereleases leave both aliases unchanged.
-   - It raises exact, tilde, and caret dependency minimums and bumps transitive dependents so CDN resolvers pick up the updated packages. Review complex ranges manually.
+1. Create `release-vX.Y.Z` from `origin/main`. CI checks that `X.Y.Z` matches the Vega version and is newer than the last release.
+2. Preview changes with `npm run release:plan -- X.Y.Z`. Affected packages default to a patch.
+   - Use `--bump` once per package for features (`--bump vega-parser=minor`) or breaking changes (`--bump vega-view=major`).
+   - The planner updates dependent packages, the CLI’s exact Vega version, `vega-schema`, and `vega__latest`. Only stable releases update the `vega` and `schema` major versions in `docs/_data/versions.yml`.
+   - Review the plan, especially complex dependency ranges, then rerun the command with `--write`.
 3. If new expression functions are shipping, replace their `"unreleased"` badges in `docs/`.
 4. Regenerate the lockfile and build bundles:
 
@@ -21,9 +22,9 @@
 
    `npm ci` matches CI. `npm install` alone can drop `node_modules/.bin/tsc` when a removed dependency also provided `tsc` ([npm/cli#5091](https://github.com/npm/cli/issues/5091)).
 
-   Include the lockfile, changed manifests, and regenerated docs artifacts in the PR. Release CI compares the tracked bundles and schema with a fresh build. Use `TZ=America/Los_Angeles` for local scene tests.
-5. Run `npm run release:check` to validate the working tree against the last tag, including uncommitted edits. The report lists each affected workspace, its old and new versions, and the reason for its bump. Tests, fixtures, READMEs, and site-only changes are excluded. Other workspace documentation counts.
-6. Open a PR (`chore: vX.Y.Z`) against `main` with a changelog and package version table. CI applies the `release-candidate` label to PRs from `release-v*` branches in this repository. For a release PR from a fork, add the label manually.
+   Include the lockfile, changed manifests, and rebuilt docs bundles and schema in the PR. CI compares the bundles and schema with a fresh build. Use `TZ=America/Los_Angeles` for local scene tests.
+5. Run `npm run release:check` to compare package versions with the last tag. This includes uncommitted changes.
+6. Open a PR titled `chore: vX.Y.Z` against `main` with a changelog and package version table. CI adds the `release-candidate` label. If you open the PR from a fork, add it manually.
    - Lead with a short **Highlights** TL;DR of user-facing changes.
    - Group entries under **Features**, **Fixes**, and **Maintenance** with one bullet per item. When **Maintenance** has many entries, split it into semantic subsections (e.g. Documentation, Release & dependencies, Tests, CI & build) instead of comma-separated lists.
    - Generate the package version table with `npm run --silent release:check -- --markdown`.
