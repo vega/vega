@@ -68,6 +68,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      artifact_url: ${{ steps.upload.outputs.artifact-url }}
     strategy:
       fail-fast: false
       matrix:
@@ -91,7 +93,8 @@ jobs:
           ruby -rjson -e 'puts JSON.generate(url: ENV.fetch("PREVIEW_ORIGIN"), baseurl: ENV.fetch("PREVIEW_PATH"))' > "$RUNNER_TEMP/preview.yml"
           bundle install
           bundle exec jekyll build --config "_config.yml,$RUNNER_TEMP/preview.yml" --destination "$RUNNER_TEMP/preview"
-      - uses: actions/upload-artifact@v7
+      - id: upload
+        uses: actions/upload-artifact@v7
         with:
           name: docs-preview-${{ github.run_attempt }}-${{ matrix.number }}
           path: ${{ runner.temp }}/preview
@@ -211,28 +214,51 @@ jobs:
         uses: actions/deploy-pages@v5
 
   comment:
-    needs: [build, deploy]
-    if: needs.build.outputs.previews != '[]'
+    needs: [preview, build, deploy]
+    if: >-
+      !cancelled() &&
+      ((github.event_name == 'pull_request' && needs.preview.result == 'success' &&
+        needs.preview.outputs.artifact_url != '') ||
+       (needs.deploy.result == 'success' && needs.build.outputs.previews != '[]'))
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
     steps:
       - uses: actions/github-script@v9
         env:
+          ARTIFACT_URL: ${{ needs.preview.outputs.artifact_url }}
           PREVIEWS: ${{ needs.build.outputs.previews }}
           PAGE_URL: ${{ needs.deploy.outputs.page_url }}
         with:
           script: |
             const marker = '<!-- vega-docs-preview -->';
-            const base = process.env.PAGE_URL.replace(/\/?$/, '/');
-            for (const { number } of JSON.parse(process.env.PREVIEWS)) {
-              const url = new URL(`pr-previews/${number}/`, base);
-              const body = `${marker}\n[View the Vega docs preview](${url})`;
+            const liveLink = '[View the Vega docs preview]';
+            const artifactOnly = context.eventName === 'pull_request';
+            let previews;
+            if (artifactOnly) {
+              const { number, head } = context.payload.pull_request;
+              const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: number });
+              if (pr.state !== 'open' || pr.base.ref !== 'main' || pr.head.sha !== head.sha ||
+                  pr.head.repo?.id !== context.payload.repository.id ||
+                  !pr.labels.some(label => label.name === 'docs-preview')) return;
+              const link = `[Download the Vega docs preview](${process.env.ARTIFACT_URL})`;
+              previews = [{ number, message: `${link} (ZIP, available for one day). This run only builds the preview.` }];
+            } else {
+              const base = process.env.PAGE_URL.replace(/\/?$/, '/');
+              previews = JSON.parse(process.env.PREVIEWS).map(({ number }) => ({
+                number,
+                message: `${liveLink}(${new URL(`pr-previews/${number}/`, base)})`,
+              }));
+            }
+            for (const { number, message } of previews) {
+              const body = `${marker}\n${message}`;
               const options = { ...context.repo, issue_number: number };
               const comments = await github.paginate(github.rest.issues.listComments, options);
               const existing = comments.find(comment =>
                 comment.user?.login === 'github-actions[bot]' && comment.body?.startsWith(marker)
               );
+              // Keep a live URL if this PR also ran an artifact-only check.
+              if (artifactOnly && existing?.body.includes(`\n${liveLink}(`)) continue;
               if (!existing) await github.rest.issues.createComment({ ...options, body });
               else if (existing.body !== body) {
                 await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body });
