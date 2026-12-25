@@ -1,22 +1,12 @@
-# Build job for forked PR previews. It uses pull_request (NOT
-# pull_request_target). Thus it runs with no access to repository secrets.
-# Untrusted fork code is safe to execute here. The deploy job in
-# editor-preview-deploy.yml uses the artifact from this workflow. The design
-# comes from https://github.com/ddev/ddev.com/pull/430 (see #432).
-#
-# Forked PRs need the `preview` label. A maintainer adds the label. Then this
-# workflow builds, and the deploy job publishes a Cloudflare Pages preview of
-# the Vega Editor. The preview runs the Vega packages from the PR. This file
-# executes from the PR head, so the label check here is a cost gate only. The
-# deploy job verifies the label with a server-side API call (labels are
-# repository data, and a fork can not change them).
+# Build PR code without deployment credentials. The label check saves build
+# time; editor-preview-deploy.yml independently verifies what can be published.
+# Keep the workflow name stable for the publisher's workflow_run filter.
 name: Editor preview (forked PRs) - Build
-# Fork workflow runs can omit the PR number from workflow_run.pull_requests.
 run-name: "Editor preview for PR #${{ github.event.number }} (${{ github.event.action }})"
 
 on:
   pull_request:
-    types: [labeled, synchronize, reopened, closed]
+    types: [labeled, unlabeled, synchronize, reopened, closed]
 
 permissions:
   contents: read
@@ -24,35 +14,39 @@ permissions:
 env:
   NODE_VERSION: 26
 
-concurrency:
-  group: editor-preview-build-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   build:
-    name: Build editor preview (no secrets)
-    # Only forked PRs (same-repo PRs get previews from the Cloudflare Pages git
-    # integration), and only when the `preview` label is present.
+    name: Build Cloudflare preview
     if: >-
       github.event.action != 'closed' &&
-      github.event.pull_request.head.repo.fork == true &&
+      ((github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
+       github.event.label.name == 'preview' || github.event.label.name == 'docs-preview') &&
       (
-        (github.event.action == 'labeled' && github.event.label.name == 'preview') ||
-        (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'preview'))
+        contains(github.event.pull_request.labels.*.name, 'preview') ||
+        (github.event.pull_request.head.repo.id == github.event.repository.id &&
+         github.event.pull_request.base.ref == 'main' &&
+         contains(github.event.pull_request.labels.*.name, 'docs-preview'))
       )
+    concurrency:
+      group: editor-preview-build-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     permissions:
       contents: read
     env:
+      INCLUDE_DOCS: >-
+        ${{ github.event.pull_request.head.repo.id == github.event.repository.id &&
+            github.event.pull_request.base.ref == 'main' &&
+            contains(github.event.pull_request.labels.*.name, 'docs-preview') }}
       # Skip the root postinstall script (dataset rsync); not needed for the
       # editor preview build.
       DISABLE_POSTINSTALL_SCRIPT: 1
       NOYARNPOSTINSTALL: 1
     steps:
-      - name: Checkout PR code (from fork)
+      - name: Checkout PR head
         uses: actions/checkout@v7
         with:
-          # Explicitly check out the fork + head SHA so untrusted code runs
+          # Explicitly check out the source repo and head SHA so PR code runs
           # without any repository credentials.
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           ref: ${{ github.event.pull_request.head.sha }}
@@ -73,10 +67,30 @@ jobs:
       - name: Build editor preview
         run: npm run build-editor-preview
 
+      - uses: ruby/setup-ruby@v1
+        if: env.INCLUDE_DOCS == 'true'
+        with:
+          ruby-version: '3.3'
+          working-directory: docs
+
+      - name: Build Jekyll under the editor preview
+        if: env.INCLUDE_DOCS == 'true'
+        working-directory: docs
+        env:
+          CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          JEKYLL_ENV: production
+        run: |
+          : "${CF_PAGES_PROJECT:?Set the CF_PAGES_PROJECT repository variable}"
+          export PREVIEW_ORIGIN="https://pr-$PR_NUMBER.$CF_PAGES_PROJECT.pages.dev"
+          ruby -rjson -e 'puts JSON.generate(url: ENV.fetch("PREVIEW_ORIGIN"), baseurl: "/vega")' > "$RUNNER_TEMP/preview.yml"
+          bundle install
+          bundle exec jekyll build --config "_config.yml,$RUNNER_TEMP/preview.yml" --destination "$GITHUB_WORKSPACE/editor/dist/vega"
+
       - name: Upload built artifact
         uses: actions/upload-artifact@v7
         with:
-          name: editor-dist
+          name: ${{ env.INCLUDE_DOCS == 'true' && 'editor-docs-dist' || 'editor-dist' }}
           path: editor/dist
           if-no-files-found: error
           retention-days: 7

@@ -1,104 +1,112 @@
-# Deploy job for forked PR previews. It triggers by workflow_run after the
-# build completes. This job has access to secrets. But it does not check out
-# or execute fork code. The design comes from
-# https://github.com/ddev/ddev.com/pull/430 (see #432).
-#
-# One-time repository configuration (Settings > Secrets and variables > Actions):
-#
-#   | Type     | Name              | Value                                                          |
-#   |----------|-------------------|----------------------------------------------------------------|
-#   | Secret   | CF_API_TOKEN      | Cloudflare API token with Cloudflare Pages: Edit permission    |
-#   | Variable | CF_ACCOUNT_ID     | Cloudflare account ID                                          |
-#   | Variable | CF_PAGES_PROJECT  | Existing Cloudflare Pages project name (Direct Upload mode)    |
-#
-# The Pages project must be in Direct Upload mode for these alias deployments.
-# Each PR preview gets a stable URL: https://pr-<N>.<CF_PAGES_PROJECT>.pages.dev
-# Forked PRs need the `preview` label (see editor-preview-build.yml).
-#
-# Troubleshooting: a 403 from the Cloudflare API usually means one of these:
-# the token does not have Pages edit permission, or the token scope is for the
-# wrong account.
-name: Editor preview (forked PRs) - Deploy
+# Publish only static artifacts from the PR build. This trusted workflow never
+# checks out or runs PR code. Use the existing Cloudflare Direct Upload project.
+name: Cloudflare PR preview - Deploy
 
 on:
   workflow_run:
     workflows: ["Editor preview (forked PRs) - Build"]
     types: [completed]
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   deploy:
-    name: Deploy preview to Cloudflare Pages
-    # Only run when the build succeeded and the PR came from a fork (not same repo).
-    if: |
-      github.event.workflow_run.event == 'pull_request' &&
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_repository.full_name != github.repository
+    name: Update Cloudflare PR preview
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_repository != null
+    concurrency:
+      group: cloudflare-preview-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      actions: read
       pull-requests: write
-      issues: write
     steps:
-      - name: Check required variables and secrets
-        env:
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
-          CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
-        run: |
-          missing=0
-          for v in CF_API_TOKEN CF_ACCOUNT_ID CF_PAGES_PROJECT; do
-            if [ -z "${!v}" ]; then
-              echo "::error::Missing secret or variable '$v'."
-              missing=1
-            fi
-          done
-          [ "$missing" -ne 0 ] && exit 1 || true
-
-      - name: Verify fork PR has the preview label
+      - name: Select preview from current PR state
         id: pr
         uses: actions/github-script@v9
         with:
           script: |
-            // The build workflow file executes from the PR head, so a fork can
-            // edit it and remove the label check there. Labels are repository
-            // data, so the deploy job verifies the label with a server-side
-            // API call. The PR number also comes from this API call, not from
-            // the artifact, so fork-controlled files can not target other PRs.
-            const owner = context.payload.workflow_run.head_repository.owner.login;
-            const branch = context.payload.workflow_run.head_branch;
-            const head = `${owner}:${branch}`;
-            core.info(`Looking for an open PR with head ${head}`);
-            const { data: prs } = await github.rest.pulls.list({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              head,
-              state: 'open',
-            });
-            const pr = prs[0];
-            if (!pr) {
-              core.notice('No open PR found for the build branch. Skip deploy.');
-              return;
-            }
-            if (!pr.labels.some(l => l.name === 'preview')) {
-              core.notice(`PR #${pr.number} does not have the preview label. Skip deploy.`);
-              return;
-            }
-            core.setOutput('number', pr.number);
+            const run = context.payload.workflow_run;
+            // The title only identifies a candidate. GitHub metadata must match the run.
+            const match = /^Editor preview for PR #(\d+) \((labeled|unlabeled|synchronize|reopened|closed)\)$/.exec(run.display_title);
+            if (!match) return;
+            const number = Number(match[1]);
+            const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: number });
+            if (pr.head.repo?.id !== run.head_repository.id ||
+                pr.head.ref !== run.head_branch || pr.head.sha !== run.head_sha) return;
 
-      - name: Download built artifact
-        if: steps.pr.outputs.number != ''
+            const labels = new Set(pr.labels.map(label => label.name));
+            const includeDocs = pr.base.ref === 'main' &&
+              pr.head.repo.id === context.payload.repository.id && labels.has('docs-preview');
+            const eligible = pr.state === 'open' && (includeDocs || labels.has('preview'));
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo, issue_number: number, per_page: 100,
+            });
+            const existing = comments.find(comment =>
+              comment.user?.login === 'github-actions[bot]' &&
+              comment.body?.startsWith(`🌐 **Editor Preview for PR #${number}**\n\n`)
+            );
+
+            if (eligible) {
+              if (run.conclusion !== 'success') return;
+              const artifact = includeDocs ? 'editor-docs-dist' : 'editor-dist';
+              const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+                ...context.repo, run_id: run.id, per_page: 100,
+              });
+              if (!artifacts.some(item => item.name === artifact && !item.expired)) {
+                core.notice(`This run did not build the current preview for PR #${number}.`);
+                return;
+              }
+              core.setOutput('artifact', artifact);
+            } else {
+              // Repoint an existing public alias to an unavailable page. Do not
+              // create a Cloudflare deployment for PRs that never had a preview.
+              if (!existing || existing.body.includes('<!-- vega-preview-retired -->')) return;
+              core.setOutput('retire', 'true');
+            }
+            core.setOutput('number', number);
+            core.setOutput('include_docs', includeDocs);
+            core.setOutput('comment_id', existing?.id ?? '');
+            core.setOutput('previous_comment', existing?.body ?? '');
+
+      - name: Download built preview
+        if: steps.pr.outputs.artifact != ''
         uses: actions/download-artifact@v8
         with:
-          name: editor-dist
-          path: editor-dist
+          name: ${{ steps.pr.outputs.artifact }}
+          path: preview-dist
           run-id: ${{ github.event.workflow_run.id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ github.token }}
 
-      # Deploys as branch alias `pr-<N>` in the existing Pages project, giving
-      # a stable preview URL: https://pr-<N>.<CF_PAGES_PROJECT>.pages.dev
+      - name: Verify static preview files
+        if: steps.pr.outputs.artifact != ''
+        env:
+          INCLUDE_DOCS: ${{ steps.pr.outputs.include_docs }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          root = Path('preview-dist')
+          if not (root / 'index.html').is_file():
+              raise SystemExit('Missing editor index.html')
+          if (root / 'vega/index.html').is_file() != (os.environ['INCLUDE_DOCS'] == 'true'):
+              raise SystemExit('Docs output does not match the current preview labels')
+          for path in root.rglob('*'):
+              if path.is_symlink() or not (path.is_file() or path.is_dir()):
+                  raise SystemExit(f'Unexpected file type: {path}')
+              if path.name in {'_worker.js', '_routes.json'} or path == root / 'functions':
+                  raise SystemExit(f'Only static output can be deployed: {path}')
+          PY
+
+      - name: Prepare retired preview
+        if: steps.pr.outputs.retire == 'true'
+        run: |
+          mkdir preview-dist
+          printf '%s\n' '<!doctype html><html lang="en"><title>Preview unavailable</title><h1>This Vega PR preview is no longer available</h1></html>' \
+            > preview-dist/index.html
+          cp preview-dist/index.html preview-dist/404.html
+
       - name: Deploy to Cloudflare Pages
         if: steps.pr.outputs.number != ''
         id: pages
@@ -106,90 +114,39 @@ jobs:
         with:
           apiToken: ${{ secrets.CF_API_TOKEN }}
           accountId: ${{ vars.CF_ACCOUNT_ID }}
-          command: pages deploy editor-dist --project-name=${{ vars.CF_PAGES_PROJECT }} --branch=pr-${{ steps.pr.outputs.number }}
-          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          command: pages deploy preview-dist --project-name=${{ vars.CF_PAGES_PROJECT }} --branch=pr-${{ steps.pr.outputs.number }}
 
-      - name: Comment preview URL
-        if: always() && steps.pr.outputs.number != ''
+      - name: Update preview comment
+        if: steps.pages.outcome == 'success' && steps.pr.outputs.number != ''
         uses: actions/github-script@v9
         env:
           DEPLOYMENT_URL: ${{ steps.pages.outputs.deployment-url }}
           BRANCH_URL: ${{ steps.pages.outputs.pages-deployment-alias-url }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
+          INCLUDE_DOCS: ${{ steps.pr.outputs.include_docs }}
+          RETIRE: ${{ steps.pr.outputs.retire }}
+          COMMENT_ID: ${{ steps.pr.outputs.comment_id }}
+          PREVIOUS_COMMENT: ${{ steps.pr.outputs.previous_comment }}
         with:
           script: |
-            const url = process.env.BRANCH_URL || process.env.DEPLOYMENT_URL || '';
-            if (!url) return;
-
-            const prNumber = Number(process.env.PR_NUMBER);
-            const { data: comments } = await github.rest.issues.listComments({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: prNumber,
-            });
-
-            const existing = comments.find(c =>
-              (c.user?.login === 'github-actions[bot]' || c.user?.type === 'Bot') &&
-              c.body?.includes('Editor Preview for PR')
-            );
-
-            const body = `🌐 **Editor Preview for PR #${prNumber}**\n\n${url}\n\n*This preview runs the Vega Editor with the Vega packages from this PR. It updates automatically when you push changes to your fork.*`;
-
-            if (existing) {
+            const number = Number(process.env.PR_NUMBER);
+            const title = `🌐 **Editor Preview for PR #${number}**`;
+            let body;
+            if (process.env.RETIRE === 'true') {
+              body = `${title}\n\n<!-- vega-preview-retired -->\nThis preview is no longer available.`;
+            } else {
+              const url = process.env.BRANCH_URL || process.env.DEPLOYMENT_URL;
+              if (!url) throw new Error('Cloudflare did not return a preview URL.');
+              body = `${title}\n\n[Open the editor](${new URL('/', url)})`;
+              if (process.env.INCLUDE_DOCS === 'true') {
+                body += ` · [Open the Vega docs](${new URL('/vega/', url)})`;
+              }
+            }
+            if (body === process.env.PREVIOUS_COMMENT) return;
+            if (process.env.COMMENT_ID) {
               await github.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                comment_id: existing.id,
-                body,
+                ...context.repo, comment_id: Number(process.env.COMMENT_ID), body,
               });
             } else {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: prNumber,
-                body,
-              });
-            }
-
-  closed-note:
-    name: Note on PR close
-    if: >-
-      github.event.workflow_run.event == 'pull_request' &&
-      github.event.workflow_run.head_repository.full_name != github.repository &&
-      endsWith(github.event.workflow_run.display_title, ' (closed)')
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: write
-    steps:
-      - uses: actions/github-script@v9
-        with:
-          script: |
-            // The fork controls the run name. Verify the PR against GitHub before writing.
-            const run = context.payload.workflow_run;
-            const match = /^Editor preview for PR #(\d+) \(closed\)$/.exec(run.display_title);
-            if (!match || !run.head_repository) return;
-
-            const number = Number(match[1]);
-            const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: number });
-            if (
-              pr.state !== 'closed' ||
-              !pr.head.repo?.fork ||
-              pr.head.repo.id !== run.head_repository.id ||
-              pr.head.ref !== run.head_branch ||
-              pr.head.sha !== run.head_sha
-            ) return;
-
-            const comments = await github.paginate(github.rest.issues.listComments, {
-              ...context.repo, issue_number: number, per_page: 100,
-            });
-            const preview = comments.find(c =>
-              c.user?.login === 'github-actions[bot]' &&
-              c.body?.startsWith(`🌐 **Editor Preview for PR #${number}**\n\n`)
-            );
-            if (!preview) return;
-
-            const [heading, url] = preview.body.split('\n\n');
-            const body = `${heading}\n\n${url}\n\n*PR closed. The editor preview is no longer updated.*`;
-            if (preview.body !== body) {
-              await github.rest.issues.updateComment({ ...context.repo, comment_id: preview.id, body });
+              await github.rest.issues.createComment({ ...context.repo, issue_number: number, body });
             }

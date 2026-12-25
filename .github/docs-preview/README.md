@@ -1,9 +1,7 @@
-# Vega docs previews
+# Vega PR previews
 
-Add `docs-preview` to a PR from a branch in `vega/vega` targeting `main`. A bot posts the Pages link after deployment. Pushes update that URL. Removing the label or closing the PR removes the preview on the next successful deployment.
+Apply `docs-preview` to a PR from a branch in `vega/vega` targeting `main`. The Cloudflare preview comment links to the editor at `/` and the Jekyll site at `/vega/`. Apply `preview` for an editor-only deployment, including on fork PRs.
 
-Pages publishes up to five active previews, oldest PRs first. When testing changes to the preview workflow, the PR comment links to a downloadable ZIP. Check **Deploy Jekyll site to Pages** in Actions if a preview is missing.
+The two sites share one PR alias in the existing Cloudflare Direct Upload project. Pushes refresh it. Removing `docs-preview` falls back to the editor if `preview` is present. Closing the PR or removing both labels retires the alias by replacing its content with an unavailable page. Production docs continue to deploy from `main` to GitHub Pages.
 
-To test live publishing before merging a workflow change, run **Deploy Jekyll site to Pages** manually on the labeled PR's branch. A maintainer can allow that exact branch in the `github-pages` environment if it restricts deployment branches. The run publishes production docs from `main` alongside the previews. Until the new workflow is merged, a regular deployment from `main` can remove the test preview.
-
-Previews are public and share the live docs' browser origin. Apply the label to PRs whose content you trust, including follow-up pushes.
+The preview workflows use `CF_API_TOKEN`, `CF_ACCOUNT_ID`, and `CF_PAGES_PROJECT`, the same settings as the existing editor preview. The Jekyll site uses the checked-in Vega bundles.
