@@ -18,88 +18,6 @@
   },
   "signals": [
     {
-      "name": "nodeOrder",
-      "value": [
-        "Valjean",
-        "Gavroche",
-        "Marius",
-        "Javert",
-        "Thenardier",
-        "Enjolras",
-        "Fantine",
-        "Bossuet",
-        "Cosette",
-        "Mme.Thenardier",
-        "Babet",
-        "Claquesous",
-        "Gueulemer",
-        "Myriel",
-        "Montparnasse",
-        "Bamatabois",
-        "Gillenormand",
-        "Mlle.Gillenormand",
-        "Brevet",
-        "Champmathieu",
-        "Chenildieu",
-        "Cochepaille",
-        "Judge",
-        "Fauchelevent",
-        "Simplice",
-        "Mlle.Baptistine",
-        "Mme.Magloire",
-        "Toussaint",
-        "Woman2",
-        "Marguerite",
-        "MotherInnocent",
-        "Woman1",
-        "Gervais",
-        "Isabeau",
-        "Labarre",
-        "Mme.deR",
-        "Scaufflaire",
-        "Courfeyrac",
-        "Bahorel",
-        "Joly",
-        "Combeferre",
-        "Feuilly",
-        "Mabeuf",
-        "Grantaire",
-        "Prouvaire",
-        "Brujon",
-        "Mme.Hucheloup",
-        "Child1",
-        "Child2",
-        "Mme.Burgon",
-        "Eponine",
-        "Tholomyes",
-        "Lt.Gillenormand",
-        "Pontmercy",
-        "BaronessT",
-        "Anzelma",
-        "Boulatruelle",
-        "Blacheville",
-        "Dahlia",
-        "Fameuil",
-        "Favourite",
-        "Listolier",
-        "Zephine",
-        "Perpetue",
-        "Magnon",
-        "Champtercier",
-        "Count",
-        "CountessdeLo",
-        "Cravatte",
-        "Geborand",
-        "Napoleon",
-        "OldMan",
-        "Mme.Pontmercy",
-        "Mlle.Vaubois",
-        "Gribier",
-        "MotherPlutarch",
-        "Jondrette"
-      ]
-    },
-    {
       "name": "animate",
       "value": false,
       "bind": {
@@ -133,6 +51,10 @@
   ],
   "data": [
     {
+      "name": "nodeOrder",
+      "url": "data/biofabric-order.json"
+    },
+    {
       "name": "nodes",
       "url": "data/miserables.json",
       "format": {
@@ -141,9 +63,18 @@
       },
       "transform": [
         {
-          "type": "formula",
-          "as": "row",
-          "expr": "indexof(nodeOrder, datum.name)"
+          "type": "lookup",
+          "from": "nodeOrder",
+          "key": "name",
+          "fields": [
+            "name"
+          ],
+          "values": [
+            "row"
+          ],
+          "as": [
+            "row"
+          ]
         }
       ]
     },
