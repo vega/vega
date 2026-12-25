@@ -22,3 +22,23 @@ tape('Scale domain fields read date signal values', async t => {
   t.equal(+max, +new Date(2021, 0, 1));
   t.end();
 });
+
+tape('Scale domain fields read null literal and data values', async t => {
+  const spec = {
+    data: [{name: 'table', values: [{a: 'C'}, {a: null}]}],
+    scales: [{
+      name: 'x',
+      type: 'band',
+      domain: {
+        fields: [
+          {data: 'table', field: 'a'},
+          [null, 'D']
+        ]
+      }
+    }]
+  };
+
+  const view = await new vega.View(vega.parse(spec), {renderer: 'none'}).runAsync();
+  t.deepEqual(view.scale('x').domain(), ['C', null, 'D']);
+  t.end();
+});
