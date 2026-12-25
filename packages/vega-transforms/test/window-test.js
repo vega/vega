@@ -9,6 +9,61 @@ function match(t, actual, expect) {
   }
 }
 
+tape('Window applies parameters to exponential aggregations', t => {
+  const data = [{i:0, v:10}, {i:1, v:30}, {i:2, v:50}],
+        val = field('v'),
+        df = new Dataflow(),
+        col = df.add(Collect);
+
+  df.add(Window, {
+    sort: compare('i'),
+    frame: [-1, 0],
+    ops: ['exponential', 'exponentialb', 'exponential', 'lag'],
+    fields: [val, val, val, val],
+    params: [0.5, 0.25, 0.5, 2],
+    aggregate_params: [null, null, 0],
+    as: ['ema', 'biased', 'latest', 'lagged'],
+    pulse: col
+  });
+  df.pulse(col, changeset().insert(data)).run();
+
+  const expected = [10, 70 / 3, 130 / 3];
+  t.ok(data.every((d, i) => Math.abs(d.ema - expected[i]) < 1e-12), 'window averages');
+  t.deepEqual(data.map(d => d.biased), [7.5, 24.375, 43.125], 'independent decay');
+  t.deepEqual(data.map(d => d.latest), [10, 30, 50], 'explicit zero decay');
+  t.deepEqual(data.map(d => d.lagged), [null, null, 10], 'existing window parameter');
+  t.end();
+});
+
+
+tape('Window initializes following frames separately by group', t => {
+  const data = [
+    {g:'a', i:0, v:10}, {g:'b', i:1, v:200},
+    {g:'a', i:2, v:null}, {g:'b', i:3, v:400},
+    {g:'a', i:4, v:30}, {g:'b', i:5, v:600}
+  ];
+  const val = field('v'), df = new Dataflow(), col = df.add(Collect);
+
+  df.add(Window, {
+    groupby: [field('g')],
+    sort: compare('i'),
+    frame: [1, 2],
+    ops: ['exponential', 'mean', 'count'],
+    fields: [val, val, null],
+    params: [0, null, null],
+    as: ['ema', 'avg', 'n'],
+    pulse: col
+  });
+  df.pulse(col, changeset().insert(data)).run();
+
+  t.deepEqual(data.map(d => [d.ema, d.avg, d.n]), [
+    [30, 30, 2], [600, 500, 2], [30, 30, 1], [600, 600, 1],
+    [undefined, undefined, 0], [undefined, undefined, 0]
+  ]);
+  t.end();
+});
+
+
 tape('Window processes single partition', t => {
   const data = [
     {k:'a', v:1, key:0},
