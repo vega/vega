@@ -17,9 +17,13 @@ npm ci --ignore-scripts
 echo "Linking local Vega packages"
 node ../scripts/link-editor-packages.js
 
-echo "Creating stub index.json for vega and vega-lite library"
-mkdir -p public/spec/{vega,vega-lite}
-echo '{}' > public/spec/vega/index.json
+# Use this checkout's examples and data without running the editor's vendor
+# script, which downloads release archives and would miss branch changes.
+echo "Copying Vega examples and data"
+node ../scripts/copy-editor-preview-examples.js
+
+# Vega-Lite examples are not in this repository; keep its required index empty.
+mkdir -p public/spec/vega-lite
 echo '{}' > public/spec/vega-lite/index.json
 
 # Build the editor site in the dist folder
