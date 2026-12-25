@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: vega-benchmarks-${{ github.event_name }}
+  group: vega-benchmarks
   cancel-in-progress: false
 
 jobs:
