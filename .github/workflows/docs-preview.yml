@@ -19,8 +19,7 @@ jobs:
       ((github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
        github.event.label.name == 'docs-preview' || github.event.label.name == 'preview') &&
       (contains(github.event.pull_request.labels.*.name, 'docs-preview') ||
-       (github.event.action == 'unlabeled' && github.event.label.name == 'docs-preview' &&
-        contains(github.event.pull_request.labels.*.name, 'preview')))
+       contains(github.event.pull_request.labels.*.name, 'preview'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -49,15 +48,10 @@ jobs:
         if: contains(github.event.pull_request.labels.*.name, 'docs-preview')
         working-directory: docs
         env:
-          CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
           JEKYLL_ENV: production
         run: |
-          : "${CF_PAGES_PROJECT:?Set the CF_PAGES_PROJECT repository variable}"
-          export PREVIEW_ORIGIN="https://pr-$PR_NUMBER.$CF_PAGES_PROJECT.pages.dev"
-          ruby -rjson -e 'puts JSON.generate(url: ENV.fetch("PREVIEW_ORIGIN"), baseurl: "/vega")' > "$RUNNER_TEMP/preview.yml"
           bundle install
-          bundle exec jekyll build --config "_config.yml,$RUNNER_TEMP/preview.yml" --destination "$GITHUB_WORKSPACE/editor/dist/vega"
+          bundle exec jekyll build --baseurl /vega --destination "$GITHUB_WORKSPACE/editor/dist/vega"
       - uses: actions/upload-artifact@v7
         with:
           name: docs-preview
