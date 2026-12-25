@@ -29,9 +29,10 @@ cp -R ../docs/data/. public/data/
 echo "Copying Vega-Lite examples"
 vl_version=$(node -p "require('./node_modules/vega-lite/package.json').version")
 curl -fsSL --retry 2 -o vega-lite.tar.gz "https://github.com/vega/vega-lite/archive/refs/tags/v${vl_version}.tar.gz"
+tar -xzf vega-lite.tar.gz "vega-lite-${vl_version}/examples/specs" "vega-lite-${vl_version}/site/_data/examples.json"
 mkdir -p public/spec/vega-lite
-tar -xzf vega-lite.tar.gz -C public/spec/vega-lite --strip-components=3 "vega-lite-${vl_version}/examples/specs"
-tar -xOzf vega-lite.tar.gz "vega-lite-${vl_version}/site/_data/examples.json" > public/spec/vega-lite/index.json
+cp "vega-lite-${vl_version}"/examples/specs/*.vl.json public/spec/vega-lite/
+cp "vega-lite-${vl_version}/site/_data/examples.json" public/spec/vega-lite/index.json
 
 # Build the editor site in the dist folder
 # Build options for disabling sourcemaps/adjusting minification if we go over the 25MB limit on cloudflare
