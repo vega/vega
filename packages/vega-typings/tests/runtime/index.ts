@@ -107,6 +107,28 @@ function serverSideApi() {
     });
 }
 
+function expressionAst() {
+  const ast = vega.parseExpression('datum.price * 2 > limit');
+
+  // ESTree narrowing on the parser result still works
+  if (ast.type === 'BinaryExpression') {
+    const _operator: string = ast.operator;
+  }
+
+  // visit() is available directly on the parser result
+  const names: string[] = [];
+  ast.visit(node => {
+    // @ts-expect-error `name` exists only on Identifier nodes
+    names.push(node.name);
+    if (node.type === 'Identifier') {
+      names.push(node.name);
+    }
+    if (node.type === 'Property') {
+      const _keyType: string = node.key.type;
+    }
+  });
+}
+
 function viewWithLocale() {
   // the locale option takes the same definitions as the locale of a spec
   const _view = new vega.View(vega.parse(histogram), {
