@@ -17,11 +17,12 @@
 // the previous good release and stops if any file would go missing.
 
 import {execFileSync, spawnSync} from 'node:child_process';
-import {mkdirSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
+import {readManifest} from './read-manifest.js';
 import {missingEntryPoints} from './package-entry-points.js';
 import {checkTypingsArchive} from './check-typings-archive.js';
 
@@ -63,10 +64,6 @@ function fail(message) {
 function publicPackages() {
   const list = JSON.parse(run('npx', ['lerna', 'list', '--toposort', '--json']));
   return list.filter(p => !p.private).map(p => ({...p, manifest: readManifest(p.location)}));
-}
-
-function readManifest(dir) {
-  return JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8'));
 }
 
 // A destination creates the archive to upload. Without one, only list files.
