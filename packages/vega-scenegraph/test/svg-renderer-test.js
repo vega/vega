@@ -408,6 +408,21 @@ tape('SVGRenderer should render symbol mark', t => {
   t.end();
 });
 
+tape('SVGRenderer preserves repeated spaces as text changes', t => {
+  const scene = sceneFromJSON({marktype: 'text', items: [{text: 'some  label'}]});
+  const r = new Renderer().initialize(doc.body, 200, 50).render(scene);
+  const text = doc.querySelector('text');
+  const xml = 'http://www.w3.org/XML/1998/namespace';
+
+  t.equal(text.getAttributeNS(xml, 'space'), 'preserve');
+  t.ok(r.svg().includes('xml:space="preserve"'));
+
+  scene.items[0].text = 'some label';
+  r.render(scene);
+  t.equal(text.getAttributeNS(xml, 'space'), null);
+  t.end();
+});
+
 tape('SVGRenderer should render text mark', t => {
   const svg = render(marks.text, 500, 500);
   const file = load('svg/marks-text.svg');
