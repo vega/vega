@@ -248,6 +248,34 @@ tape('SVGRenderer should support single-item redraw', t => {
   t.end();
 });
 
+tape('SVGRenderer should update line spacing of multi-line text', t => {
+  const scene = sceneFromJSON({
+    marktype: 'text',
+    items: [{x: 0, y: 0, text: ['a', 'b', 'c'], fontSize: 10}]
+  });
+  const item = scene.items[0];
+  const r = new Renderer().initialize(doc.body, 100, 100).render(scene);
+  const dy = () => Array.from(item._svg.childNodes, el => el.getAttribute('dy'));
+
+  t.deepEqual(dy(), [null, '12', '12']);
+
+  // default line height depends on font size
+  item.fontSize = 20;
+  r.render(scene);
+  t.deepEqual(dy(), [null, '22', '22']);
+
+  item.lineHeight = 30;
+  r.render(scene);
+  t.deepEqual(dy(), [null, '30', '30']);
+
+  // elements are reused if nothing changes
+  const node = item._svg.firstChild;
+  r.render(scene);
+  t.equal(item._svg.firstChild, node);
+
+  t.end();
+});
+
 tape('SVGRenderer should support multi-item redraw', t => {
   resetSVGDefIds();
 

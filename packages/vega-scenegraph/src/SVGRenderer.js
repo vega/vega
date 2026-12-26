@@ -612,12 +612,12 @@ const mark_extras = {
     if (isArray(tl)) {
       // multi-line text
       value = tl.map(_ => textValue(item, _));
-      key = value.join('\n'); // content cache key
+      lh = lineHeight(item);
+      key = lh + '\n' + value.join('\n'); // content cache key
 
       if (key !== values.text) {
         domClear(el, 0);
         doc = el.ownerDocument;
-        lh = lineHeight(item);
         value.forEach((t, i) => {
           const ts = domCreate(doc, 'tspan', svgns);
           ts.__data__ = item; // data binding
