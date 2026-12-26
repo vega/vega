@@ -204,6 +204,7 @@ Pulse.prototype = {
     const p = this;
     p.stamp = src.stamp;
     p.encode = src.encode;
+    p.cleans = src.cleans;
 
     if (src.fields && !(flags & NO_FIELDS)) {
       p.fields = src.fields;
@@ -239,7 +240,6 @@ Pulse.prototype = {
     } else {
       p.srcF = src.srcF;
       p.source = src.source;
-      if (src.cleans) p.cleans = src.cleans;
     }
 
     return p;
