@@ -54,12 +54,9 @@ export function initializeResize(view) {
   resizePadding.rank = p.rank + 1;
 }
 
-export function resizeView(viewWidth, viewHeight, width, height, origin, auto) {
+export function resizeView(viewWidth, viewHeight, width, height, origin, auto, refit) {
   this.runAfter(view => {
     let rerun = 0;
-
-    // reset autosize flag
-    view._autosize = 0;
 
     // width value changed: update signal, skip resize op
     if (view.width() !== width) {
@@ -94,6 +91,8 @@ export function resizeView(viewWidth, viewHeight, width, height, origin, auto) {
     }
 
     // run dataflow on width/height signal change
+    // Check fit once more: resizing can change which axis labels are visible.
+    view._autosize = rerun && refit ? 2 : 0;
     if (rerun) view.run('enter');
     if (auto) view.runAfter(v => v.resize());
   }, false, 1);
