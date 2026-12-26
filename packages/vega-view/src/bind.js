@@ -1,13 +1,25 @@
 import element from './element.js';
 import {trackEventListener} from './events.js';
-import {debounce} from 'vega-util';
+import {debounce, isString} from 'vega-util';
 import {tickStep} from 'd3-array';
 
 const BindClass = 'vega-bind',
       NameClass = 'vega-bind-name',
       RadioClass = 'vega-bind-radio';
 
-const EventHandlerAttr = /^on/i;
+const IgnoredBindKeys = new Set([
+  'signal', 'element', 'input', 'name', 'debounce'
+]);
+
+const AllowedInputTypes = new Set([
+  'text', 'search', 'url', 'tel', 'email', 'number',
+  'date', 'datetime-local', 'month', 'week', 'time', 'color'
+]);
+
+const AllowedInputAttrs = new Set([
+  'autocomplete', 'disabled', 'max', 'maxlength', 'min', 'minlength',
+  'pattern', 'placeholder', 'readonly', 'required', 'size', 'step'
+]);
 
 /**
  * Bind a signal to an external HTML input element. The resulting two-way
@@ -125,13 +137,23 @@ function generate(bind, el, param, view) {
  * The input type is controlled via user-provided parameters.
  */
 function form(bind, el, param, value, view) {
-  const node = element('input');
+  const node = element('input'),
+        rawType = param.input,
+        lowerType = isString(rawType) ? rawType.toLowerCase() : '',
+        validType = AllowedInputTypes.has(lowerType);
 
-  for (const key in param) {
-    if (EventHandlerAttr.test(key)) {
+  if (rawType != null && !validType) {
+    view.warn(`Ignoring unsupported signal binding input type "${rawType}" for signal "${param.signal}".`);
+  }
+  node.setAttribute('type', validType ? lowerType : 'text');
+
+  for (const key of Object.keys(param)) {
+    if (IgnoredBindKeys.has(key)) continue;
+    const attr = key.toLowerCase();
+    if (AllowedInputAttrs.has(attr)) {
+      node.setAttribute(attr, param[key]);
+    } else {
       view.warn(`Ignoring unsupported signal binding property "${key}" for signal "${param.signal}".`);
-    } else if (key !== 'signal' && key !== 'element') {
-      node.setAttribute(key === 'input' ? 'type' : key, param[key]);
     }
   }
   node.setAttribute('name', param.signal);
