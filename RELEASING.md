@@ -25,10 +25,10 @@
    Include the lockfile, changed manifests, and rebuilt docs bundles and schema in the PR. CI compares the bundles and schema with a fresh build. Use `TZ=America/Los_Angeles` for local scene tests.
 5. Run `npm run release:check` to compare package versions with the last tag. This includes uncommitted changes.
 6. Open a PR titled `chore: vX.Y.Z` against `main` with a changelog and package version table. CI adds the `release-candidate` label. If you open the PR from a fork, add it manually.
-   - Lead with a short **Highlights** TL;DR of user-facing changes.
-   - Group entries under **Features**, **Fixes**, and **Maintenance** with one bullet per item. When **Maintenance** has many entries, split it into semantic subsections (e.g. Documentation, Release & dependencies, Tests, CI & build) instead of comma-separated lists.
-   - Generate the package version table with `npm run --silent release:check -- --markdown`.
-   - Verify every `thanks @handle` against `gh pr view <PR> --json author -q .author.login` rather than inferring from git log; when a PR supersedes an external contributor's PR, credit both authors and note `supersedes #<orig>`.
+   - Sign in to the GitHub CLI, then run `npm run --silent release:changelog` and paste the draft into the PR. Add any relevant direct commits and check for superseded PRs.
+   - Summarize user-facing changes under **Highlights**. Use one bullet per item under **Features**, **Fixes**, and **Maintenance**. For longer maintenance lists, group entries by topic, such as Documentation, Tests, or CI & build.
+   - To refresh just the package table, run `npm run --silent release:check -- --markdown`.
+   - Credit all human PR authors with `thanks @handle` and skip bots. Check handles with `gh pr view <PR> --json author -q .author.login`. For a superseded PR, also credit its human author and add `supersedes #<orig>`.
    - End with a brief note pointing readers to [vega.github.io/sponsor](https://vega.github.io/sponsor/).
 
 ## 2. Tag and publish
@@ -70,13 +70,10 @@
    With `--skip-build`, run `npm run build` beforehand to prepare production output. If the release command ran tests, rebuild before the next invocation with `--skip-build`, including after a dry run or failed upload. Tests can replace the production bundles with test output. A retry without `--skip-build` rebuilds automatically.
 5. Approve the npm browser prompt (`https://www.npmjs.com/auth/cli/...`). One approval typically covers several packages; if the session expires mid-release, npm prints a fresh link and waits for approval before continuing.
 6. If the run fails partway through, fix the issue and re-run `npm run release`. Packages already on npm are skipped (wait a minute if npm has not yet indexed the last published package).
-7. When publishing a new `vega` version, deploy its schema from npm and verify the release:
+7. After publishing a new `vega` version, deploy its schema and verify the release.
 
-   ```sh
-   npm run release:schema -- X.Y.Z
-   ```
-
-   Run this after either npm publishing command. It reads the `vega/vega-schema.json` export from the published tarball and pushes the schema to `vega/schema` over SSH. If npm has yet to index the version or the schema push fails, rerun this command with the same version. Prereleases publish a versioned schema and leave the stable aliases in place. Confirm the schema in `vega/schema`, check `npm view vega dist-tags`, then install `vega` in a fresh directory and render a spec.
+   - Run `npm run release:schema -- X.Y.Z` and confirm the new schema in `vega/schema`. If npm hasn't indexed the version yet or the push fails, retry with the same version. Prereleases leave the stable schema aliases in place.
+   - Run `npm view vega dist-tags` to check which version each tag points to. Run `npm run release:smoke -- X.Y.Z` to install the published version, load its schema, and render a chart as SVG.
 8. Purge jsDelivr caches so CDN ESM users get the release right away:
 
    ```sh
