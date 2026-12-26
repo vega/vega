@@ -23,7 +23,7 @@ jobs:
     name: Verify GitHub Actions lockfile
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Check the lockfile
@@ -47,13 +47,13 @@ jobs:
       COLLECT_COVERAGE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.node == 22 }}
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: ${{ startsWith(github.head_ref, 'release-v') && '0' || '1' }}
 
       - name: Setup Node ${{ matrix.node }}
-        uses: actions/setup-node@v7.2.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
           cache: npm
@@ -103,7 +103,7 @@ jobs:
             echo "::error::Datadog upload failed: no JUnit reports were found in $TAPE_JUNIT_DIR."
             exit 1
           fi
-          npm install -g @datadog/datadog-ci
+          npm install -g @datadog/datadog-ci@6.0.0
           datadog-ci junit upload --service vega \
             --tags runtime.name:node --tags "runtime.version:$(node --version)" \
             "$TAPE_JUNIT_DIR"
@@ -126,7 +126,7 @@ jobs:
             echo "::error::Datadog coverage upload failed: coverage/lcov.info was not found."
             exit 1
           fi
-          command -v datadog-ci > /dev/null || npm install -g @datadog/datadog-ci
+          command -v datadog-ci > /dev/null || npm install -g @datadog/datadog-ci@6.0.0
           datadog-ci coverage upload coverage/lcov.info
         env:
           DD_API_KEY: ${{ secrets.DD_API_KEY }}

@@ -41,14 +41,14 @@ This repository includes the Vega website and documentation in the `docs` folder
 
 ## GitHub Actions workflows
 
-Action dependencies are pinned in `.github/workflows/actions.lock`. If you add a workflow with action dependencies or add, remove, or change an action reference, run these commands from the repository root:
+Pin external actions to a full commit SHA and include the exact release tag in a comment (`uses: owner/action@<sha> # vX.Y.Z`).
+
+Whenever you add or remove a workflow, or add, remove, or change an action reference, run these commands from the repository root. Workflows that only call a reusable workflow also need a lockfile entry.
 
 ```sh
-gh extension install github/gh-actions-lock # Run once
+gh extension install github/gh-actions-lock --pin v0.5.1 # Run once
 gh actions-lock
 gh actions-lock --verify
 ```
 
-Review the changes to the workflow files and commit the generated lockfile with them. Dependabot updates the lockfile in the same PR when it bumps an action in a workflow already covered by the lockfile.
-
-If an upstream tag moves, review the new commit before using `gh actions-lock --relock`. See [GitHub's lockfile guide](https://docs.github.com/en/actions/how-tos/secure-your-work/lock-workflow-dependencies#5-keep-the-lockfile-current) for more on moved references.
+Review the workflow changes and commit the generated `.github/workflows/actions.lock` alongside them. When Dependabot bumps a pinned action in a workflow covered by the lockfile, it updates the SHA, release comment, and lockfile in the same PR. See [GitHub's lockfile guide](https://docs.github.com/en/actions/how-tos/secure-your-work/lock-workflow-dependencies#5-keep-the-lockfile-current) for details.
