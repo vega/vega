@@ -5,7 +5,8 @@ const ARIA_HIDDEN = 'aria-hidden';
 const ARIA_LABEL = 'aria-label';
 const ARIA_ROLE = 'role';
 const ARIA_ROLEDESCRIPTION = 'aria-roledescription';
-const GRAPHICS_OBJECT = 'graphics-object';
+// WAI-ARIA Graphics 1.0 recommends group as a fallback for older clients.
+const GRAPHICS_OBJECT = 'graphics-object group';
 const GRAPHICS_SYMBOL = 'graphics-symbol';
 
 const bundle = (role, roledesc, label) => ({
