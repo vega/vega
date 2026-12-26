@@ -5,21 +5,44 @@ on:
     branches:
       - main
   pull_request:
+    # Label changes rerun the budget so that the approval label takes effect.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
 
+concurrency:
+  group: bundle-size-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # Measures the bundles and reports their sizes. Fails only if the build fails.
   measure:
-    # Keep the job name stable; Datadog attaches the measures to it.
-    name: Measure bundle size
+    # Keep the head job name stable; Datadog attaches the measures to it.
+    name: ${{ matrix.target == 'base' && 'Measure base bundle size' || 'Measure bundle size' }}
     runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # Pull requests also measure their base commit for the budget check.
+        target: ${{ fromJSON(github.event_name == 'pull_request' && '["head","base"]' || '["head"]') }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The base is the first parent of the pull request merge commit.
+          fetch-depth: ${{ matrix.target == 'base' && 2 || 1 }}
+
+      # Measure both commits with this commit's script and bundle list.
+      - name: Select the commit to measure
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          cp scripts/bundle-size.js "$RUNNER_TEMP/"
+          if [ "$TARGET" = base ]; then git checkout --detach HEAD^1; fi
+          git log -1 --format='Measuring %h %s'
 
       - name: Setup Node 22
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -36,9 +59,29 @@ jobs:
         run: npx lerna run build --scope vega --include-dependencies
 
       - name: Measure bundle size
-        run: npm run size -- --summary --measures-file "$RUNNER_TEMP/bundle-size-measures.json"
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          args=(--out "$RUNNER_TEMP/bundle-size-$TARGET.json")
+          if [ "$TARGET" = base ]; then
+            args+=(--allow-missing)
+          else
+            args+=(--measures-file "$RUNNER_TEMP/bundle-size-measures.json")
+          fi
+          if [ "$GITHUB_EVENT_NAME" = push ]; then args+=(--summary); fi
+          node "$RUNNER_TEMP/bundle-size.js" "${args[@]}"
 
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'pull_request'
+        with:
+          name: bundle-size-${{ matrix.target }}
+          path: ${{ runner.temp }}/bundle-size-${{ matrix.target }}.json
+          if-no-files-found: error
+          retention-days: 7
+
+      # Label changes don't change the bundles, so they aren't reported again.
       - name: Report bundle size to Datadog
+        if: matrix.target == 'head' && github.event.action != 'labeled' && github.event.action != 'unlabeled'
         # Reporting problems are shown on this step but never fail the job.
         continue-on-error: true
         shell: bash
@@ -54,3 +97,34 @@ jobs:
           DD_SITE: datadoghq.com
           # Attach the measures to this job; must match the job name above.
           DD_GITHUB_JOB_NAME: Measure bundle size
+
+  # Fails if a pull request grows a bundle by more than the budget, unless the
+  # pull request has the bundle-size-approved label. Make this check required.
+  budget:
+    name: Bundle size budget
+    needs: measure
+    # Run after a failed measurement too, so that this check fails instead of being skipped.
+    if: github.event_name == 'pull_request' && !cancelled()
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/bundle-size.js
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: bundle-size-*
+          path: ${{ runner.temp }}/bundle-size
+          merge-multiple: true
+
+      - name: Check bundle size budget
+        env:
+          APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'bundle-size-approved') }}
+          SIZES: ${{ runner.temp }}/bundle-size
+        run: |
+          args=()
+          if [ "$APPROVED" = true ]; then args+=(--allow-growth); fi
+          node scripts/bundle-size.js compare "$SIZES/bundle-size-base.json" "$SIZES/bundle-size-head.json" "${args[@]}"
