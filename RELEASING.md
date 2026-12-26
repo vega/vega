@@ -30,7 +30,11 @@
    - Sign in to the GitHub CLI, then run `npm run --silent release:changelog` and paste the draft into the PR. Add any relevant direct commits and check for superseded PRs.
    - Summarize user-facing changes under **Highlights**. Use one bullet per item under **Features**, **Fixes**, and **Maintenance**. For longer maintenance lists, group entries by topic, such as Documentation, Tests, or CI & build.
    - Link the `release-prep` issues addressed by the release using plain issue references. Close them after verifying the published changes.
-   - To refresh just the package table, run `npm run --silent release:check -- --markdown`.
+   - To refresh just the package table, run `npm run --silent release:check -- --markdown`. Use the output for package names and versions, then edit it for readers:
+     - Use **Package**, **Previous version**, **New version**, and **Why** columns. Code-format package names and bold the new versions.
+     - Replace generated file-path reasons with concise phrases such as `Loess averaging fix`, `Republish npm metadata`, or `Dependency updates`. Distinguish direct runtime or packaging changes from version/dependency-only edits; generated manifest changes alone do not imply a runtime fix. Use `Release`, `Tracks Vega`, and `Exact Vega pin` for Vega, schema, and CLI.
+     - Keep reasons for sensitive fixes broad, such as `Runtime fixes`, without commit links or implementation details.
+   - After review edits, treat the PR description as the changelog source of truth and sync local drafts from it. Refresh only the table when needed; do not overwrite reviewed prose by regenerating the whole changelog.
    - Credit all human PR authors with `thanks @handle` and skip bots. Check handles with `gh pr view <PR> --json author -q .author.login`. For a superseded PR, also credit its human author and add `supersedes #<orig>`.
    - Check repository history for first-time human contributors to this release, including co-authors and authors of superseded PRs. After the package table, add a **New Contributors** section (see [v6.4.0](https://github.com/vega/vega/releases/tag/v6.4.0)) with one bullet per person: `* @handle made their first contribution in #<PR>`, linking to the PR containing their contribution. Omit the section if there are no new contributors.
    - End with a brief note pointing readers to [vega.github.io/sponsor](https://vega.github.io/sponsor/).
