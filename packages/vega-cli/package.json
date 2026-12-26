@@ -1,6 +1,6 @@
 {
   "name": "vega-cli",
-  "version": "6.4.4",
+  "version": "6.4.5",
   "description": "Command line utilities for server-side Vega.",
   "keywords": [
     "vega",
@@ -37,7 +37,7 @@
   },
   "dependencies": {
     "canvas": "^3.2.3",
-    "vega": "6.4.4",
+    "vega": "6.4.5",
     "yargs": "18"
   }
 }

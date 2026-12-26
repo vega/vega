@@ -1,6 +1,6 @@
 {
   "name": "vega-crossfilter",
-  "version": "5.1.6",
+  "version": "5.1.7",
   "description": "Indexed cross-filtering for Vega dataflows.",
   "keywords": [
     "vega",
@@ -32,10 +32,10 @@
   },
   "dependencies": {
     "d3-array": "^3.2.4",
-    "vega-dataflow": "^6.1.6",
-    "vega-util": "^2.1.5"
+    "vega-dataflow": "^6.1.7",
+    "vega-util": "^2.1.6"
   },
   "devDependencies": {
-    "vega-transforms": "5.2.5"
+    "vega-transforms": "5.2.6"
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "vega-schema",
-  "version": "6.4.4",
+  "version": "6.4.5",
   "description": "Generate the Vega JSON schema.",
   "keywords": [
     "vega",
@@ -32,19 +32,19 @@
     "prepublishOnly": "npm test"
   },
   "dependencies": {
-    "vega-scale": "^8.1.5"
+    "vega-scale": "^8.1.6"
   },
   "devDependencies": {
-    "vega-crossfilter": "5.1.6",
-    "vega-encode": "5.2.4",
-    "vega-force": "5.1.5",
-    "vega-geo": "5.1.5",
-    "vega-hierarchy": "5.1.5",
-    "vega-label": "2.1.6",
-    "vega-regression": "2.1.6",
-    "vega-transforms": "5.2.5",
-    "vega-view-transforms": "5.2.4",
-    "vega-voronoi": "5.1.5",
-    "vega-wordcloud": "5.1.5"
+    "vega-crossfilter": "5.1.7",
+    "vega-encode": "5.2.5",
+    "vega-force": "5.1.6",
+    "vega-geo": "5.1.6",
+    "vega-hierarchy": "5.1.6",
+    "vega-label": "2.1.7",
+    "vega-regression": "2.1.7",
+    "vega-transforms": "5.2.6",
+    "vega-view-transforms": "5.2.5",
+    "vega-voronoi": "5.1.6",
+    "vega-wordcloud": "5.1.6"
   }
 }

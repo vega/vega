@@ -39,7 +39,12 @@ function draftChangelog() {
   for (const [name, entries] of Object.entries(sections)) {
     if (entries.length) blocks.push(`## ${name}\n\n${entries.join('\n')}`);
   }
-  blocks.push(`## Package versions\n\n${markdownTable(report)}`, 'Support Vega at https://vega.github.io/sponsor/.');
+  blocks.push(
+    `## Package versions\n\n${markdownTable(report)}`,
+    '---\n\nVega is an open-source project supported by our community and sponsors. '
+      + 'If your team relies on Vega, consider '
+      + '[supporting ongoing maintenance and development](https://vega.github.io/sponsor/).'
+  );
   console.log(blocks.join('\n\n'));
 }
 
