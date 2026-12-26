@@ -24,23 +24,37 @@ function fixture(t) {
   const git = (...args) => execFileSync('git', args, {cwd, encoding: 'utf8'}).trim();
   git('init', '-q');
   git('add', '.');
-  // Create the tag without relying on Git identity or signing settings.
-  const tree = git('write-tree');
-  const identity = 'Fixture <fixture@example.com> 1000000000 +0000';
-  const input = `tree ${tree}\nauthor ${identity}\ncommitter ${identity}\n\nbaseline\n`;
-  const commit = execFileSync('git', ['hash-object', '-w', '-t', 'commit', '--stdin'], {cwd, input});
-  git('update-ref', 'HEAD', commit.toString().trim());
+  // Create fixture commits without relying on Git identity or signing settings.
+  function commit(message, parent) {
+    const tree = git('write-tree');
+    const identity = 'Fixture <fixture@example.com> 1000000000 +0000';
+    const input = `tree ${tree}\n${parent ? `parent ${parent}\n` : ''}author ${identity}\ncommitter ${identity}\n\n${message}\n`;
+    const sha = execFileSync('git', ['hash-object', '-w', '-t', 'commit', '--stdin'], {cwd, input}).toString().trim();
+    git('update-ref', 'HEAD', sha);
+    return sha;
+  }
+  commit('baseline');
   git('tag', 'v6.4.4');
 
-  function run(script, args, errors = []) {
+  function run(script, args, errors = [], env = process.env) {
     const file = path.join(import.meta.dirname, script);
-    const {status, stderr} = spawnSync(process.execPath, [file, ...args], {cwd, encoding: 'utf8'});
+    const {status, stderr, stdout} = spawnSync(process.execPath, [file, ...args], {cwd, env, encoding: 'utf8'});
     assert.equal(status, errors.length ? 1 : 0, stderr || args.join(' '));
     for (const error of errors) assert.match(stderr, error);
+    return stdout;
   }
   return {
     write,
     check: (args = [], ...errors) => run('check.js', args, errors),
+    changelog(pulls) {
+      const merged = pulls.map(pr => ({
+        ...pr,
+        merged_at: '2001-09-09T01:46:40Z',
+        merge_commit_sha: commit(pr.title, git('rev-parse', 'HEAD'))
+      }));
+      writeFileSync(path.join(cwd, 'gh'), `#!/usr/bin/env node\nprocess.stdout.write(${JSON.stringify(JSON.stringify(merged))});\n`, {mode: 0o755});
+      return run('changelog.js', [], [], {...process.env, PATH: [cwd, process.env.PATH].join(path.delimiter)});
+    },
     plan(version) {
       run('plan.js', [version, '--write']);
       return parse(readFileSync(path.join(cwd, docs), 'utf8'));
@@ -72,4 +86,20 @@ test('only stable releases advance the docs major aliases', t => {
   }
   write('docs/_data/versions.yml', {vega__latest: '7.0.0', vega: '6', schema: '6'});
   check(['--markdown'], /expected vega 7/, /expected schema 7/);
+});
+
+test('changelog credits human authors compactly and lists each author once', t => {
+  const {changelog} = fixture(t);
+  const bot = {number: 4, title: 'chore: update dependencies', login: 'dependabot[bot]', type: 'Bot'};
+  const draft = changelog([
+    {number: 1, title: 'feat: add a feature', login: 'zoe', type: 'User'},
+    {number: 2, title: 'fix: fix a bug', login: 'zoe', type: 'User'},
+    {number: 3, title: 'docs: clarify usage', login: 'alex', type: 'User'},
+    bot
+  ]);
+  assert.match(draft, /- feat: add a feature \(#1\) \(@zoe\)\n/);
+  assert.match(draft, /- fix: fix a bug \(#2\) \(@zoe\)\n/);
+  assert.match(draft, /- chore: update dependencies \(#4\)\n/);
+  assert.match(draft, /## Authors: 2\n\n- @alex\n- @zoe\n\n## Package versions/);
+  assert.doesNotMatch(changelog([bot]), /## Authors:/);
 });

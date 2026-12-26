@@ -27,17 +27,23 @@ function draftChangelog() {
   const report = releaseReport();
   if (report.errors.length) throw new Error(report.errors.join('\n'));
   const sections = {Features: [], Fixes: [], Maintenance: []};
+  const authors = new Set();
   for (const {number, title, login, type} of mergedPulls(report.tag)) {
     const kind = /^(feat|fix)(?:\([^)]*\))?!?:/.exec(title)?.[1];
     const section = kind === 'feat' ? 'Features' : kind === 'fix' ? 'Fixes' : 'Maintenance';
-    const credit = type === 'User' && login ? ` (thanks @${login})` : '';
+    const author = type === 'User' && login ? `@${login}` : '';
+    if (author) authors.add(author);
     const summary = title.replace(/[\r\n]+/g, ' ').replace(/[<>&@]/g, c => `&#${c.charCodeAt(0)};`);
-    sections[section].push(`- ${summary} (#${number})${credit}`);
+    sections[section].push(`- ${summary} (#${number})${author ? ` (${author})` : ''}`);
   }
 
   const blocks = ['## Highlights\n\n<!-- Summarize the user-facing changes. -->'];
   for (const [name, entries] of Object.entries(sections)) {
     if (entries.length) blocks.push(`## ${name}\n\n${entries.join('\n')}`);
+  }
+  if (authors.size) {
+    const entries = [...authors].sort((a, b) => a.localeCompare(b)).map(author => `- ${author}`);
+    blocks.push(`## Authors: ${authors.size}\n\n${entries.join('\n')}`);
   }
   blocks.push(
     `## Package versions\n\n${markdownTable(report)}`,
