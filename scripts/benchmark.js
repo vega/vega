@@ -9,9 +9,6 @@ const iterations = 15;
 const processCount = 3;
 const millisecondsPerSecond = 1_000;
 
-// Each workload returns elapsed milliseconds keyed by case name.
-const workloads = [measureScatterplot];
-
 async function main(mode) {
   if (mode === '--metrics') {
     const report = JSON.parse(readFileSync(0, 'utf8'));
@@ -25,11 +22,18 @@ async function main(mode) {
 
 async function collectSamples() {
   const vega = await import('vega');
+  const {measureCompiledFormula, measureInterpretedFormula} = await import('./benchmarks/formula.js');
   const logger = vega.logger(vega.Error, undefined, (_, level, args) => {
     throw new Error(args.join(' '));
   });
 
   const samples = {};
+  // Each workload returns elapsed milliseconds keyed by case name.
+  const workloads = [
+    measureScatterplot,
+    measureCompiledFormula,
+    measureInterpretedFormula
+  ];
   for (const measure of workloads) {
     for (let i = 0; i < warmups; ++i) {
       await measure(vega, logger);

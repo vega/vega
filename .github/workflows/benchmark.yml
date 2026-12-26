@@ -27,7 +27,7 @@ jobs:
       - run: npm ci
         env:
           DISABLE_POSTINSTALL_SCRIPT: 1
-      - run: npx lerna run build --scope vega --include-dependencies
+      - run: npx lerna run build --scope vega --scope vega-interpreter --include-dependencies
 
       - name: Run benchmark suite
         run: |
