@@ -137,7 +137,7 @@ export interface BaseBandScale extends BaseScale {
 // concrete scales
 export interface OrdinalScale extends BaseScale {
   type: 'ordinal';
-  range?: RangeScheme | ScaleData;
+  range?: RangeScheme | ScaleData | string[][];
   interpolate?: ScaleInterpolate;
   domainImplicit?: boolean | SignalRef;
 }

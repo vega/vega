@@ -1,5 +1,5 @@
 import {
-  array, arrayType, booleanOrNumberOrSignal, booleanOrSignal, booleanType,
+  anyOf, array, arrayType, booleanOrNumberOrSignal, booleanOrSignal, booleanType,
   def, enums, nullType, numberOrSignal, numberType, object, oneOf, orSignal,
   signalRef, stringOrSignal, stringType
 } from './util.js';
@@ -47,6 +47,9 @@ const arrayAllTypes = array(oneOf(
   signalRef,
   array(numberOrSignal)
 ));
+
+// Empty ranges and ranges of empty arrays match both alternatives.
+const ordinalRangeArray = anyOf(arrayAllTypes, array(array(stringType)));
 
 const scheme = object({
   _scheme_: oneOf(
@@ -193,7 +196,7 @@ const scale = oneOf(
   }),
   object({
     _type_: enums([Ordinal]),
-    range: oneOf(rangeConstant, arrayAllTypes, scheme, scaleData, signalRef),
+    range: oneOf(rangeConstant, ordinalRangeArray, scheme, scaleData, signalRef),
     interpolate: scaleInterpolateRef,
     domainImplicit: booleanOrSignal,
     ...scaleDomainProps

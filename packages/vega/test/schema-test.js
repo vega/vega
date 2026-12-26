@@ -44,3 +44,14 @@ tape('JSON schema recognizes invalid specifications', t => {
 
   t.end();
 });
+
+tape('Only ordinal scales accept string arrays as range values', t => {
+  const range = [['1', '2'], ['2', '3']];
+  const scale = {name: 'example', type: 'ordinal', domain: [1, 2], range};
+
+  t.ok(validate({scales: [scale]}));
+  t.ok(validate({scales: [{...scale, range: [[], []]}]}));
+  t.notOk(validate({scales: [{...scale, type: 'linear'}]}));
+  t.notOk(validate({scales: [{...scale, domain: range}]}));
+  t.end();
+});
