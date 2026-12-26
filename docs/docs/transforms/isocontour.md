@@ -6,7 +6,7 @@ permalink: /docs/transforms/isocontour/index.html
 
 The **isocontour** transform {% include tag ver="5.8" %} models a spatial distribution of data values using a set of discrete levels. Each [contour line](https://en.wikipedia.org/wiki/Contour_line) is an isoline of constant value. A common use case is to convey density estimates for 2D point data, as these can provide a more scalable representation for large numbers of data points.
 
-The isocontour transform take as input one or more raster grids (matrices) of numerical values and generates a stream of [GeoJSON](https://en.wikipedia.org/wiki/GeoJSON) geometry data as output. These shapes can then be visualized using either the [geoshape](../geoshape) or [geopath](../geopath) transform. For a complete example, see the [contour plot example visualization](../../../examples/contour-plot/).
+The isocontour transform takes as input one or more [raster grids](../../data/#raster-grids) of numerical values and generates a stream of [GeoJSON](https://en.wikipedia.org/wiki/GeoJSON) geometry data as output. These shapes can then be visualized using either the [geoshape](../geoshape) or [geopath](../geopath) transform. For a complete example, see the [contour plot example visualization](../../../examples/contour-plot/).
 
 ## Transform Parameters
 
