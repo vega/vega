@@ -29,8 +29,7 @@ Each mark supports a set of visual encoding properties that determine the positi
 
 A mark definition typically looks something like this:
 
-{: .suppress-error}
-```json
+```
 {
   "type": "rect",
   "from": {"data": "table"},
@@ -123,8 +122,7 @@ To use a set of marks as a backing data source, the mark definition must include
 
 Here is an example in which point marks serve as the backing data for a set of text marks:
 
-{: .suppress-error}
-```json
+```
 {
   "marks": [
     {
@@ -176,7 +174,7 @@ If no `test` properties evaluate to `true`, the property is set to this final (p
 
 For example, the following specification sets a mark's fill colour using a production rule:
 
-{: .suppress-error}
+{: .suppress-error .intentionally-partial-json}
 ```json
 "fill": [
   {

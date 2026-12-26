@@ -27,7 +27,7 @@ In the midst of a data transform array, one can include a **geojson** transform 
 
 Elsewhere, the `geodata` signal can be used to refer to the consolidated GeoJSON data, as in a projection:
 
-{: .suppress-error}
+{: .suppress-error .intentionally-partial-json}
 ```json
 "projections": [
   {

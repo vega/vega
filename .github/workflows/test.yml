@@ -143,6 +143,9 @@ jobs:
       - name: Check package contents
         run: node scripts/publish.js --check-pack
 
+      - name: Check JSON examples in the documentation
+        run: npm run test:docs-json
+
       - name: Run typecheck
         run: npm run typecheck
 

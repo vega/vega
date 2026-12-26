@@ -69,7 +69,7 @@ In addition, each encode block may include a string-valued `name` property to as
 
 The following example shows how to set custom color and font properties for title and subtitle text marks, and enable interactivity for the subtitle text:
 
-{: .suppress-error}
+{: .suppress-error .intentionally-partial-json}
 ```json
 "title": {
   "text": "Title Text",

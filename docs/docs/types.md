@@ -213,8 +213,7 @@ There are two valid forms of expression-typed values: _field_ references and _ex
 
 A _field_ reference results in a field lookup, identical to [field-typed parameters](#Field):
 
-{: .suppress-error}
-```json
+```
 {
   "type": "wordcloud",
   ...
@@ -224,8 +223,7 @@ A _field_ reference results in a field lookup, identical to [field-typed paramet
 
 An _expr_ reference provides an [expression](../expressions) string that should be evaluated once per datum:
 
-{: .suppress-error}
-```json
+```
 {
   "type": "wordcloud",
   ...
