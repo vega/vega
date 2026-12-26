@@ -704,9 +704,17 @@ function setAttributeNS(el, name, value, ns) {
   }
 }
 
+// Get the base URL for references to gradient definitions.
+// A reference without a base (`url(#id)`) remains valid if the page URL changes,
+// for example with `history.pushState`. The page URL is only needed if a <base>
+// element makes such a reference resolve to another document.
 function href() {
-  let loc;
-  return typeof window === 'undefined' ? ''
-    : (loc = window.location).hash ? loc.href.slice(0, -loc.hash.length)
-    : loc.href;
+  if (typeof window === 'undefined') return '';
+  const url = stripHash(window.location.href);
+  return stripHash(window.document.baseURI) === url ? '' : url;
+}
+
+function stripHash(url) {
+  const i = url.indexOf('#');
+  return i < 0 ? url : url.slice(0, i);
 }
