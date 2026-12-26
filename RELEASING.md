@@ -31,7 +31,7 @@
    - Summarize user-facing changes under **Highlights**. Use one bullet per item under **Features**, **Fixes**, and **Maintenance**. For longer maintenance lists, group entries by topic, such as Documentation, Tests, or CI & build.
    - Link the `release-prep` issues addressed by the release using plain issue references. Close them after verifying the published changes.
    - To refresh just the package table, run `npm run --silent release:check -- --markdown`. Use the output for package names and versions, then edit it for readers:
-     - Use **Package**, **Previous version**, **New version**, and **Why** columns. Code-format package names and bold the new versions.
+     - Use **Package**, **Previous version**, **New version**, and **Why** columns. Code-format package names. Bold new versions only for direct runtime or packaging changes; leave dependency-only and release-tracking bumps plain. Explain this distinction next to the table.
      - Replace generated file-path reasons with concise phrases such as `Loess averaging fix`, `Republish npm metadata`, or `Dependency updates`. Distinguish direct runtime or packaging changes from version/dependency-only edits; generated manifest changes alone do not imply a runtime fix. Use `Release`, `Tracks Vega`, and `Exact Vega pin` for Vega, schema, and CLI.
      - Keep reasons for sensitive fixes broad, such as `Runtime fixes`, without commit links or implementation details.
    - After review edits, treat the PR description as the changelog source of truth and sync local drafts from it. Refresh only the table when needed; do not overwrite reviewed prose by regenerating the whole changelog.
