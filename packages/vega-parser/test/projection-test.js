@@ -38,3 +38,41 @@ tape('Parser parses Vega specs with projection', t => {
 
   t.end();
 });
+
+tape('Parser parses projection extents with nested signals', t => {
+  const literal = [[0, 0], [600, 300]];
+  const extents = p => p.operators.find(o => o.type === 'projection').params;
+  const parseProjection = (projection, config) => parse({
+    'signals': [
+      {'name': 'left', 'value': 200},
+      {'name': 'right', 'value': 600}
+    ],
+    'projections': [{'name': 'projection', ...projection}],
+    'config': {'projection': config}
+  });
+
+  // nested arrays that contain signals are combined into a single signal
+  const nested = [[{'signal': 'left'}, 100], [{'signal': 'right'}, {'signal': 'left / 2'}]];
+  [
+    [parseProjection({'clipExtent': nested}), 'clipExtent'],
+    [parseProjection({'extent': nested}), 'extent'],
+    [parseProjection({}, {'clipExtent': nested}), 'clipExtent']
+  ].forEach(([dfs, name]) => {
+    const ops = extents(dfs)[name].map(ref => dfs.operators.find(o => o.id === ref.$ref));
+    t.deepEqual(
+      ops.map(op => op && op.update.code),
+      ['[_["$left"],100]', '[_["$right"],(_["$left"] / 2)]']
+    );
+  });
+
+  // nested arrays without signals are left as-is
+  const dfs = parseProjection({'clipExtent': literal, 'extent': [{'signal': '[left, 0]'}, literal[1]]});
+  t.deepEqual(extents(dfs).clipExtent, literal);
+  t.ok(extents(dfs).extent[0].$ref);
+  t.equal(extents(dfs).extent[1][0], 600);
+
+  // unsupported values still raise an error
+  t.throws(() => parseProjection({'clipExtent': [[{'signal': 'left'}, {'foo': 1}], [600, 300]]}));
+
+  t.end();
+});
