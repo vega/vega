@@ -1,10 +1,10 @@
-import {field} from 'vega-util';
+import {accessor, guardedField} from 'vega-util';
 
-// Registers vega-util field accessors to protect against XSS attacks
+// Mark accessors created here to reject caller-supplied f.getter values.
 const SELECTION_GETTER = Symbol('vega_selection_getter');
 export function getter(f) {
   if (!f.getter || !f.getter[SELECTION_GETTER]) {
-    f.getter = field(f.field);
+    f.getter = guardedField(f.field);
     f.getter[SELECTION_GETTER] = true;
   }
 
@@ -19,4 +19,5 @@ export const Or = 'or';
 export const And = 'and';
 
 export const SelectionId = '_vgsid_';
-export const $selectionId = field(SelectionId);
+// Reads the fixed internal _vgsid_ field directly.
+export const $selectionId = accessor(d => d[SelectionId], [SelectionId], SelectionId);

@@ -404,3 +404,13 @@ tape('Codegen guards test(), regexp(), and split() against non-RegExp objects', 
   t.equal(called, 0);
   t.end();
 });
+
+tape('Parser preserves quoted prototype-member names as literals', t => {
+  for (const name of ['constructor', 'toString', 'valueOf', 'hasOwnProperty']) {
+    const ast = vega.parseExpression(`'${name}'`);
+    t.equal(ast.type, 'Literal', `'${name}' parses as a Literal`);
+    t.equal(ast.value, name, `'${name}' keeps its string value`);
+  }
+  t.equal(vega.parseExpression('if(true,1,2)').type, 'CallExpression', 'if() still parses');
+  t.end();
+});

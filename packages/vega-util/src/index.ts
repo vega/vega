@@ -18,6 +18,8 @@ export {
   isReservedItemProperty
 } from './interpreter.js';
 
+export {guardedField, guardedGetter} from './guardedGetter.js';
+
 export {
   default as logger,
   None,
