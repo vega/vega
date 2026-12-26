@@ -1,0 +1,56 @@
+name: Bundle size
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # Measures the bundles and reports their sizes. Fails only if the build fails.
+  measure:
+    # Keep the job name stable; Datadog attaches the measures to it.
+    name: Measure bundle size
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Node dependencies
+        env:
+          DISABLE_POSTINSTALL_SCRIPT: 1
+        run: npm ci
+
+      - name: Build vega bundles
+        run: npx lerna run build --scope vega --include-dependencies
+
+      - name: Measure bundle size
+        run: npm run size -- --summary --measures-file "$RUNNER_TEMP/bundle-size-measures.json"
+
+      - name: Report bundle size to Datadog
+        # Reporting problems are shown on this step but never fail the job.
+        continue-on-error: true
+        shell: bash
+        run: |
+          if [ -z "$DD_API_KEY" ]; then
+            echo "::notice::Datadog bundle size report skipped: DD_API_KEY is unavailable (for example, on fork pull requests)."
+            exit 0
+          fi
+          npm install -g @datadog/datadog-ci@6.0.0
+          datadog-ci measure --level job --measures-file "$RUNNER_TEMP/bundle-size-measures.json"
+        env:
+          DD_API_KEY: ${{ secrets.DD_API_KEY }}
+          DD_SITE: datadoghq.com
+          # Attach the measures to this job; must match the job name above.
+          DD_GITHUB_JOB_NAME: Measure bundle size
