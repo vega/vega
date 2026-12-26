@@ -39,6 +39,19 @@ For a basic setup allowing you to build Vega and run examples:
 
 This repository includes the Vega website and documentation in the `docs` folder. To launch the website locally, first run `bundle install` in the `docs` folder to install the necessary Jekyll libraries. Afterwards, use `npm run docs` to build the documentation and launch a local webserver. After launching, you can open [`http://127.0.0.1:4000/vega/`](http://127.0.0.1:4000/vega/) to see the website.
 
+## Bundle size
+
+The [Bundle size workflow](.github/workflows/bundle-size.yml) measures the minified and gzipped size of the browser bundles that `vega` publishes (`vega.min.js` and `vega-core.min.js`) on pull requests and `main`. The **Measure bundle size** job lists the sizes in its summary and reports them to Datadog CI Visibility. It fails only if the build fails.
+
+To measure locally, build `vega` and run the script:
+
+```sh
+npx lerna run build --scope vega --include-dependencies
+npm run size
+```
+
+The Datadog job measures are `bundle.vega.gzip_size`, `bundle.vega.min_size`, `bundle.vega_core.gzip_size`, and `bundle.vega_core.min_size`, in bytes. The report is skipped when `DD_API_KEY` is unavailable, such as on pull requests from forks, and reporting errors never fail a job.
+
 ## GitHub Actions workflows
 
 Pin external actions to a full commit SHA and include the exact release tag in a comment (`uses: owner/action@<sha> # vX.Y.Z`).

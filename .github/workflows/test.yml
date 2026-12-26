@@ -63,8 +63,8 @@ jobs:
           DISABLE_POSTINSTALL_SCRIPT: 1
         run: npm ci
 
-      - name: Test release tooling
-        run: node --test scripts/release/release.test.js
+      - name: Test release and CI scripts
+        run: node --test scripts/release/release.test.js scripts/bundle-size.test.js
 
       - name: Check release versions
         if: startsWith(github.head_ref, 'release-v')
