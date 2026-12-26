@@ -38,3 +38,17 @@ For a basic setup allowing you to build Vega and run examples:
 - After running either `npm test` or `npm run build`, run `npm run serve` to launch a local web server &mdash; your default browser will open and you can browse to the `"test"` folder to view test specifications.
 
 This repository includes the Vega website and documentation in the `docs` folder. To launch the website locally, first run `bundle install` in the `docs` folder to install the necessary Jekyll libraries. Afterwards, use `npm run docs` to build the documentation and launch a local webserver. After launching, you can open [`http://127.0.0.1:4000/vega/`](http://127.0.0.1:4000/vega/) to see the website.
+
+## GitHub Actions workflows
+
+Pin external actions to a full commit SHA and include the exact release tag in a comment (`uses: owner/action@<sha> # vX.Y.Z`).
+
+Whenever you add or remove a workflow, or add, remove, or change an action reference, run these commands from the repository root. Workflows that only call a reusable workflow also need a lockfile entry.
+
+```sh
+gh extension install github/gh-actions-lock --pin v0.5.1 # Run once
+gh actions-lock
+gh actions-lock --verify
+```
+
+Review the workflow changes and commit the generated `.github/workflows/actions.lock` alongside them. When Dependabot bumps a pinned action in a workflow covered by the lockfile, it updates the SHA, release comment, and lockfile in the same PR. See [GitHub's lockfile guide](https://docs.github.com/en/actions/how-tos/secure-your-work/lock-workflow-dependencies#5-keep-the-lockfile-current) for details.
