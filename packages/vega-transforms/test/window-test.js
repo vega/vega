@@ -242,6 +242,32 @@ tape('Window processes multiple partitions', t => {
   t.end();
 });
 
+tape('Window updates both partitions when a groupby field changes', t => {
+  const data = [
+    {k: 'a', v: 1},
+    {k: 'b', v: 2},
+    {k: 'a', v: 3},
+    {k: 'b', v: 4}
+  ];
+  const df = new Dataflow(),
+        col = df.add(Collect);
+
+  df.add(Window, {
+    groupby: [field('k')],
+    sort: compare('v'),
+    ops: ['row_number', 'sum'],
+    fields: [null, field('v')],
+    pulse: col
+  });
+
+  df.pulse(col, changeset().insert(data)).run();
+  df.pulse(col, changeset().modify(data[1], 'k', 'a')).run();
+
+  t.deepEqual(data.map(d => d.row_number), [1, 2, 3, 1]);
+  t.deepEqual(data.map(d => d.sum_v), [1, 3, 6, 4]);
+  t.end();
+});
+
 tape('Window processes range frames', t => {
   const data = [
     {k:'a', v:1, key:0},
