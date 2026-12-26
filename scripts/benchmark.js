@@ -1,7 +1,6 @@
 import {cpus} from 'node:os';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
-import {measureFormula} from './benchmarks/formula.js';
 import {measureScatterplot, scatterplotFixture} from './benchmarks/scatterplot.js';
 
 const warmups = 5;
@@ -23,7 +22,7 @@ async function main(mode) {
 
 async function collectSamples() {
   const vega = await import('vega');
-  const {expressionInterpreter} = await import('vega-interpreter');
+  const {measureCompiledFormula, measureInterpretedFormula} = await import('./benchmarks/formula.js');
   const logger = vega.logger(vega.Error, undefined, (_, level, args) => {
     throw new Error(args.join(' '));
   });
@@ -32,8 +31,8 @@ async function collectSamples() {
   // Each workload returns elapsed milliseconds keyed by case name.
   const workloads = [
     measureScatterplot,
-    measureFormula,
-    (vega, logger) => measureFormula(vega, logger, expressionInterpreter)
+    measureCompiledFormula,
+    measureInterpretedFormula
   ];
   for (const measure of workloads) {
     for (let i = 0; i < warmups; ++i) {
