@@ -1,6 +1,6 @@
 {
   "name": "vega-view",
-  "version": "6.2.3",
+  "version": "6.2.4",
   "description": "View component and transforms for Vega visualizations.",
   "keywords": [
     "vega",
@@ -34,11 +34,11 @@
   "dependencies": {
     "d3-array": "^3.2.4",
     "d3-timer": "^3.0.1",
-    "vega-dataflow": "^6.1.6",
-    "vega-format": "^2.1.5",
-    "vega-functions": "^6.2.4",
-    "vega-runtime": "^7.1.5",
-    "vega-scenegraph": "^5.3.3",
-    "vega-util": "^2.1.5"
+    "vega-dataflow": "^6.1.7",
+    "vega-format": "^2.1.6",
+    "vega-functions": "^6.2.5",
+    "vega-runtime": "^7.1.6",
+    "vega-scenegraph": "^5.3.4",
+    "vega-util": "^2.1.6"
   }
 }

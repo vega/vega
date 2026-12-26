@@ -118,6 +118,15 @@
      * because they are not, but the language still treats them specially.
      */
     const DisallowedObjectProperties = new Set([...Object.getOwnPropertyNames(Object.prototype).filter(name => typeof Object.prototype[name] === 'function'), '__proto__', 'then', 'toJSON']);
+    /**
+     * Properties of scenegraph items that Vega manages itself. The same holds
+     * for names that start with an underscore.
+     */
+    const ReservedItemProperties = new Set(['mark', 'bounds', 'items', 'datum', 'context', 'pathCache', 'dirty', 'exit', 'clip_id']);
+    /** Checks if a specification may not set this property of a scenegraph item. */
+    function isReservedItemProperty(name) {
+      return name[0] === '_' || ReservedItemProperties.has(name);
+    }
 
     function log$5(method, level, input) {
       const args = [level, ...input];
@@ -305,6 +314,50 @@
 
     function array$4 (_) {
       return _ != null ? isArray(_) ? _ : [_] : [];
+    }
+
+    function createRegistry() {
+      // Keep the first version until a warning is queued, then store null.
+      const versions = new Map();
+      const pending = [];
+      function report() {
+        const packages = pending.splice(0).join(', ');
+        logger(Warn).warn(`Multiple copies loaded: ${packages}. If charts and extensions share Vega objects, configure them to use one copy of each package.`);
+      }
+      return (name, version) => {
+        const first = versions.get(name);
+        if (first === undefined) {
+          versions.set(name, version);
+          return;
+        }
+        if (first === null) return;
+        versions.set(name, null);
+        const observed = first === version ? version : `${first}, ${version}`;
+        pending.push(`${name} (${observed})`);
+        if (pending.length === 1) {
+          Promise.resolve().then(report);
+        }
+      };
+    }
+    /**
+     * Call once from the package entry point when consumers rely on shared
+     * registries or constructors. Vega warns if another copy loads, even at the same version.
+     */
+    function registerPackageInstance(name, version) {
+      const key = Symbol.for('vega.packageInstances');
+      const slot = Object.getOwnPropertyDescriptor(globalThis, key);
+      if (slot) {
+        if (typeof slot.value === 'function') slot.value(name, version);
+        return;
+      }
+      if (!Object.isExtensible(globalThis)) return;
+      const register = createRegistry();
+      Object.defineProperty(globalThis, key, {
+        value: register,
+        configurable: true,
+        writable: true
+      });
+      register(name, version);
     }
 
     /**
@@ -1910,14 +1963,14 @@
       return x;
     }
 
-    var map$4 = Array.prototype.map,
+    var map$5 = Array.prototype.map,
       prefixes = ["y", "z", "a", "f", "p", "n", "µ", "m", "", "k", "M", "G", "T", "P", "E", "Z", "Y"];
     function formatLocale$1 (locale) {
-      var group = locale.grouping === undefined || locale.thousands === undefined ? identity$4 : formatGroup(map$4.call(locale.grouping, Number), locale.thousands + ""),
+      var group = locale.grouping === undefined || locale.thousands === undefined ? identity$4 : formatGroup(map$5.call(locale.grouping, Number), locale.thousands + ""),
         currencyPrefix = locale.currency === undefined ? "" : locale.currency[0] + "",
         currencySuffix = locale.currency === undefined ? "" : locale.currency[1] + "",
         decimal = locale.decimal === undefined ? "." : locale.decimal + "",
-        numerals = locale.numerals === undefined ? identity$4 : formatNumerals(map$4.call(locale.numerals, String)),
+        numerals = locale.numerals === undefined ? identity$4 : formatNumerals(map$5.call(locale.numerals, String)),
         percent = locale.percent === undefined ? "%" : locale.percent + "",
         minus = locale.minus === undefined ? "−" : locale.minus + "",
         nan = locale.nan === undefined ? "NaN" : locale.nan + "";
@@ -3869,11 +3922,28 @@
       return dsvFormat(format.delimiter).parse(data + '');
     }
     dsv.responseType = 'text';
+    const PrototypeProperties = new Set(['__proto__', 'constructor', 'prototype']);
+
+    /**
+     * Select the data at a format.property path. Because downstream transforms
+     * write to the selected data, a path segment naming __proto__, constructor,
+     * or prototype must be an own property of the current object. Data fields
+     * with those names still select normally.
+     */
+    function property$1(data, path) {
+      splitAccessPath(path).forEach(name => {
+        if (PrototypeProperties.has(name) && !hasOwnProperty(data, name)) {
+          error('Illegal property: ' + stringValue(path));
+        }
+        data = data[name];
+      });
+      return data;
+    }
     function isBuffer(_) {
       return typeof Buffer === 'function' && isFunction(Buffer.isBuffer) ? Buffer.isBuffer(_) : false;
     }
     function json(data, format) {
-      const prop = format && format.property ? field$1(format.property) : identity$7;
+      const prop = format && format.property ? _ => property$1(_, format.property) : identity$7;
       return isObject(data) && !isBuffer(data) ? parseJSON(prop(data), format) : prop(JSON.parse(data));
     }
     json.responseType = 'json';
@@ -3975,6 +4045,12 @@
     const loader = loaderFactory(null // no file system access
     );
 
+    var name$2 = "vega-dataflow";
+    var version$4 = "6.1.7";
+    var pkg$2 = {
+      name: name$2,
+      version: version$4
+    };
     function UniqueList(idFunc) {
       const $ = idFunc || identity$7,
         list = [],
@@ -4015,7 +4091,31 @@
       }
     }
     const TUPLE_ID_KEY = Symbol('vega_id');
+    // Brand for scenegraph items. Registering through Symbol.for keeps
+    // independently loaded package copies on the same value.
+    const SCENEGRAPH_ITEM$1 = Symbol.for('vega_scenegraph_item');
     let TUPLE_ID = 1;
+    const BUILTIN_PROTOTYPES$1 = new Set([Object.prototype, Array.prototype, Function.prototype, Map.prototype, Set.prototype, WeakMap.prototype, WeakSet.prototype, RegExp.prototype, Date.prototype, Error.prototype, Promise.prototype]);
+    function isPrototypeOrBuiltin$1(v) {
+      if (BUILTIN_PROTOTYPES$1.has(v)) return true;
+      // Built-in namespaces like Math, JSON, and Reflect inherit directly from Object.prototype.
+      if (hasOwnProperty(v, Symbol.toStringTag)) return true;
+      return hasOwnProperty(v, 'constructor') && isFunction(v.constructor) && v.constructor.prototype === v;
+    }
+    function isPlainTuple(v) {
+      if (typeof v !== 'object' || isPrototypeOrBuiltin$1(v)) return false;
+      // Root group item is ingested once during View init before it has a tuple id.
+      // Reject scenegraph items on any later ingest.
+      if (tupleid(v) && v[SCENEGRAPH_ITEM$1]) return false;
+      const proto = Object.getPrototypeOf(v);
+      if (proto === Object.prototype || proto === null) return true;
+      if (proto === Array.prototype) return isArray(v);
+      if (isArray(v)) {
+        const base = Object.getPrototypeOf(proto);
+        return base !== null && Object.getPrototypeOf(base) === null;
+      }
+      return Object.getPrototypeOf(proto) === null;
+    }
 
     /**
      * Checks if an input value is a registered tuple.
@@ -4056,9 +4156,17 @@
      * @return {object} The ingested data tuple.
      */
     function ingest$1(datum) {
-      const t = datum === Object(datum) && !isDate$1(datum) ? datum : {
-        data: datum
-      };
+      let t;
+      if (datum === Object(datum) && !isDate$1(datum)) {
+        if (!isPlainTuple(datum)) {
+          error('Data tuples must be plain objects or arrays.');
+        }
+        t = datum;
+      } else {
+        t = {
+          data: datum
+        };
+      }
       return tupleid(t) ? t : setid(t, TUPLE_ID++);
     }
 
@@ -4848,6 +4956,7 @@
           data = df.parse(data, format);
         } catch (err) {
           status = -2;
+          data = null;
           df.warn('Data ingestion failed', url, err);
         }
       } catch (err) {
@@ -6067,6 +6176,7 @@
       type = type && type.toLowerCase();
       return hasOwnProperty(transforms, type) ? transforms[type] : null;
     }
+    registerPackageInstance(pkg$2.name, pkg$2.version);
 
     function* numbers$1(values, valueof) {
       if (valueof == null) {
@@ -7129,7 +7239,7 @@
           prev[1] += (yhat[i] - prev[1]) / ++cnt;
         } else {
           // add new output point
-          cnt = 0;
+          cnt = 1;
           prev[1] += uy;
           prev = [v, yhat[i]];
           out.push(prev);
@@ -9283,7 +9393,7 @@
         'default': 0
       }]
     };
-    function getValue(_) {
+    function getValue$1(_) {
       var m = _.method || Methods$1.value,
         v;
       if (Methods$1[m] == null) {
@@ -9316,7 +9426,7 @@
     inherits(Impute, Transform, {
       transform(_, pulse) {
         var out = pulse.fork(pulse.ALL),
-          impute = getValue(_),
+          impute = getValue$1(_),
           field = getField$1(_),
           fName = accessorName(_.field),
           kName = accessorName(_.key),
@@ -9409,7 +9519,8 @@
       'params': [{
         'name': 'groupby',
         'type': 'field',
-        'array': true
+        'array': true,
+        'output': true
       }, {
         'name': 'fields',
         'type': 'field',
@@ -9701,7 +9812,8 @@
       }, {
         'name': 'values',
         'type': 'field',
-        'array': true
+        'array': true,
+        'output': 'as'
       }, {
         'name': 'fields',
         'type': 'field',
@@ -9892,25 +10004,42 @@
         value = _.value,
         op = (_.op === 'count' ? '__count__' : _.op) || 'sum',
         fields = accessorFields(key).concat(accessorFields(value)),
-        keys = pivotKeys(key, _.limit || 0, pulse);
+        names = pivotKeys(key, _.limit || 0, pulse).map(columnName);
 
       // if data stream content changes, pivot fields may change
       // flag parameter modification to ensure re-initialization
       if (pulse.changed()) _.set('__pivot__', null, null, true);
+
+      // All measures for a tuple use the same output column. Convert its key
+      // to a field name once, even for keys such as separately parsed dates.
+      let last, name;
+      function column(t) {
+        if (t !== last) {
+          last = t;
+          name = columnName(key(t));
+        }
+        return name;
+      }
       return {
         key: _.key,
         groupby: _.groupby,
-        ops: keys.map(() => op),
-        fields: keys.map(k => get$4(k, key, value, fields)),
-        as: keys.map(k => k + ''),
+        ops: names.map(() => op),
+        fields: names.map(k => get$4(k, column, value, fields)),
+        as: names,
         modified: _.modified.bind(_)
       };
     }
 
     // Generate aggregate field accessor.
     // Output NaN for non-existent values; aggregator will ignore!
-    function get$4(k, key, value, fields) {
-      return accessor(d => key(d) === k ? value(d) : NaN, fields, k + '');
+    function get$4(name, column, value, fields) {
+      return accessor(d => column(d) === name ? value(d) : NaN, fields, name);
+    }
+
+    // Get the output column name for a pivot value.
+    // Values with the same name belong to the same column.
+    function columnName(key) {
+      return key + '';
     }
 
     // Collect (and optionally limit) all unique pivot values.
@@ -9918,9 +10047,10 @@
       const map = {},
         list = [];
       pulse.visit(pulse.SOURCE, t => {
-        const k = key(t);
-        if (!map[k]) {
-          map[k] = 1;
+        const k = key(t),
+          name = columnName(k);
+        if (!map[name]) {
+          map[name] = 1;
           list.push(k);
         }
       });
@@ -10299,8 +10429,8 @@
     }
     Sequence.Definition = {
       'type': 'Sequence',
+      // adds tuples, but also passes source tuples through
       'metadata': {
-        'generates': true,
         'changes': true
       },
       'params': [{
@@ -14398,6 +14528,12 @@
 
     var schemeSet3 = colors$1("8dd3c7ffffb3bebadafb807280b1d3fdb462b3de69fccde5d9d9d9bc80bdccebc5ffed6f");
 
+    var name$1 = "vega-scale";
+    var version$3 = "8.1.6";
+    var pkg$1 = {
+      name: name$1,
+      version: version$3
+    };
     function bandSpace(count, paddingInner, paddingOuter) {
       const space = count - paddingInner + paddingOuter * 2;
       return count ? space > 0 ? space : 1 : 0;
@@ -14623,11 +14759,11 @@
     function point$1() {
       return pointish(band().paddingInner(1));
     }
-    var map$3 = Array.prototype.map;
+    var map$4 = Array.prototype.map;
     function numbers(_) {
-      return map$3.call(_, toNumber);
+      return map$4.call(_, toNumber);
     }
-    const slice$2 = Array.prototype.slice;
+    const slice$4 = Array.prototype.slice;
     function scaleBinOrdinal() {
       let domain = [],
         range = [];
@@ -14644,7 +14780,7 @@
       };
       scale.range = function (_) {
         if (arguments.length) {
-          range = slice$2.call(_);
+          range = slice$4.call(_);
           return scale;
         } else {
           return range.slice();
@@ -15156,7 +15292,14 @@
         return `values from ${fmt(d[0])} to ${fmt(peek$1(d))}`;
       }
     }
+    registerPackageInstance(pkg$1.name, pkg$1.version);
 
+    var name = "vega-scenegraph";
+    var version$2 = "5.3.4";
+    var pkg = {
+      name: name,
+      version: version$2
+    };
     let gradient_id = 0;
     function resetSVGGradientId() {
       gradient_id = 0;
@@ -16301,9 +16444,11 @@
         return this.y2 - this.y1;
       }
     };
+    const SCENEGRAPH_ITEM = Symbol.for('vega_scenegraph_item');
     function Item(mark) {
       this.mark = mark;
       this.bounds = this.bounds || new Bounds$1();
+      this[SCENEGRAPH_ITEM] = true;
     }
     function GroupItem(mark) {
       Item.call(this, mark);
@@ -17826,7 +17971,9 @@
             name: 'root',
             role: 'frame'
           });
-          this.root.items = [new GroupItem(this.root)];
+          const item = {};
+          GroupItem.call(item, this.root);
+          this.root.items = [item];
         }
       }
       toJSON(indent) {
@@ -17840,27 +17987,29 @@
         return mark;
       }
     }
-    function createMark(def, group) {
-      const mark = {
-        bounds: new Bounds$1(),
-        clip: !!def.clip,
-        group: group,
-        interactive: def.interactive === false ? false : true,
-        items: [],
-        marktype: def.marktype,
-        name: def.name || undefined,
-        role: def.role || undefined,
-        zindex: def.zindex || 0
-      };
+    class SceneMark {
+      constructor(def, group) {
+        this.bounds = new Bounds$1();
+        this.clip = !!def.clip;
+        this.group = group;
+        this.interactive = def.interactive === false ? false : true;
+        this.items = [];
+        this.marktype = def.marktype;
+        this.name = def.name || undefined;
+        this.role = def.role || undefined;
+        this.zindex = def.zindex || 0;
 
-      // add accessibility properties if defined
-      if (def.aria != null) {
-        mark.aria = def.aria;
+        // add accessibility properties if defined
+        if (def.aria != null) {
+          this.aria = def.aria;
+        }
+        if (def.description) {
+          this.description = def.description;
+        }
       }
-      if (def.description) {
-        mark.description = def.description;
-      }
-      return mark;
+    }
+    function createMark(def, group) {
+      return new SceneMark(def, group);
     }
 
     // create a new DOM element
@@ -17962,7 +18111,7 @@
        */
       constructor(customLoader, customTooltip) {
         this._active = null;
-        this._handlers = {};
+        this._handlers = Object.create(null);
         this._loader = customLoader || loader();
         this._tooltip = customTooltip || defaultTooltip$1;
       }
@@ -18091,7 +18240,9 @@
         }).then(opt => {
           const e = new MouseEvent(event.type, event),
             a = domCreate(null, 'a');
-          for (const name in opt) a.setAttribute(name, opt[name]);
+          for (const name in opt) {
+            if (hasOwnProperty(opt, name)) a.setAttribute(name, opt[name]);
+          }
           a.dispatchEvent(e);
         }).catch(() => {});
       }
@@ -18546,7 +18697,7 @@
       canvas.width = width * ratio;
       canvas.height = height * ratio;
       for (const key in opt) {
-        context[key] = opt[key];
+        if (hasOwnProperty(opt, key)) context[key] = opt[key];
       }
       if (inDOM) {
         canvas.style.width = width + 'px';
@@ -18757,10 +18908,10 @@
 
     // these roles are covered by related roles
     // we can ignore them, no need to generate attributes
-    const AriaIgnore = toSet(['axis-domain', 'axis-grid', 'axis-label', 'axis-tick', 'axis-title', 'legend-band', 'legend-entry', 'legend-gradient', 'legend-label', 'legend-title', 'legend-symbol', 'title']);
+    const AriaIgnore = new Set(['axis-domain', 'axis-grid', 'axis-label', 'axis-tick', 'axis-title', 'legend-band', 'legend-entry', 'legend-gradient', 'legend-label', 'legend-title', 'legend-symbol', 'title']);
 
     // aria attribute generators for guide roles
-    const AriaGuides = {
+    const AriaGuides = Object.assign(Object.create(null), {
       'axis': {
         desc: 'axis',
         caption: axisCaption
@@ -18777,14 +18928,14 @@
         desc: 'subtitle',
         caption: item => `Subtitle text '${titleCaption(item)}'`
       }
-    };
+    });
 
     // aria properties generated for mark item encoding channels
-    const AriaEncode = {
+    const AriaEncode = Object.assign(Object.create(null), {
       ariaRole: ARIA_ROLE,
       ariaRoleDescription: ARIA_ROLEDESCRIPTION,
       description: ARIA_LABEL
-    };
+    });
     function ariaItemAttributes(emit, item) {
       const hide = item.aria === false;
       emit(ARIA_HIDDEN, hide || undefined);
@@ -18802,7 +18953,7 @@
     function ariaMarkAttributes(mark) {
       return mark.aria === false ? {
         [ARIA_HIDDEN]: true
-      } : AriaIgnore[mark.role] ? null : AriaGuides[mark.role] ? ariaGuide(mark, AriaGuides[mark.role]) : ariaMark(mark);
+      } : AriaIgnore.has(mark.role) ? null : AriaGuides[mark.role] ? ariaGuide(mark, AriaGuides[mark.role]) : ariaMark(mark);
     }
     function ariaMark(mark) {
       const type = mark.marktype;
@@ -18903,7 +19054,9 @@
             push(tag);
             outer = '<' + tag;
             for (const set of attrs) {
-              for (const key in set) attr(key, set[key]);
+              for (const key in set) {
+                if (hasOwnProperty(set, key)) attr(key, set[key]);
+              }
             }
             return m;
           },
@@ -18942,7 +19095,7 @@
       }
       return m.close();
     }
-    const stylesAttr = {
+    const stylesAttr = Object.assign(Object.create(null), {
       fill: 'fill',
       fillOpacity: 'fill-opacity',
       stroke: 'stroke',
@@ -18954,10 +19107,10 @@
       strokeDashOffset: 'stroke-dashoffset',
       strokeMiterLimit: 'stroke-miterlimit',
       opacity: 'opacity'
-    };
-    const stylesCss = {
+    });
+    const stylesCss = Object.assign(Object.create(null), {
       blend: 'mix-blend-mode'
-    };
+    });
 
     // ensure miter limit default is consistent with canvas (#2498);
     // both renderers use the SVG default limit of 4
@@ -19210,8 +19363,7 @@
         parent.setAttribute('class', cssClass(scene));
 
         // apply aria attributes to parent container element
-        const aria = ariaMarkAttributes(scene);
-        for (const key in aria) setAttribute(parent, key, aria[key]);
+        setAttributes(parent, ariaMarkAttributes(scene));
         if (!isGroup) {
           setAttribute(parent, 'pointer-events', events);
         }
@@ -19432,9 +19584,9 @@
         item._svg = node;
         if (item.mark) {
           node.__data__ = item;
-          node.__values__ = {
+          node.__values__ = Object.assign(Object.create(null), {
             fill: 'default'
-          };
+          });
 
           // if group, create background, content, and foreground elements
           if (tag === 'g') {
@@ -19447,9 +19599,9 @@
             const fg = domCreate(doc, 'path', svgns);
             node.appendChild(fg);
             fg.__data__ = item;
-            fg.__values__ = {
+            fg.__values__ = Object.assign(Object.create(null), {
               fill: 'default'
-            };
+            });
           }
         }
       }
@@ -19584,7 +19736,9 @@
     }
     function setAttributes(el, attrs) {
       for (const key in attrs) {
-        setAttribute(el, key, attrs[key]);
+        if (hasOwnProperty(attrs, key)) {
+          setAttribute(el, key, attrs[key]);
+        }
       }
     }
     function setAttribute(el, name, value) {
@@ -19637,12 +19791,12 @@
         const m = markup();
 
         // svg tag
-        m.open('svg', extend$1({}, metadata, {
+        m.open('svg', metadata, {
           class: 'marks',
           width: this._width * this._scale,
           height: this._height * this._scale,
           viewBox: `0 0 ${this._width} ${this._height}`
-        }));
+        });
 
         // background, if defined
         const bg = this._bgcolor;
@@ -20190,6 +20344,7 @@
       }
       return typeof a === typeof b;
     }
+    registerPackageInstance(pkg.name, pkg.version);
     function resetSVGDefIds() {
       resetSVGClipId();
       resetSVGGradientId();
@@ -21628,6 +21783,8 @@
             }
           } else {
             x = item(t);
+            // Brand items at creation. Mark initializes them only later.
+            x[SCENEGRAPH_ITEM$1] = true;
             map.set(k, x);
             out.add.push(x);
           }
@@ -22047,7 +22204,40 @@
         return pulse.reflow(_.modified()).modifies(as);
       }
     });
-    const DEFAULT_COUNT = 5;
+    const DEFAULT_COUNT = 5,
+      slice$3 = Array.prototype.slice;
+    function hasOwnFunction(value) {
+      for (const key in value) {
+        if (hasOwnProperty(value, key) && isFunction(value[key])) return true;
+      }
+      return false;
+    }
+
+    /**
+     * Copy array-shaped values of the parameters in SKIP. Own methods of the
+     * supplied value never run, in the copy or afterward. The dataflow
+     * already copies static parameter values. Signal-resolved values arrive
+     * by reference, and the copies here cover them. Plain data objects (the
+     * {start, stop, step} form of bins) pass through unchanged. Values with
+     * own function properties are rejected. Other shapes flow to the
+     * consumers, which validate each parameter's documented form.
+     */
+    function copyArrayParameters(_) {
+      const params = {
+        ..._
+      };
+      for (const name in params) {
+        if (!SKIP$1[name]) continue;
+        const value = params[name];
+        if (value == null || isString(value) || isFunction(value)) continue;
+        if (isArray(value) || typeof value.length === 'number') {
+          params[name] = slice$3.call(value);
+        } else if (hasOwnFunction(value)) {
+          error(`Scale ${name} must be an array or plain object.`);
+        }
+      }
+      return params;
+    }
     function includeZero(scale) {
       const type = scale.type;
       return !scale.bins && (type === Linear || type === Pow || type === Sqrt);
@@ -22068,6 +22258,7 @@
     }
     inherits(Scale$1, Transform, {
       transform(_, pulse) {
+        _ = copyArrayParameters(_);
         var df = pulse.dataflow,
           scale$1 = this.value,
           key = scaleKey(_);
@@ -22110,6 +22301,7 @@
         zero = _.zero || _.zero === undefined && includeZero(scale),
         n,
         mid;
+      if (domain && !isArray(domain)) error('Scale domain must be an array.');
       if (!domain) return 0;
 
       // adjust domain based on zero, min, max settings
@@ -22153,6 +22345,7 @@
     }
     function rawDomain(scale, raw, df) {
       if (raw) {
+        if (!isArray(raw)) error('Scale domainRaw must be an array.');
         scale.domain(domainCheck(scale.type, raw, df));
         return raw.length;
       } else {
@@ -22221,6 +22414,9 @@
       var type = scale.type,
         round = _.round || false,
         range = _.range;
+      if (range && !isString(range) && !isArray(range)) {
+        error('Scale range must be an array or string.');
+      }
 
       // if range step specified, calculate full range extent
       if (_.rangeStep != null) {
@@ -22268,6 +22464,8 @@
       var extent = _.schemeExtent,
         name,
         scheme$1;
+      if (!isArray(_.scheme) && !isString(_.scheme)) error('Scale scheme must be an array or string.');
+      if (extent && !isArray(extent)) error('Scale schemeExtent must be an array.');
       if (isArray(_.scheme)) {
         scheme$1 = interpolateColors(_.scheme, _.interpolate, _.interpolateGamma);
       } else {
@@ -22286,7 +22484,7 @@
       return isFunction(scheme) && (extent || reverse) ? interpolateRange(scheme, flip(extent || [0, 1], reverse)) : scheme;
     }
     function flip(array, reverse) {
-      return reverse ? array.slice().reverse() : array;
+      return reverse ? slice$3.call(array).reverse() : array;
     }
 
     /**
@@ -26228,9 +26426,9 @@
     }
     Graticule.Definition = {
       'type': 'Graticule',
+      // adds tuples, but also passes source tuples through
       'metadata': {
-        'changes': true,
-        'generates': true
+        'changes': true
       },
       'params': [{
         'name': 'extent',
@@ -29299,7 +29497,9 @@
         'type': 'boolean'
       }]
     };
-    const children$1 = n => n.values;
+
+    // Only groups made by this transform have children. A values field on a tuple is data.
+    const children$1 = n => isTuple(n) ? null : n.values;
     inherits(Nest, Transform, {
       transform(_, pulse) {
         if (!pulse.source) {
@@ -33627,7 +33827,7 @@
         resolvefilter: ResolveFilter
     });
 
-    var version$1 = "6.4.4";
+    var version$1 = "6.4.5";
 
     const linear = t => +t;
 
@@ -35451,7 +35651,7 @@
     const {
       includes: includes$1,
       indexOf,
-      map: map$1
+      map: map$2
     } = Array.prototype;
 
     // TODO: revisit date coercion?
@@ -35467,7 +35667,7 @@
         dval = getter(f)(datum);
         if (isDate$1(dval)) dval = toNumber(dval);
         if (isDate$1(values[i])) values[i] = toNumber(values[i]);
-        if (isArray(values[i]) && isDate$1(values[i][0])) values[i] = map$1.call(values[i], toNumber);
+        if (isArray(values[i]) && isDate$1(values[i][0])) values[i] = map$2.call(values[i], toNumber);
         if (f.type === TYPE_ENUM) {
           // Enumerated fields can either specify individual values (single/multi selections)
           // or an array of values (interval selections).
@@ -35533,7 +35733,7 @@
         entry = entries[i];
         if (unitIdx && intersect) {
           // multi selections union within the same unit and intersect across units.
-          miss = miss || {};
+          miss = miss || Object.create(null);
           count = miss[unit = entry.unit] || 0;
 
           // if we've already matched this unit, skip.
@@ -35577,7 +35777,7 @@
       }
       return true;
     }
-    const map$2 = Array.prototype.map;
+    const map$1 = Array.prototype.map;
 
     /**
      * Maps an array of scene graph items to an array of selection tuples.
@@ -35596,8 +35796,8 @@
       if (base.fields && !isArray(base.fields)) {
         error('Selection base fields must be an array.');
       }
-      return map$2.call(array, x => extend$1(base.fields ? {
-        values: map$2.call(base.fields, f => getter(f)(x.datum))
+      return map$1.call(array, x => extend$1(base.fields ? {
+        values: map$1.call(base.fields, f => getter(f)(x.datum))
       } : {
         [SelectionId]: $selectionId(x.datum)
       }, base));
@@ -35605,9 +35805,13 @@
     const {
       filter: filter$1,
       includes,
+      map: map$3,
       push,
-      reduce
+      slice: slice$2
     } = Array.prototype;
+
+    // Use null-prototype maps for dataset-keyed selection store lookups.
+    const dict = () => Object.create(null);
 
     /**
      * Resolves selection for use as a scale domain or reads via the API.
@@ -35625,9 +35829,9 @@
     function selectionResolve(name, op, isMulti, vl5) {
       var data = this.context.data[name],
         entries = data ? data.values.value : [],
-        resolved = {},
-        multiRes = {},
-        types = {},
+        resolved = dict(),
+        multiRes = dict(),
+        types = dict(),
         entry,
         fields,
         values,
@@ -35653,7 +35857,7 @@
           // Intentional selection stores
           for (j = 0, m = fields.length; j < m; ++j) {
             field = fields[j];
-            res = resolved[field.field] || (resolved[field.field] = {});
+            res = resolved[field.field] || (resolved[field.field] = dict());
             resUnit = res[unit] || (res[unit] = []);
             types[field.field] = type = isString(field.type) ? field.type.charAt(0) : '';
             union = ops[`${type}_union`];
@@ -35668,13 +35872,13 @@
           // a more human-friendly one.
           if (isMulti) {
             resUnit = multiRes[unit] || (multiRes[unit] = []);
-            resUnit.push(reduce.call(array$4(values), (obj, curr, j) => (obj[fields[j].field] = curr, obj), {}));
+            resUnit.push(Object.fromEntries(map$3.call(array$4(values), (value, j) => [fields[j].field, value])));
           }
         } else {
           // Short circuit extensional selectionId stores which hold sorted IDs unique to each unit.
           field = SelectionId;
           value = $selectionId(entry);
-          res = resolved[field] || (resolved[field] = {});
+          res = resolved[field] || (resolved[field] = dict());
           resUnit = res[unit] || (res[unit] = []);
           resUnit.push(value);
           if (isMulti) {
@@ -35706,20 +35910,23 @@
           }))
         };
       }
-      return resolved;
+      return {
+        ...resolved
+      };
     }
-    var ops = {
+    var ops = Object.assign(dict(), {
       [`${SelectionId}_union`]: union,
       [`${SelectionId}_intersect`]: intersection,
       E_union: function (base, value) {
-        if (!base.length) return value;
+        // copy before later entries append more values
+        if (!base.length) return slice$2.call(value);
         var i = 0,
           n = value.length;
         for (; i < n; ++i) if (!includes.call(base, value[i])) push.call(base, value[i]);
         return base;
       },
       E_intersect: function (base, value) {
-        return !base.length ? value : filter$1.call(base, v => includes.call(value, v));
+        return !base.length ? slice$2.call(value) : filter$1.call(base, v => includes.call(value, v));
       },
       R_union: function (base, value) {
         var lo = toNumber(value[0]),
@@ -35749,7 +35956,7 @@
         }
         return base;
       }
-    };
+    });
     const DataPrefix$1 = ':',
       IndexPrefix$1 = '@';
     function selectionVisitor(name, args, scope, params) {
@@ -35780,6 +35987,9 @@
       const df = this.context.dataflow,
         data = this.context.data[name],
         input = data.input;
+      if (data.mark === input) {
+        error('setdata can not change the items of a mark');
+      }
       df.pulse(input, df.changeset().remove(truthy).insert(tuples));
       return 1;
     }
@@ -36093,16 +36303,25 @@
       args.unshift({});
       return extend$1(...args);
     }
+    function isScenegraphItem(v) {
+      return !!(v && typeof v === 'object' && v[SCENEGRAPH_ITEM$1]);
+    }
+    function hasScenegraphItem(v) {
+      return isArray(v) ? v.some(isScenegraphItem) : isScenegraphItem(v);
+    }
     const BUILTIN_PROTOTYPES = new Set([Object.prototype, Array.prototype, Function.prototype, Map.prototype, Set.prototype, WeakMap.prototype, WeakSet.prototype, RegExp.prototype, Date.prototype, Error.prototype, Promise.prototype]);
-    function isUnsafePrototype(v) {
+    function isPrototypeOrBuiltin(v) {
       if (!v || typeof v !== 'object') return false;
       if (BUILTIN_PROTOTYPES.has(v)) return true;
+      // Built-in namespaces like Math, JSON, and Reflect inherit directly from Object.prototype.
+      if (hasOwnProperty(v, Symbol.toStringTag)) return true;
       return hasOwnProperty(v, 'constructor') && isFunction(v.constructor) && v.constructor.prototype === v;
     }
     function isPlainData(v) {
       if (v == null || typeof v !== 'object') return true;
       const proto = Object.getPrototypeOf(v);
-      if (proto === null) return true;
+      if (proto === Object.prototype || proto === null) return true;
+      if (proto === Array.prototype) return isArray(v);
       if (isArray(v)) {
         const base = Object.getPrototypeOf(proto);
         return base !== null && Object.getPrototypeOf(base) === null;
@@ -36132,23 +36351,24 @@
     // remove() calls a function argument with each tuple, and a function inserted
     // as data can be passed to a later remove(). Functions nested inside data
     // are not called, so checking the argument values is enough.
-    function checkValue(v, label, plain) {
+    // mode: 'plain' (default, plain data only), 'target' (plain data or scenegraph item), 'any' (values).
+    function checkValue(v, label, mode) {
       if (isFunction(v)) {
         error('modify ' + label + ' must be data, not a function');
       }
-      if (isUnsafePrototype(v)) {
-        error('modify ' + label + ' cannot reference prototype objects');
+      if (isPrototypeOrBuiltin(v)) {
+        error('modify ' + label + ' cannot reference built-in or prototype objects');
       }
-      if (plain && !isPlainData(v)) {
+      if (mode !== 'any' && (!isPlainData(v) || mode === 'plain' && isScenegraphItem(v))) {
         error('modify ' + label + ' must be plain data');
       }
     }
-    function checkData(value, label, plain = true) {
+    function checkData(value, label, mode = 'plain') {
       if (isArray(value)) {
-        checkValue(value, label, plain);
-        for (let i = 0, n = value.length; i < n; ++i) checkValue(value[i], label, plain);
+        checkValue(value, label, mode);
+        for (let i = 0, n = value.length; i < n; ++i) checkValue(value[i], label, mode);
       } else {
-        checkValue(value, label, plain);
+        checkValue(value, label, mode);
       }
     }
 
@@ -36169,17 +36389,21 @@
       checkData(insert, 'insert argument');
       checkData(remove, 'remove argument');
       checkData(toggle, 'toggle argument');
+      if (data.mark === input && (insert || toggle)) {
+        error('modify can not add items to a mark');
+      }
       let changes = data.changes,
         predicate,
         key;
       if (modify) {
-        checkData(modify, 'parameter');
+        checkData(modify, 'parameter', 'target');
+        const hasItem = hasScenegraphItem(modify);
         for (key in values) {
           if (!hasOwnProperty(values, key)) continue;
-          if (DisallowedObjectProperties.has(key) || key === 'prototype') {
+          if (DisallowedObjectProperties.has(key) || key === 'prototype' || hasItem && isReservedItemProperty(key)) {
             error('modify values contain invalid property name');
           }
-          checkData(values[key], 'values', false);
+          checkData(values[key], 'values', 'any');
         }
       }
       if (df._trigger === false || !(input.value.length || insert || toggle)) {
@@ -36832,6 +37056,19 @@
     function isCollect(type) {
       return canonicalType(type) === 'collect';
     }
+
+    // Avoids sharing mutable literals across Views or subflows created from the same spec.
+    function cloneLiteral(v) {
+      if (!v || typeof v !== 'object') return v;
+      if (isArray(v)) return v.slice();
+      const proto = Object.getPrototypeOf(v);
+      if (proto === null) return Object.assign(Object.create(null), v);
+      // plain objects, including cross-realm
+      if (proto === Object.prototype || Object.getPrototypeOf(proto) === null) return {
+        ...v
+      };
+      return v;
+    }
     function expression(ctx, args, code) {
       // wrap code in return statement if expression does not terminate
       if (!code.endsWith(';')) {
@@ -36966,11 +37203,14 @@
           return p.parse(spec, ctx, params);
         }
       }
-      return spec;
+      return cloneLiteral(spec);
     }
 
     /** Reference parsers. */
     var PARSERS = [{
+      key: '$value',
+      parse: getValue
+    }, {
       key: '$ref',
       parse: getOperator
     }, {
@@ -37000,6 +37240,13 @@
     }];
 
     /**
+     * Unwrap an explicit literal value.
+     */
+    function getValue(_) {
+      return cloneLiteral(_.$value);
+    }
+
+    /**
      * Resolve an operator reference.
      */
     function getOperator(_, ctx) {
@@ -37010,7 +37257,7 @@
      * Resolve an expression reference.
      */
     function getExpression(_, ctx, params) {
-      if (_.$params) {
+      if (hasOwnProperty(_, '$params') && _.$params) {
         // parse expression parameters
         ctx.parseParameters(_.$params, params);
       }
@@ -37042,7 +37289,7 @@
       // As of Vega 5.5.3, $tupleid sort is no longer used.
       // Keep here for now for backwards compatibility.
       const k = 'c:' + _.$compare + '_' + _.$order,
-        c = array$4(_.$compare).map(_ => _ && _.$tupleid ? tupleid : _);
+        c = array$4(_.$compare).map(_ => isObject(_) && hasOwnProperty(_, '$tupleid') && _.$tupleid ? tupleid : _);
       return ctx.fn[k] || (ctx.fn[k] = compare$1(c, _.$order, ctx.expr.codegen));
     }
 
@@ -37129,18 +37376,24 @@
      */
     function parseUpdate$1(spec) {
       var ctx = this,
-        srcid = isObject(srcid = spec.source) ? srcid.$ref : srcid,
+        srcid = isObject(srcid = spec.source) && hasOwnProperty(srcid, '$ref') ? srcid.$ref : srcid,
         source = ctx.get(srcid),
         target = null,
         update = spec.update,
         params = undefined;
       if (!source) error('Source not defined: ' + spec.source);
-      target = spec.target && spec.target.$expr ? ctx.eventExpression(spec.target.$expr) : ctx.get(spec.target);
-      if (update && update.$expr) {
-        if (update.$params) {
-          params = ctx.parseParameters(update.$params);
+      target = isObject(spec.target) && hasOwnProperty(spec.target, '$expr') && spec.target.$expr ? ctx.eventExpression(spec.target.$expr) : ctx.get(spec.target);
+      if (isObject(update)) {
+        if (hasOwnProperty(update, '$value')) {
+          update = cloneLiteral(update.$value);
+        } else if (hasOwnProperty(update, '$expr') && update.$expr) {
+          if (hasOwnProperty(update, '$params') && update.$params) {
+            params = ctx.parseParameters(update.$params);
+          }
+          update = ctx.handlerExpression(update.$expr);
+        } else {
+          update = cloneLiteral(update);
         }
-        update = ctx.handlerExpression(update.$expr);
       }
       ctx.update(spec, source, target, update, params);
     }
@@ -37255,9 +37508,9 @@
           data = spec.value;
         ctx.set(spec.id, op);
         if (isCollect(spec.type) && data) {
-          if (data.$ingest) {
+          if (isObject(data) && hasOwnProperty(data, '$ingest') && data.$ingest) {
             df.ingest(op, data.$ingest, data.$format);
-          } else if (data.$request) {
+          } else if (isObject(data) && hasOwnProperty(data, '$request') && data.$request) {
             df.preload(op, data.$request, data.$format);
           } else {
             df.pulse(op, df.changeset().insert(data));
@@ -37266,7 +37519,7 @@
         if (spec.root) {
           ctx.root = op;
         }
-        if (spec.parent) {
+        if (isObject(spec.parent) && hasOwnProperty(spec.parent, '$ref')) {
           let p = ctx.get(spec.parent.$ref);
           if (p) {
             df.connect(p, [op]);
@@ -38903,7 +39156,6 @@
         addEncode(object, name, update[name], 'update');
       }
     }
-    const ReservedEncodeChannels = new Set(['mark', 'bounds', 'items', 'datum', 'pathCache', 'dirty', 'exit', 'clip_id']);
     function checkEncodeSet(key) {
       if (DisallowedObjectProperties.has(key) || key === 'prototype') {
         error('Illegal property: ' + key);
@@ -38912,7 +39164,7 @@
     function checkEncodeChannel(key) {
       checkEncodeSet(key);
       // _anchor is used internally for legend title encoding
-      if (ReservedEncodeChannels.has(key) || key[0] === '_' && key !== '_anchor') {
+      if (isReservedItemProperty(key) && key !== '_anchor') {
         error('Illegal property: ' + key);
       }
     }
@@ -39120,12 +39372,166 @@
       }
       return code;
     }
+
+    /**
+     * Constructors and literal escaping for `$`-prefixed runtime directives.
+     *
+     * All directives intended for `vega-runtime` must be created here so they are
+     * registered in `DIRECTIVES`. Any unregistered value with `$`-prefixed own
+     * keys (or array containing one) passed through `escapeParams` / `escapeUpdate`
+     * is wrapped in `{$value}` so literal data stays distinct from directives.
+     */
+    const DIRECTIVES = new WeakSet();
+    function mark(obj) {
+      DIRECTIVES.add(obj);
+      return obj;
+    }
+    function isDirective(obj) {
+      return isObject(obj) && DIRECTIVES.has(obj);
+    }
+
+    // -- Runtime directive constructors -----
+
+    function ref(op) {
+      const r = mark({
+        $ref: op.id
+      });
+      // if operator not yet registered, cache ref to resolve later
+      if (op.id < 0) (op.refs = op.refs || []).push(r);
+      return r;
+    }
+    mark({
+      $tupleid: 1,
+      toString: function () {
+        return ':_tupleid_:';
+      }
+    });
+    function fieldRef$1(field, name) {
+      return mark(name ? {
+        $field: field,
+        $name: name
+      } : {
+        $field: field
+      });
+    }
+    const keyFieldRef = fieldRef$1('key');
+    function compareRef(fields, orders) {
+      return mark({
+        $compare: fields,
+        $order: orders
+      });
+    }
+    function keyRef(fields, flat) {
+      const r = mark({
+        $key: fields
+      });
+      if (flat) r.$flat = true;
+      return r;
+    }
+    function exprDirective(expr, scope) {
+      return mark(parser(expr, scope));
+    }
+    function valueExprDirective(expr, params) {
+      return mark({
+        $expr: expr,
+        $params: params
+      });
+    }
+    function encodeDirective(enc) {
+      return mark({
+        $encode: enc
+      });
+    }
+    function contextDirective() {
+      return mark({
+        $context: true
+      });
+    }
+    function subflowDirective(runtimeSpec) {
+      return mark({
+        $subflow: runtimeSpec
+      });
+    }
+    function ingestDirective(values, format) {
+      return format !== undefined ? mark({
+        $ingest: values,
+        $format: format
+      }) : mark({
+        $ingest: values
+      });
+    }
+    function requestDirective(url, format) {
+      return mark({
+        $request: url,
+        $format: format
+      });
+    }
+    function valueDirective(val) {
+      return mark({
+        $value: val
+      });
+    }
+
+    // -- Literal escaping -----
+
+    function hasDollarKey(v) {
+      if (!v || !isObject(v)) return false;
+      const keys = Object.getOwnPropertyNames(v);
+      for (let i = 0, n = keys.length; i < n; ++i) {
+        if (keys[i].charCodeAt(0) === 36) return true; // '$'
+      }
+      return false;
+    }
+    function escapeDirectiveParams(d) {
+      if (hasOwnProperty(d, '$params') && isObject(d.$params)) {
+        escapeParams(d.$params);
+      }
+    }
+    function escapeValue(v) {
+      if (!v || !isObject(v)) return v;
+      if (isDirective(v)) {
+        escapeDirectiveParams(v);
+        return v;
+      }
+      return hasDollarKey(v) ? valueDirective(v) : v;
+    }
+    function escapeParams(params) {
+      if (!params || !isObject(params)) return params;
+      for (const key in params) {
+        if (!hasOwnProperty(params, key)) continue;
+        const v = params[key];
+        if (isArray(v)) {
+          let hasDir = false,
+            hasDollar = false;
+          for (let i = 0, n = v.length; i < n; ++i) {
+            const elem = v[i];
+            if (!elem || !isObject(elem)) continue;
+            if (isDirective(elem)) {
+              hasDir = true;
+              escapeDirectiveParams(elem);
+            } else if (hasDollarKey(elem)) {
+              hasDollar = true;
+            }
+          }
+          if (hasDollar) {
+            params[key] = hasDir ? v.map(escapeValue) : valueDirective(v);
+          }
+        } else {
+          params[key] = escapeValue(v);
+        }
+      }
+      return params;
+    }
+    function escapeUpdate(entry) {
+      if (entry && entry.update !== undefined) {
+        entry.update = escapeValue(entry.update);
+      }
+      return entry;
+    }
     function parseEncode(encode, type, role, style, scope, params) {
       const enc = {};
       params = params || {};
-      params.encoders = {
-        $encode: enc
-      };
+      params.encoders = encodeDirective(enc);
       checkEncode(encode);
       encode = applyDefaults(encode, type, role, style, scope.config);
       for (const key in encode) {
@@ -39200,45 +39606,15 @@
 
     // -----
 
-    function ref(op) {
-      const ref = {
-        $ref: op.id
-      };
-      // if operator not yet registered, cache ref to resolve later
-      if (op.id < 0) (op.refs = op.refs || []).push(ref);
-      return ref;
-    }
-    function fieldRef$1(field, name) {
-      return name ? {
-        $field: field,
-        $name: name
-      } : {
-        $field: field
-      };
-    }
-    const keyFieldRef = fieldRef$1('key');
-    function compareRef(fields, orders) {
-      return {
-        $compare: fields,
-        $order: orders
-      };
-    }
-    function keyRef(fields, flat) {
-      const ref = {
-        $key: fields
-      };
-      if (flat) ref.$flat = true;
-      return ref;
-    }
-
-    // -----
-
     const Ascending = 'ascending';
     const Descending = 'descending';
     function sortKey(sort) {
       return !isObject(sort) ? '' : (sort.order === Descending ? '-' : '+') + aggrField(sort.op, sort.field);
     }
     function aggrField(op, field) {
+      if (field && !field.signal && !isString(field)) {
+        error('Unsupported field: ' + stringValue(field));
+      }
       return (op && op.signal ? '$' + op.signal : op || '') + (op && field ? '_' : '') + (field && field.signal ? '$' + field.signal
       // Replace non-alphanumeric character sequences with underscores and trim leading/trailing underscores
       // to prevent incorrect path extraction for nested target fields or target fields with (escaped) dots. 
@@ -39261,7 +39637,7 @@
     function hasSignal(_) {
       if (isSignal(_)) return true;
       if (isObject(_)) for (const key in _) {
-        if (hasSignal(_[key])) return true;
+        if (hasOwnProperty(_, key) && hasSignal(_[key])) return true;
       }
       return false;
     }
@@ -39390,12 +39766,9 @@
       }
 
       // resolve update value
-      entry.update = isString(update) ? parser(update, scope) : update.expr != null ? parser(update.expr, scope) : update.value != null ? update.value : update.signal != null ? {
-        $expr: OP_VALUE_EXPR,
-        $params: {
-          $value: scope.signalRef(update.signal)
-        }
-      } : error('Invalid signal update specification.');
+      entry.update = isString(update) ? exprDirective(update, scope) : update.expr != null ? exprDirective(update.expr, scope) : update.value != null ? update.value : update.signal != null ? valueExprDirective(OP_VALUE_EXPR, {
+        $value: scope.signalRef(update.signal)
+      }) : error('Invalid signal update specification.');
       if (spec.force) {
         entry.options = {
           force: true
@@ -39544,9 +39917,7 @@
       const name = '_:vega:_' + FIELD_REF_ID++,
         coll = Collect({});
       if (isArray(data) && !data.some(isSignal)) {
-        coll.value = {
-          $ingest: data
-        };
+        coll.value = ingestDirective(data);
       } else {
         const values = isArray(data) ? '[' + data.map(v => isSignal(v) ? v.signal : stringValue(v)).join(',') + ']' : data.signal;
         const code = 'setdata(' + stringValue(name) + ',' + values + ')';
@@ -40343,10 +40714,10 @@
     /**
      * Parse a data transform specification.
      */
-    function parseTransform(spec, scope) {
+    function parseTransform(spec, scope, isMark) {
       const def = definition$1(spec.type);
       if (!def) error('Unrecognized transform type: ' + stringValue(spec.type));
-      const t = entry(def.type.toLowerCase(), null, parseParameters(def, spec, scope));
+      const t = entry(def.type.toLowerCase(), null, parseParameters(def, spec, scope, isMark));
       if (spec.signal) scope.addSignal(spec.signal, scope.proxy(t));
       t.metadata = def.metadata || {};
       return t;
@@ -40355,12 +40726,12 @@
     /**
      * Parse all parameters of a data transform.
      */
-    function parseParameters(def, spec, scope) {
+    function parseParameters(def, spec, scope, isMark) {
       const params = {},
         n = def.params.length;
       for (let i = 0; i < n; ++i) {
         const pdef = def.params[i];
-        params[pdef.name] = parseParameter(pdef, spec, scope);
+        params[pdef.name] = parseParameter(pdef, spec, scope, isMark);
       }
       return params;
     }
@@ -40368,7 +40739,7 @@
     /**
      * Parse a data transform parameter.
      */
-    function parseParameter(def, spec, scope) {
+    function parseParameter(def, spec, scope, isMark) {
       const type = def.type,
         value = spec[def.name];
       if (type === 'index') {
@@ -40379,34 +40750,56 @@
         }
         return;
       } else if (type === 'param') {
-        return parseSubParameters(def, spec, scope);
+        return parseSubParameters(def, spec, scope, isMark);
       } else if (type === 'projection') {
         return scope.projectionRef(spec[def.name]);
       }
-      return def.array && !isSignal(value) ? value.map(v => parameterValue(def, v, scope)) : parameterValue(def, value, scope);
+
+      // def.output marks a field parameter that names output columns after its
+      // fields. A string value names the overriding parameter.
+      const derivesOutput = !!def.output && !(isString(def.output) && spec[def.output] != null);
+      return def.array && !isSignal(value) ? value.map(v => parameterValue(def, v, scope, isMark, derivesOutput)) : parameterValue(def, value, scope, isMark, derivesOutput);
     }
 
     /**
      * Parse a single parameter value.
      */
-    function parameterValue(def, value, scope) {
+    function parameterValue(def, value, scope, isMark, derivesOutput) {
       const type = def.type;
       if (isSignal(value)) {
+        if (isMark && (def.name === 'as' || derivesOutput)) {
+          error('Mark transform output names cannot be signals.');
+        }
         return isExpr(type) ? error('Expression references can not be signals.') : isField(type) ? scope.fieldRef(value) : isCompare(type) ? scope.compareRef(value) : scope.signalRef(value.signal);
       } else {
+        if (isMark && derivesOutput) checkOutputField(value);
         const expr = def.expr || isField(type);
-        return expr && outerExpr(value) ? scope.exprRef(value.expr, checkOutputName(value.as)) : expr && outerField(value) ? fieldRef$1(value.field, checkOutputName(value.as)) : isExpr(type) ? parser(value, scope) : isData(type) ? ref(scope.getData(value).values) : isField(type) ? fieldRef$1(value) : isCompare(type) ? scope.compareRef(value) : def.name === 'as' ? checkOutputName(value) : value;
+        return expr && outerExpr(value) ? scope.exprRef(value.expr, checkOutputName(value.as, isMark)) : expr && outerField(value) ? fieldRef$1(value.field, checkOutputName(value.as, isMark)) : isExpr(type) ? exprDirective(value, scope) : isData(type) ? ref(scope.getData(value).values) : isField(type) ? fieldRef$1(value) : isCompare(type) ? scope.compareRef(value) : def.name === 'as' ? checkOutputName(value, isMark) : value;
       }
     }
-    function checkOutputName(value) {
+    function checkOutputName(value, isMark) {
       if (value == null) return value;
       if (!isString(value)) {
         error('Illegal property name.');
       }
-      if (value !== 'constructor' && DisallowedObjectProperties.has(value)) {
+      if (isMark) {
+        checkEncodeChannel(value);
+      } else if (value !== 'constructor' && DisallowedObjectProperties.has(value)) {
         error('Illegal property: ' + value);
       }
       return value;
+    }
+
+    /**
+     * Check the output name a field parameter writes under, when the spec
+     * supplies no "as" name. Names supplied through "as" are checked in
+     * checkOutputName. Derived names follow the encoding channel restrictions.
+     */
+    function checkOutputField(value) {
+      if (value && value.as) return;
+      const name = isString(value) ? value : value && value.field;
+      if (!isString(name)) error('Invalid output field of a mark transform.');
+      checkEncodeChannel(accessorName(field$1(name)));
     }
 
     /**
@@ -40422,23 +40815,23 @@
     /**
      * Parse a parameter that contains one or more sub-parameter objects.
      */
-    function parseSubParameters(def, spec, scope) {
+    function parseSubParameters(def, spec, scope, isMark) {
       const value = spec[def.name];
       if (def.array) {
         if (!isArray(value)) {
           // signals not allowed!
           error('Expected an array of sub-parameters. Instead: ' + stringValue(value));
         }
-        return value.map(v => parseSubParameter(def, v, scope));
+        return value.map(v => parseSubParameter(def, v, scope, isMark));
       } else {
-        return parseSubParameter(def, value, scope);
+        return parseSubParameter(def, value, scope, isMark);
       }
     }
 
     /**
      * Parse a sub-parameter object.
      */
-    function parseSubParameter(def, value, scope) {
+    function parseSubParameter(def, value, scope, isMark) {
       const n = def.params.length;
       let pdef;
 
@@ -40457,7 +40850,7 @@
       if (!pdef) error('Unsupported parameter: ' + stringValue(value));
 
       // parse params, create Params transform, return ref
-      const params = extend$1(parseParameters(pdef, value, scope), pdef.key);
+      const params = extend$1(parseParameters(pdef, value, scope, isMark), pdef.key);
       return ref(scope.add(Params(params)));
     }
 
@@ -40512,7 +40905,7 @@
       };
     }
     function getDataRef(from, scope) {
-      return from.$ref ? from : from.data && from.data.$ref ? from.data : ref(scope.getData(from.data).output);
+      return isDirective(from) ? from : isDirective(from.data) ? from.data : ref(scope.getData(from.data).output);
     }
     function DataScope(scope, input, output, values, aggr) {
       this.scope = scope; // parent scope object
@@ -40522,6 +40915,9 @@
 
       // last aggregate in transform pipeline
       this.aggregate = aggr;
+
+      // true if this data set holds a named mark's items
+      this.mark = false;
 
       // lookup table of field indices
       this.index = {};
@@ -40679,9 +41075,7 @@
       subscope.addSignal('parent', null);
 
       // parse faceted subflow
-      op.params.subflow = {
-        $subflow: subscope.parse(spec).toRuntime()
-      };
+      op.params.subflow = subflowDirective(subscope.parse(spec).toRuntime());
     }
     function parseSubflow(spec, scope, input) {
       const op = scope.add(PreFacet({
@@ -40692,9 +41086,7 @@
       subscope.addSignal('parent', null);
 
       // parse group mark subflow
-      op.params.subflow = {
-        $subflow: subscope.parse(spec).toRuntime()
-      };
+      op.params.subflow = subflowDirective(subscope.parse(spec).toRuntime());
     }
     function parseTrigger(spec, scope, name) {
       const remove = spec.remove,
@@ -40744,9 +41136,7 @@
         markdef: definition(spec),
         interactive: interactive(spec.interactive, scope),
         clip: clip(spec.clip, scope),
-        context: {
-          $context: true
-        },
+        context: contextDirective(),
         groups: scope.lookup(),
         parent: scope.signals.parent ? scope.signalRef('parent') : null,
         index: scope.markpath(),
@@ -40766,7 +41156,7 @@
       // add post-encoding transforms, if defined
       if (spec.transform) {
         spec.transform.forEach(_ => {
-          const tx = parseTransform(_, scope),
+          const tx = parseTransform(_, scope, true),
             md = tx.metadata;
           if (md.generates || md.changes) {
             error('Mark transforms should not generate new data.');
@@ -40840,7 +41230,7 @@
       // add trigger updates if defined
       if (spec.name != null) {
         name = spec.name;
-        scope.addData(name, new DataScope(scope, store, render, sieve));
+        scope.addData(name, new DataScope(scope, store, render, sieve)).mark = true;
         if (spec.on) spec.on.forEach(on => {
           if (on.insert || on.remove || on.toggle) {
             error('Marks only support modify triggers.');
@@ -41012,7 +41402,7 @@
       const size = deref(getChannel('size', spec, marks)),
         strokeWidth = deref(getChannel('strokeWidth', spec, marks)),
         fontSize = deref(getFontSize(marks[1].encode, scope, GuideLabelStyle));
-      return parser(`max(ceil(sqrt(${size})+${strokeWidth}),${fontSize})`, scope);
+      return exprDirective(`max(ceil(sqrt(${size})+${strokeWidth}),${fontSize})`, scope);
     }
     function getChannel(name, spec, marks) {
       return spec[name] ? `scale("${spec[name]}",datum)` : getEncoding(name, marks[0].encode);
@@ -41231,10 +41621,7 @@
           output.push(source = collect());
         } else {
           // otherwise, ingest upon dataflow init
-          output.push(source = collect({
-            $ingest: data.values,
-            $format: data.format
-          }));
+          output.push(source = collect(ingestDirective(data.values, data.format)));
         }
       } else if (data.url) {
         // load data from external source
@@ -41244,10 +41631,7 @@
           output.push(source = collect());
         } else {
           // otherwise, request load upon dataflow init
-          output.push(source = collect({
-            $request: data.url,
-            $format: data.format
-          }));
+          output.push(source = collect(requestDirective(data.url, data.format)));
         }
       } else if (data.source) {
         // derives from one or more other data sets
@@ -42094,6 +42478,10 @@
       },
       toRuntime() {
         this.finish();
+        this.operators.forEach(op => {
+          if (op.params) escapeParams(op.params);
+        });
+        this.updates.forEach(escapeUpdate);
         return {
           description: this.description,
           operators: this.operators,
@@ -42131,6 +42519,7 @@
         return stream;
       },
       addUpdate(update) {
+        escapeUpdate(update);
         this.updates.push(update);
         return update;
       },
@@ -42165,6 +42554,7 @@
           annotate(ds.input, name, 'input');
           annotate(ds.output, name, 'output');
           annotate(ds.values, name, 'values');
+          if (ds.mark) annotate(ds.input, name, 'mark');
           for (const field in ds.index) {
             annotate(ds.index[field], name, 'index:' + field);
           }
@@ -42220,7 +42610,7 @@
       },
       compareRef(cmp) {
         let signal = false;
-        const check = _ => isSignal(_) ? (signal = true, this.signalRef(_.signal)) : isExpr$1(_) ? (signal = true, this.exprRef(_.expr)) : _;
+        const check = _ => isSignal(_) ? (signal = true, this.signalRef(_.signal)) : isExpr$1(_) ? (signal = true, this.exprRef(_.expr)) : isObject(_) ? error('Unsupported compare parameter: ' + stringValue(_)) : _;
         const fields = array$4(cmp.field).map(check),
           orders = array$4(cmp.order).map(check);
         return signal ? ref(this.add(Compare({
@@ -42230,8 +42620,7 @@
       },
       keyRef(fields, flat) {
         let signal = false;
-        const check = _ => isSignal(_) ? (signal = true, ref(sig[_.signal])) : _;
-        const sig = this.signals;
+        const check = _ => isSignal(_) ? (signal = true, this.signalRef(_.signal)) : isObject(_) ? error('Unsupported key parameter: ' + stringValue(_)) : _;
         fields = array$4(fields).map(check);
         return signal ? ref(this.add(Key({
           fields: fields,
@@ -42308,7 +42697,7 @@
       },
       exprRef(code, name) {
         const params = {
-          expr: parser(code, this)
+          expr: exprDirective(code, this)
         };
         if (name) params.expr.$name = name;
         return ref(this.add(Expression(params)));
@@ -42756,6 +43145,7 @@
     exports.isNumber = isNumber$1;
     exports.isObject = isObject;
     exports.isRegExp = isRegExp;
+    exports.isReservedItemProperty = isReservedItemProperty;
     exports.isString = isString;
     exports.isTuple = isTuple;
     exports.isoweek = isoweek;
@@ -42806,6 +43196,7 @@
     exports.randomUniform = uniform;
     exports.read = read;
     exports.registerClip = registerClip;
+    exports.registerPackageInstance = registerPackageInstance;
     exports.regressionConstant = constant$4;
     exports.regressionExp = exp$1;
     exports.regressionLinear = linear$3;

@@ -1,6 +1,6 @@
 {
   "name": "vega-encode",
-  "version": "5.2.4",
+  "version": "5.2.5",
   "description": "Visual encoding transforms for Vega dataflows.",
   "keywords": [
     "vega",
@@ -35,11 +35,11 @@
   "dependencies": {
     "d3-array": "^3.2.4",
     "d3-interpolate": "^3.0.1",
-    "vega-dataflow": "^6.1.6",
-    "vega-scale": "^8.1.5",
-    "vega-util": "^2.1.5"
+    "vega-dataflow": "^6.1.7",
+    "vega-scale": "^8.1.6",
+    "vega-util": "^2.1.6"
   },
   "devDependencies": {
-    "vega-transforms": "5.2.5"
+    "vega-transforms": "5.2.6"
   }
 }

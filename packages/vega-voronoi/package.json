@@ -1,6 +1,6 @@
 {
   "name": "vega-voronoi",
-  "version": "5.1.5",
+  "version": "5.1.6",
   "description": "Voronoi diagram transform for Vega dataflows.",
   "keywords": [
     "vega",
@@ -32,10 +32,10 @@
   },
   "dependencies": {
     "d3-delaunay": "^6.0.4",
-    "vega-dataflow": "^6.1.6",
-    "vega-util": "^2.1.5"
+    "vega-dataflow": "^6.1.7",
+    "vega-util": "^2.1.6"
   },
   "devDependencies": {
-    "vega-transforms": "5.2.5"
+    "vega-transforms": "5.2.6"
   }
 }
