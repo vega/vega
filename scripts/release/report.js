@@ -54,3 +54,32 @@ export function markdownTable({tag, rows}) {
     ...rows.map(row => markdownRow([row.package, row[tag], row.current, row.reason]))
   ].join('\n');
 }
+
+export function markdownChangelog(report, pulls) {
+  const sections = {Features: [], Fixes: [], Maintenance: []};
+  const authors = new Set();
+  for (const {number, title, login, type} of pulls) {
+    const kind = /^(feat|fix)(?:\([^)]*\))?!?:/.exec(title)?.[1];
+    const section = kind === 'feat' ? 'Features' : kind === 'fix' ? 'Fixes' : 'Maintenance';
+    const author = type === 'User' && login ? `@${login}` : '';
+    if (author) authors.add(author);
+    const summary = title.replace(/[\r\n]+/g, ' ').replace(/[<>&@]/g, c => `&#${c.charCodeAt(0)};`);
+    sections[section].push(`- ${summary} (#${number})${author ? ` (${author})` : ''}`);
+  }
+
+  const blocks = ['## Highlights\n\n<!-- Summarize the user-facing changes. -->'];
+  for (const [name, entries] of Object.entries(sections)) {
+    if (entries.length) blocks.push(`## ${name}\n\n${entries.join('\n')}`);
+  }
+  if (authors.size) {
+    const entries = [...authors].sort((a, b) => a.localeCompare(b)).map(author => `- ${author}`);
+    blocks.push(`## Authors: ${authors.size}\n\n${entries.join('\n')}`);
+  }
+  blocks.push(
+    `## Package versions\n\n${markdownTable(report)}`,
+    '---\n\nVega is an open-source project supported by our community and sponsors. '
+      + 'If your team relies on Vega, consider '
+      + '[supporting ongoing maintenance and development](https://vega.github.io/sponsor/).'
+  );
+  return blocks.join('\n\n');
+}
