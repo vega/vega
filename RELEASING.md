@@ -7,12 +7,14 @@
 ## 1. Prepare the release PR
 
 1. Create `release-vX.Y.Z` from `origin/main`. CI checks that `X.Y.Z` matches the Vega version and is newer than the last release.
-2. Preview changes with `npm run release:plan -- X.Y.Z`. Affected packages default to a patch.
+2. Review open `release-prep` issues in the target release milestone before choosing version bumps. Include their requested package bumps, even for changes limited to npm metadata. To queue work for a future release, file an issue, label it `release-prep`, and assign it to the target milestone.
+3. Preview changes with `npm run release:plan -- X.Y.Z`. Affected packages default to a patch.
    - Use `--bump` once per package for features (`--bump vega-parser=minor`) or breaking changes (`--bump vega-view=major`).
    - The planner updates dependent packages, the CLI’s exact Vega version, `vega-schema`, and `vega__latest`. Only stable releases update the `vega` and `schema` major versions in `docs/_data/versions.yml`.
+   - Apply queued metadata changes before planning. If a required patch bump is missing, update that package's version manually and rerun the planner to update dependents.
    - Review the plan, especially complex dependency ranges, then rerun the command with `--write`.
-3. If new expression functions are shipping, replace their `"unreleased"` badges in `docs/`.
-4. Regenerate the lockfile and build bundles:
+4. If new expression functions are shipping, replace their `"unreleased"` badges in `docs/`.
+5. Regenerate the lockfile and build bundles:
 
    ```sh
    npm install --package-lock-only
@@ -23,12 +25,14 @@
    `npm ci` matches CI. `npm install` alone can drop `node_modules/.bin/tsc` when a removed dependency also provided `tsc` ([npm/cli#5091](https://github.com/npm/cli/issues/5091)).
 
    Include the lockfile, changed manifests, and rebuilt docs bundles and schema in the PR. CI compares the bundles and schema with a fresh build. Use `TZ=America/Los_Angeles` for local scene tests.
-5. Run `npm run release:check` to compare package versions with the last tag. This includes uncommitted changes.
-6. Open a PR titled `chore: vX.Y.Z` against `main` with a changelog and package version table. CI adds the `release-candidate` label. If you open the PR from a fork, add it manually.
+6. Run `npm run release:check` to compare package versions with the last tag. This includes uncommitted changes.
+7. Open a PR titled `chore: vX.Y.Z` against `main` with a changelog and package version table. CI adds the `release-candidate` label. If you open the PR from a fork, add it manually.
    - Sign in to the GitHub CLI, then run `npm run --silent release:changelog` and paste the draft into the PR. Add any relevant direct commits and check for superseded PRs.
    - Summarize user-facing changes under **Highlights**. Use one bullet per item under **Features**, **Fixes**, and **Maintenance**. For longer maintenance lists, group entries by topic, such as Documentation, Tests, or CI & build.
+   - Link the `release-prep` issues addressed by the release using plain issue references. Close them after verifying the published changes.
    - To refresh just the package table, run `npm run --silent release:check -- --markdown`.
    - Credit all human PR authors with `thanks @handle` and skip bots. Check handles with `gh pr view <PR> --json author -q .author.login`. For a superseded PR, also credit its human author and add `supersedes #<orig>`.
+   - Check repository history for first-time human contributors to this release, including co-authors and authors of superseded PRs. After the package table, add a **New Contributors** section (see [v6.4.0](https://github.com/vega/vega/releases/tag/v6.4.0)) with one bullet per person: `* @handle made their first contribution in #<PR>`, linking to the PR containing their contribution. Omit the section if there are no new contributors.
    - End with a brief note pointing readers to [vega.github.io/sponsor](https://vega.github.io/sponsor/).
 
 ## 2. Tag and publish
