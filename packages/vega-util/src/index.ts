@@ -81,6 +81,7 @@ export {default as merge} from './merge.js';
 export {default as pad} from './pad.js';
 export {default as peek} from './peek.js';
 export {default as repeat} from './repeat.js';
+export {default as setProperty} from './setProperty.js';
 export {default as span} from './span.js';
 export {default as splitAccessPath} from './splitAccessPath.js';
 export {default as stringValue} from './stringValue.js';
