@@ -3,6 +3,7 @@ import { Expr, MarkType } from '../index.js';
 export type EventSource = EventStream['source'] & {};
 export type EventType =
   | 'click'
+  | 'contextmenu'
   | 'dblclick'
   | 'dragenter'
   | 'dragleave'
