@@ -1,6 +1,7 @@
 import {cpus} from 'node:os';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
+import {measureFormula} from './benchmarks/formula.js';
 import {measureScatterplot, scatterplotFixture} from './benchmarks/scatterplot.js';
 
 const warmups = 5;
@@ -8,9 +9,6 @@ const iterations = 15;
 // Three is the smallest sample whose median resists one unusually slow process.
 const processCount = 3;
 const millisecondsPerSecond = 1_000;
-
-// Each workload returns elapsed milliseconds keyed by case name.
-const workloads = [measureScatterplot];
 
 async function main(mode) {
   if (mode === '--metrics') {
@@ -25,11 +23,18 @@ async function main(mode) {
 
 async function collectSamples() {
   const vega = await import('vega');
+  const {expressionInterpreter} = await import('vega-interpreter');
   const logger = vega.logger(vega.Error, undefined, (_, level, args) => {
     throw new Error(args.join(' '));
   });
 
   const samples = {};
+  // Each workload returns elapsed milliseconds keyed by case name.
+  const workloads = [
+    measureScatterplot,
+    measureFormula,
+    (vega, logger) => measureFormula(vega, logger, expressionInterpreter)
+  ];
   for (const measure of workloads) {
     for (let i = 0; i < warmups; ++i) {
       await measure(vega, logger);
