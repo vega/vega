@@ -37,7 +37,7 @@ export function parseScale(spec, scope) {
   }
 
   if (spec.interpolate != null) {
-    parseScaleInterpolate(spec.interpolate, params);
+    parseScaleInterpolate(spec.interpolate, params, scope);
   }
 
   if (spec.nice != null) {
@@ -230,10 +230,10 @@ function parseScaleNice(nice, scope) {
 
 // -- SCALE INTERPOLATION -----
 
-function parseScaleInterpolate(interpolate, params) {
-  params.interpolate = parseLiteral(interpolate.type || interpolate);
+function parseScaleInterpolate(interpolate, params, scope) {
+  params.interpolate = parseLiteral(interpolate.type || interpolate, scope);
   if (interpolate.gamma != null) {
-    params.interpolateGamma = parseLiteral(interpolate.gamma);
+    params.interpolateGamma = parseLiteral(interpolate.gamma, scope);
   }
 }
 
