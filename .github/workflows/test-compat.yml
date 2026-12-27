@@ -21,6 +21,11 @@ on:
 permissions:
   contents: read
 
+# Cancel superseded pull request runs
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   compatibility:
     uses: ./.github/workflows/test.yml
