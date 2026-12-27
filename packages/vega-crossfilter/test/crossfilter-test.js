@@ -2,7 +2,7 @@ import tape from 'tape';
 import {field} from 'vega-util';
 import {Dataflow, changeset} from 'vega-dataflow';
 import {crossfilter as CrossFilter, resolvefilter as ResolveFilter} from '../index.js';
-import {collect as Collect} from 'vega-transforms';
+import {collect as Collect, project as Project} from 'vega-transforms';
 
 tape('Crossfilter filters tuples', t => {
   const data = [
@@ -173,5 +173,32 @@ tape('ResolveFilter rejects non-CrossFilter bitmap objects', t => {
   df.pulse(c0, changeset().insert([{a: 1}])).run();
   t.equal(calls, 0);
   t.ok(errors.some(e => /ResolveFilter filter must be a CrossFilter bitmap/.test(e)));
+  t.end();
+});
+
+tape('Resolvefilter output stays filtered when projected fields change', t => {
+  const data = [{a: 1, b: 6}, {a: 2, b: 3}, {a: 7, b: 9}];
+
+  var df = new Dataflow(),
+      q = df.add([0, 10]),
+      p = df.add([field('a')]),
+      c = df.add(Collect),
+      f = df.add(CrossFilter, {fields: [field('a')], query: [q], pulse: c}),
+      r = df.add(ResolveFilter, {ignore: 0, filter: f, pulse: f}),
+      j = df.add(Project, {fields: p, as: ['v'], pulse: r}),
+      o = df.add(Collect, {pulse: j});
+
+  const values = () => o.value.map(d => d.v);
+
+  df.pulse(c, changeset().insert(data)).run();
+  t.deepEqual(values(), [1, 2, 7]);
+
+  // change query and projected field together
+  df.update(q, [0, 3]).update(p, [field('b')]).run();
+  t.deepEqual(values(), [6, 3]);
+
+  df.update(q, [0, 10]).run();
+  t.deepEqual(values(), [6, 3, 9]);
+
   t.end();
 });
