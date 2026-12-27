@@ -25,6 +25,10 @@ async function collectSamples() {
   const {
     measureCompiledFormula, measureInterpretedFormula, measureFormulaParseAndInsert
   } = await import('./benchmarks/formula.js');
+  const {
+    measureSortAndCompare, measureMixedSortAndCompare, measureNestedSortAndCompare,
+    measureDateSortAndCompare, measureRuntimeAccessors
+  } = await import('./benchmarks/sort.js');
   const logger = vega.logger(vega.Error, undefined, (_, level, args) => {
     throw new Error(args.join(' '));
   });
@@ -35,7 +39,12 @@ async function collectSamples() {
     measureScatterplot,
     measureCompiledFormula,
     measureInterpretedFormula,
-    measureFormulaParseAndInsert
+    measureFormulaParseAndInsert,
+    measureSortAndCompare,
+    measureMixedSortAndCompare,
+    measureNestedSortAndCompare,
+    measureDateSortAndCompare,
+    measureRuntimeAccessors
   ];
   for (const measure of workloads) {
     for (let i = 0; i < warmups; ++i) {
