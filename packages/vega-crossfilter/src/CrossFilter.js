@@ -103,7 +103,7 @@ inherits(CrossFilter, Transform, {
         key = f.fname;
         if (!(add = adds[key])) {
           indices[key] = index = SortedIndex();
-          adds[key] = add = index.insert(f, pulse.source, 0);
+          adds[key] = add = index.insert(f, bits.data(), 0);
         }
         dims[i] = Dimension(index, i, query[i]);
         // clear stale filter state for this dimension, skipping removed tuples
@@ -114,19 +114,29 @@ inherits(CrossFilter, Transform, {
       }
     }
 
+    // rebuilt indices cover removed slots too (compaction runs later in
+    // reindex), so drop them now, after every onAdd: remove condenses the
+    // same arrays that add points to
+    if (pulse.rem.length) {
+      for (key in adds) indices[key].remove(pulse.rem.length, remMap);
+    }
+
     // visit each tuple
     // if filter state changed, push index to add/rem
-    // else if in mod and passes a filter, push index to mod
+    // if in mod and its state changed or it passes a filter, push index to mod
     for (i=0, n=bits.data().length; i<n; ++i) {
       if (remMap[i]) { // skip if removed tuple
         continue;
-      } else if (prev[i] !== curr[i]) { // add if state changed
+      }
+      if (prev[i] !== curr[i]) { // add if state changed
         out.push(i);
-      } else if (modMap[i] && curr[i] !== all) { // otherwise, pass mods through
+      }
+      if (modMap[i] && (prev[i] !== curr[i] || curr[i] !== all)) {
         mod.push(i);
       }
     }
 
+    bits.reinited = pulse.stamp;
     bits.mask = (1 << m) - 1;
     return output;
   },

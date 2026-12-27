@@ -1,8 +1,8 @@
 import tape from 'tape';
-import {field} from 'vega-util';
+import {compare, field} from 'vega-util';
 import {Dataflow, changeset} from 'vega-dataflow';
 import {crossfilter as CrossFilter, resolvefilter as ResolveFilter} from '../index.js';
-import {collect as Collect} from 'vega-transforms';
+import {collect as Collect, formula as Formula} from 'vega-transforms';
 
 tape('Crossfilter filters tuples', t => {
   const data = [
@@ -206,5 +206,85 @@ tape('Crossfilter reindexing one field keeps other dimensions', t => {
   df.pulse(c0, changeset().modify(data[2], 'a', 7)).run();
   t.deepEqual(out.value.map(d => d.a), [1]);
 
+  t.end();
+});
+
+tape('Crossfilter reindex follows slot order under a sorted source', t => {
+  const data = [{id: 1, v: 1}, {id: 2, v: 5}, {id: 3, v: 9}];
+
+  const v = field('v'),
+        df = new Dataflow(),
+        q = df.add([0, 6]),
+        c0 = df.add(Collect, {sort: compare('v')}),
+        cf = df.add(CrossFilter, {fields: [v], query: [q], pulse: c0}),
+        rf = df.add(ResolveFilter, {ignore: 0, filter: cf, pulse: cf}),
+        out = df.add(Collect, {pulse: rf});
+
+  df.pulse(c0, changeset().insert(data)).run();
+  t.deepEqual(out.value.map(d => d.id).sort(), [1, 2]);
+
+  // -- move id 1 out of range; source order differs from slot order
+  df.pulse(c0, changeset().modify(data[0], 'v', 8)).run();
+  t.deepEqual(out.value.map(d => d.id), [2]);
+
+  // -- move it back
+  df.pulse(c0, changeset().modify(data[0], 'v', 2)).run();
+  t.deepEqual(out.value.map(d => d.id).sort(), [1, 2]);
+
+  // -- remove one row and modify another in the same pulse
+  // (two dimensions: single-filter resolvers do not propagate removals)
+  const data2 = [{id: 1, v: 1, w: 0}, {id: 2, v: 5, w: 0}, {id: 3, v: 9, w: 0}],
+        df2 = new Dataflow(),
+        d0 = df2.add(Collect, {sort: compare('v')}),
+        cf2 = df2.add(CrossFilter, {
+          fields: [v, field('w')], query: [df2.add([0, 6]), df2.add([-1, 1])], pulse: d0
+        }),
+        rf2 = df2.add(ResolveFilter, {ignore: 0, filter: cf2, pulse: cf2}),
+        out2 = df2.add(Collect, {pulse: rf2});
+
+  df2.pulse(d0, changeset().insert(data2)).run();
+  t.deepEqual(out2.value.map(d => d.id).sort(), [1, 2]);
+
+  df2.pulse(d0, changeset().remove(data2[1]).modify(data2[0], 'v', 7)).run();
+  t.deepEqual(out2.value.map(d => d.id), []);
+
+  // -- a further modify
+  df2.pulse(d0, changeset().modify(data2[0], 'v', 4)).run();
+  t.deepEqual(out2.value.map(d => d.id), [1]);
+
+  t.end();
+});
+
+tape('Crossfilter reindex passes mods through resolvers ignoring the dimension', t => {
+  const data = [{id: 1, a: 1, b: 1}, {id: 2, a: 2, b: 9}];
+
+  const a = field('a'),
+        b = field('b'),
+        df = new Dataflow(),
+        qa = df.add([0, 5]),
+        qb = df.add([0, 5]),
+        c0 = df.add(Collect),
+        cf = df.add(CrossFilter, {fields: [a, b], query: [qa, qb], pulse: c0}),
+        rf = df.add(ResolveFilter, {ignore: 1, filter: cf, pulse: cf}),
+        fm = df.add(Formula, {expr: Object.assign(d => 2 * d.a, {fields: ['a']}), as: 'a2', pulse: rf}),
+        out = df.add(Collect, {pulse: fm}),
+        ids = pulse => pulse.materialize().add.map(d => d.id);
+
+  df.pulse(c0, changeset().insert(data)).run();
+  t.deepEqual(out.value.map(d => d.id), [1]);
+  t.equal(out.value[0].a2, 2);
+
+  // -- change a out of its range; resolver ignores a, so the row stays
+  df.pulse(c0, changeset().modify(data[0], 'a', 9)).run();
+  t.deepEqual(out.value.map(d => d.id), [1]);
+  t.equal(out.value[0].a2, 18);
+
+  // -- row 2 newly enters the resolver's view (b in range) while a changes:
+  // it must be added, not also modified
+  df.pulse(c0, changeset().modify(data[1], 'a', 7).modify(data[1], 'b', 3)).run();
+  t.deepEqual(out.value.map(d => d.id).sort(), [1, 2]);
+  t.equal(out.value.find(d => d.id === 2).a2, 14);
+  t.deepEqual(ids(rf.pulse), [2]);
+  t.deepEqual(rf.pulse.materialize().mod.map(d => d.id), []);
   t.end();
 });
