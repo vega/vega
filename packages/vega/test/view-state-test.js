@@ -1,13 +1,5 @@
 import tape from 'tape';
-import {transforms} from 'vega-dataflow';
-import {extend} from 'vega-util';
-import * as encode from '../../vega-encode/index.js';
-import {parse} from '../../vega-parser/index.js';
-import * as tx from '../../vega-transforms/index.js';
-import * as vtx from '../../vega-view-transforms/index.js';
-import {View} from '../index.js';
-
-extend(transforms, tx, vtx, encode);
+import {View, parse} from '../index.js';
 
 const runView = spec => new View(parse(spec), {renderer: 'none'}).runAsync();
 const values = data => data.map(d => d.value).sort((a, b) => a - b);
