@@ -61,7 +61,7 @@ jobs:
       - name: Install Node dependencies
         env:
           DISABLE_POSTINSTALL_SCRIPT: 1
-        run: npm ci
+        run: npm ci --prefer-offline
 
       - name: Test release tooling
         run: node --test scripts/release/release.test.js
