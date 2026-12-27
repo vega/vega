@@ -2,7 +2,10 @@ import Constants from './constants.js';
 import Ops from './ops-binary.js';
 import Unary from './ops-unary.js';
 import Functions from './functions.js';
-import {DisallowedObjectProperties, error, hasOwnProperty, isFunction, isString} from 'vega-util';
+import {
+  DisallowedObjectProperties, error, hasOwnProperty,
+  isBlockedValue, isFunction, isString
+} from 'vega-util';
 
 const nullProto = obj => Object.assign(Object.create(null), obj);
 
@@ -11,31 +14,37 @@ const ConstantMap = nullProto(Constants);
 const OpMap = nullProto(Ops);
 const UnaryMap = nullProto(Unary);
 const FunctionMap = nullProto(Functions);
-const DisallowedMethods = new Set([
-  Function,
-  eval,
-  setTimeout,
-  setInterval
-]);
 
-if (typeof setImmediate === 'function') DisallowedMethods.add(setImmediate);
+function reportBlocked(kind, name) {
+  // eslint-disable-next-line no-console
+  console.error(`Prevented interpretation of ${kind} "${name}" which could lead to insecure code execution`);
+}
+
+function checkValue(v, kind, name) {
+  if (isBlockedValue(v)) {
+    reportBlocked(kind, name);
+    return;
+  }
+  return v;
+}
 
 const Visitors = nullProto({
   // global and sticky regexps carry lastIndex across calls, so hand out a
   // fresh instance per evaluation, as the generated code path does
   Literal: ($, n) => n.regex && n.value && (n.value.global || n.value.sticky)
     ? new RegExp(n.regex.pattern, n.regex.flags)
-    : n.value,
+    : checkValue(n.value, 'literal', n.raw),
 
   Identifier: ($, n) => {
     const id = n.name;
-    return $.memberDepth > 0 ? id
-      : id === 'datum' ? $.datum
+    if ($.memberDepth > 0) return id;
+    const v = id === 'datum' ? $.datum
       : id === 'event' ? $.event
       : id === 'item' ? $.item
       : id in ConstantMap ? ConstantMap[id]
       : $.params && hasOwnProperty($.params, '$' + id) ? $.params['$' + id]
       : undefined;
+    return checkValue(v, 'identifier', id);
   },
 
   MemberExpression: ($, n) => {
@@ -44,12 +53,7 @@ const Visitors = nullProto({
     if (d) $.memberDepth += 1;
     const p = $(n.property);
     if (d) $.memberDepth -= 1;
-    if (DisallowedMethods.has(o[p])) {
-      // eslint-disable-next-line no-console
-      console.error(`Prevented interpretation of member "${p}" which could lead to insecure code execution`);
-      return;
-    }
-    return o[p];
+    return checkValue(o[p], 'member', p);
   },
 
   CallExpression: ($, n) => {
@@ -75,7 +79,7 @@ const Visitors = nullProto({
     if (!isFunction(fn)) {
       error('Unrecognized function: ' + name);
     }
-    return fn.apply($.fn, args.map($));
+    return checkValue(fn.apply($.fn, args.map($)), 'call', name);
   },
 
   ArrayExpression: ($, n) => n.elements.map($),
@@ -107,10 +111,8 @@ const Visitors = nullProto({
     const k = $(p.key);
     $.memberDepth -= 1;
     const v = $(p.value);
-    if (DisallowedObjectProperties.has(k)) {      // eslint-disable-next-line no-console
-      console.error(`Prevented interpretation of property "${k}" which could lead to insecure code execution`);
-    } else if (DisallowedMethods.has(v)) { // eslint-disable-next-line no-console
-      console.error(`Prevented interpretation of method "${k}" which could lead to insecure code execution`);
+    if (DisallowedObjectProperties.has(k)) {
+      reportBlocked('property', k);
     } else {
       o[k] = v;
     }

@@ -1,7 +1,7 @@
 import tape from 'tape';
 import vm from 'node:vm';
-import {nodeLike, windowLike} from '../../../test/fixtures/dom.js';
-import {field, guardedField, guardedGetter} from '../build/index.js';
+import {nodeLike, storageLike, windowLike} from '../../../test/fixtures/dom.js';
+import {field, guardedField, guardedGetter, isBlockedValue} from '../build/index.js';
 
 function assertBlocked(t, value, label, rootField = 'MARKER') {
   const cases = [
@@ -175,5 +175,47 @@ tape('guardedField preserves data fields and accessor metadata', t => {
   }
   t.equal(guardedField('a.b').fname, field('a.b').fname);
   t.deepEqual(guardedField('a.b').fields, field('a.b').fields);
+  t.end();
+});
+
+tape('isBlockedValue filters host objects and function constructors while permitting ordinary functions', t => {
+  class Plain {}
+  class Sub1 extends Function {}
+  class Sub2 extends Sub1 {}
+  const {shadowedForm} = shadowedDomFixtures();
+
+  const permitted = [
+    undefined, null, 0, 'x', {a: 1},
+    () => 1, function plainFn() {}, Plain, Function.prototype,
+    {nodeType: 2, nodeName: 'router-7'},
+    {[Symbol.toStringTag]: 'Storage', getItem: () => 'v'}
+  ];
+  for (const value of permitted) {
+    t.equal(isBlockedValue(value), false, `permits ${typeof value}`);
+  }
+
+  const blocked = [
+    ['globalThis', globalThis],
+    ['window', windowLike('win-marker')],
+    ['element', nodeLike(1, 'el-marker')],
+    ['shadowed form', shadowedForm],
+    ['storage', storageLike('store-marker')],
+    ['Function', Function],
+    ['AsyncFunction', (async () => {}).constructor],
+    ['GeneratorFunction', (function* () {}).constructor],
+    ['AsyncGeneratorFunction', (async function* () {}).constructor],
+    ['nested Function subclass', Sub2],
+    ['other-realm Function', vm.runInNewContext('Function')],
+    ['other-realm AsyncFunction', vm.runInNewContext('(async () => {}).constructor')],
+    ['eval', eval],
+    ['setTimeout', setTimeout],
+    ['setInterval', setInterval]
+  ];
+  for (const [label, value] of blocked) {
+    t.equal(isBlockedValue(value), true, `rejects ${label}`);
+  }
+
+  const inspectionError = {get window() { throw new Error('inspection failed'); }};
+  t.throws(() => isBlockedValue(inspectionError), /inspection failed/, 'propagates inspection error');
   t.end();
 });

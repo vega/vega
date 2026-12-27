@@ -17,3 +17,13 @@ export function windowLike(marker) {
   Object.defineProperty(win, 'self', {get() { return this; }});
   return win;
 }
+
+export function storageLike(marker) {
+  class Storage {
+    get [Symbol.toStringTag]() { return 'Storage'; }
+    getItem() { return marker; }
+  }
+  const s = new Storage();
+  s.MARKER = marker;
+  return s;
+}

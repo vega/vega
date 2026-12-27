@@ -1,6 +1,6 @@
 import tape from 'tape';
 import jsdom from 'jsdom';
-import {canvas} from 'vega-canvas';
+import {canvas, createCanvasHandle} from 'vega-canvas';
 import {Bounds, Marks, SVGRenderer, SVGStringRenderer, sceneFromJSON} from '../index.js';
 import './__init__.js';
 
@@ -68,13 +68,15 @@ tape('Image mark ignores non-canvas objects and renders canvas images', t => {
 
   const realCanvas = canvas(4, 4);
   if (realCanvas) {
-    const svg = new SVGStringRenderer().initialize(null, 20, 20).render(makeScene(realCanvas, 4)).svg();
-    t.ok(svg.includes('data:image/png;base64,'));
+    for (const img of [realCanvas, createCanvasHandle(realCanvas)]) {
+      const svg = new SVGStringRenderer().initialize(null, 20, 20).render(makeScene(img, 4)).svg();
+      t.ok(svg.includes('data:image/png;base64,'));
 
-    const drawn = [];
-    Marks.image.draw(context(drawn), makeScene(realCanvas, 4));
-    t.equal(drawn.length, 1);
-    t.equal(drawn[0], realCanvas);
+      const drawn = [];
+      Marks.image.draw(context(drawn), makeScene(img, 4));
+      t.equal(drawn.length, 1);
+      t.equal(drawn[0], realCanvas);
+    }
   }
 
   t.end();

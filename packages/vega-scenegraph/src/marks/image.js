@@ -3,7 +3,7 @@ import blend from '../util/canvas/blend.js';
 import {pick} from '../util/canvas/pick.js';
 import metadata from '../util/svg/metadata.js';
 import {translate} from '../util/svg/transform.js';
-import {canvas} from 'vega-canvas';
+import {canvas, resolveCanvas} from 'vega-canvas';
 import {isNumber, isString, truthy} from 'vega-util';
 
 let NodeCanvas;
@@ -31,7 +31,7 @@ function getImage(item, renderer) {
       item.image.url = item.url;
     });
   }
-  return image;
+  return resolveCanvas(image) || image;
 }
 
 const dimension = value => isNumber(value) ? value : 0;
@@ -80,7 +80,7 @@ function attr(emit, item, renderer) {
 }
 
 function bound(bounds, item) {
-  const img = item.image,
+  const img = resolveCanvas(item.image) || item.image,
         w = imageWidth(item, img),
         h = imageHeight(item, img),
         x = (item.x || 0) - imageXOffset(item.align, w),

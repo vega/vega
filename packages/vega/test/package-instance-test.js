@@ -29,7 +29,7 @@ tape('loading Vega twice warns once about duplicate packages', async t => {
 
   script.runInContext(page);
   t.equal(warnings.length, 1, 'the second load emits one warning');
-  for (const name of ['vega-dataflow', 'vega-scale', 'vega-scenegraph']) {
+  for (const name of ['vega-canvas', 'vega-dataflow', 'vega-scale', 'vega-scenegraph']) {
     t.ok(warnings[0]?.includes(name), name);
   }
 

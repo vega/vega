@@ -1,6 +1,6 @@
 import tape from 'tape';
 import {JSDOM} from 'jsdom';
-import {guardedField, guardedGetter} from 'vega-util';
+import {guardedField, guardedGetter, isBlockedValue} from 'vega-util';
 
 const page = new JSDOM('<body><div id="el"></div></body>', {url: 'https://unit.test/'});
 const frame = new JSDOM('<body></body>', {url: 'https://unit.test/frame'});
@@ -12,13 +12,17 @@ tape('guarded paths reject JSDOM windows, documents, and nodes', t => {
     ['document', document],
     ['element', document.getElementById('el')],
     ['text node', document.createTextNode('x')],
+    ['storage', window.localStorage],
     ['second window', frame.window],
     ['second document', frame.window.document],
-    ['second element', frame.window.document.body]
+    ['second element', frame.window.document.body],
+    ['second storage', frame.window.localStorage]
   ];
   for (const [label, value] of cases) {
-    t.equal(guardedGetter(['x'])({x: value}), undefined, `${label} rejected`);
+    t.equal(guardedGetter(['x'])({x: value}), undefined, `${label} rejected by guardedGetter`);
+    t.equal(isBlockedValue(value), true, `${label} rejected by isBlockedValue`);
   }
+  t.equal(isBlockedValue({nodeType: 2, nodeName: 'router-7'}), false, 'DOM-like data permitted');
   t.end();
 });
 
@@ -53,9 +57,10 @@ tape('guarded paths reject JSDOM nodes with shadowed DOM properties', t => {
   Object.defineProperty(frameForm, 'nodeType', {value: frameInput});
   Object.defineProperty(frameForm, 'ownerDocument', {value: frameInput});
 
-  t.equal(guardedGetter(['x'])({x: form}), undefined, 'form value rejected');
-  t.equal(guardedField('target.MARKER')({target: form}), undefined, 'form path rejected');
-  t.equal(guardedGetter(['x'])({x: frameForm}), undefined, 'second-realm form value rejected');
-  t.equal(guardedField('target.MARKER')({target: frameForm}), undefined, 'second-realm form path rejected');
+  for (const [label, node] of [['form', form], ['second-realm form', frameForm]]) {
+    t.equal(guardedGetter(['x'])({x: node}), undefined, `${label} value rejected`);
+    t.equal(guardedField('target.MARKER')({target: node}), undefined, `${label} path rejected`);
+    t.equal(isBlockedValue(node), true, `${label} rejected by isBlockedValue`);
+  }
   t.end();
 });

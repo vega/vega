@@ -25,6 +25,9 @@
   "bugs": {
     "url": "https://github.com/vega/vega/issues"
   },
+  "dependencies": {
+    "vega-util": "^2.1.6"
+  },
   "scripts": {
     "prebuild": "del-cli build",
     "build": "rollup -c rollup.config.js",
