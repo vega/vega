@@ -103,8 +103,12 @@ function ariaGuide(mark, opt) {
   try {
     const item = mark.items[0],
           caption = opt.caption || (() => '');
+    // Symbol legends contain a group of entries with their own role.
+    const role = mark.role === 'legend' && item?.datum?.type === 'symbol'
+      ? GRAPHICS_OBJECT
+      : GRAPHICS_SYMBOL;
     return bundle(
-      opt.role || GRAPHICS_SYMBOL,
+      opt.role || role,
       opt.desc,
       mark.description || item.description || caption(item)
     );
