@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {test} from 'node:test';
 import {parse} from 'yaml';
+import {markdownChangelog} from './report.js';
 
 function fixture(t) {
   const cwd = mkdtempSync(path.join(tmpdir(), 'vega-release-'));
@@ -72,4 +73,20 @@ test('only stable releases advance the docs major aliases', t => {
   }
   write('docs/_data/versions.yml', {vega__latest: '7.0.0', vega: '6', schema: '6'});
   check(['--markdown'], /expected vega 7/, /expected schema 7/);
+});
+
+test('changelog credits human authors compactly and lists each author once', () => {
+  const report = {tag: 'v6.4.4', rows: []};
+  const bot = {number: 4, title: 'chore: update dependencies', login: 'dependabot[bot]', type: 'Bot'};
+  const draft = markdownChangelog(report, [
+    {number: 1, title: 'feat: add a feature', login: 'zoe', type: 'User'},
+    {number: 2, title: 'fix: fix a bug', login: 'zoe', type: 'User'},
+    {number: 3, title: 'docs: clarify usage', login: 'alex', type: 'User'},
+    bot
+  ]);
+  assert.match(draft, /- feat: add a feature \(#1\) \(@zoe\)\n/);
+  assert.match(draft, /- fix: fix a bug \(#2\) \(@zoe\)\n/);
+  assert.match(draft, /- chore: update dependencies \(#4\)\n/);
+  assert.match(draft, /## Authors: 2\n\n- @alex\n- @zoe\n\n## Package versions/);
+  assert.doesNotMatch(markdownChangelog(report, [bot]), /## Authors:/);
 });
