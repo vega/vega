@@ -71,7 +71,7 @@ tape('Interpreter guards member, call, literal, and identifier boundaries', t =>
   t.end();
 });
 
-tape('Interpreter filters host objects in View signals while keeping ordinary data', async t => {
+tape('Codegen and interpreter filter host objects in View signals while keeping ordinary data', async t => {
   const spec = {
     signals: [
       {name: 'input', value: null},
@@ -81,30 +81,33 @@ tape('Interpreter filters host objects in View signals while keeping ordinary da
       {name: 'weight', update: 'input ? input.data.weight : null'}
     ]
   };
-  const view = new vega.View(vega.parse(spec, null, {ast: true}), {
-    renderer: 'none',
-    expr: expressionInterpreter
-  });
-  try {
-    view.signal('input', {
-      el: nodeLike(1, 'el-marker'),
-      win: windowLike('win-marker'),
-      store: storageLike('store-marker'),
-      data: {nodeType: 2, weight: 5}
+  for (const ast of [false, true]) {
+    const mode = ast ? 'interpreter' : 'codegen';
+    const view = new vega.View(vega.parse(spec, null, ast ? {ast: true} : undefined), {
+      renderer: 'none',
+      expr: ast ? expressionInterpreter : undefined
     });
-    await withSilentError(() => view.runAsync()).result;
+    try {
+      view.signal('input', {
+        el: nodeLike(1, 'el-marker'),
+        win: windowLike('win-marker'),
+        store: storageLike('store-marker'),
+        data: {nodeType: 2, weight: 5}
+      });
+      await withSilentError(() => view.runAsync()).result;
 
-    const expected = [
-      ['el', undefined],
-      ['win', undefined],
-      ['store', undefined],
-      ['weight', 5]
-    ];
-    for (const [name, value] of expected) {
-      t.equal(view.signal(name), value, name);
+      const expected = [
+        ['el', undefined],
+        ['win', undefined],
+        ['store', undefined],
+        ['weight', 5]
+      ];
+      for (const [name, value] of expected) {
+        t.equal(view.signal(name), value, `${mode}: ${name}`);
+      }
+    } finally {
+      view.finalize();
     }
-  } finally {
-    view.finalize();
   }
   t.end();
 });

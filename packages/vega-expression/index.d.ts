@@ -23,6 +23,9 @@ export interface CodegenOptions {
 
   /** The name of the variable upon which to lookup global variables */
   globalvar: string | ((id: string) => string);
+
+  /** Optional runtime helper expression wrapped around member and non-builtin call results */
+  guard?: string;
 }
 
 /** Create a new output code generator configured according to the provided options */

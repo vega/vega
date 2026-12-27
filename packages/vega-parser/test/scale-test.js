@@ -173,7 +173,7 @@ tape('Parser parses multi-domain scales with signal values', t => {
   const setdata = dfs.operators.filter(o => o.update && o.update.code.includes('setdata'));
 
   t.equal(setdata.length, 1);
-  t.ok(/^this\.setdata\("(_:vega:_\d+)",\[_\["\$lo"\],_\["\$hi"\]\]\)$/.test(setdata[0].update.code));
+  t.ok(/^this\._v\(this\.setdata\("(_:vega:_\d+)",\[_\["\$lo"\],_\["\$hi"\]\]\)\)$/.test(setdata[0].update.code));
   t.deepEqual(Object.keys(setdata[0].params), ['$lo', '$hi']);
 
   const name = setdata[0].update.code.match(/"(_:vega:_\d+)"/)[1];

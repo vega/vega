@@ -53,6 +53,7 @@ import {
   flush,
   inrange,
   isArray,
+  isBlockedValue,
   isBoolean,
   isDate,
   isNumber,
@@ -317,6 +318,10 @@ export const functionContext = {
   ...easeFunctions
 };
 
+Object.defineProperty(functionContext, '_v', {
+  value: v => isBlockedValue(v) ? undefined : v
+});
+
 const eventFunctions = ['item', 'group', 'xy', 'x', 'y'], // event functions
       eventPrefix = 'event.vega.', // event function prefix
       thisPrefix = 'this.', // function context prefix
@@ -327,6 +332,7 @@ export const codegenParams = {
   forbidden:  ['_'],
   allowed:    ['datum', 'event', 'item'],
   fieldvar:   'datum',
+  guard:      'this._v',
   globalvar:  id => `_[${stringValue(SignalPrefix + id)}]`,
   functions:  buildFunctions,
   constants:  constants,

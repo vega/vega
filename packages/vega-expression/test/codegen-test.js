@@ -414,3 +414,28 @@ tape('Parser preserves quoted prototype-member names as literals', t => {
   t.equal(vega.parseExpression('if(true,1,2)').type, 'CallExpression', 'if() still parses');
   t.end();
 });
+
+tape('Codegen wraps member and non-builtin call reads when guard is configured', t => {
+  const codegen = vega.codegenExpression({
+    allowed: ['datum'],
+    fieldvar: 'datum',
+    globalvar: id => `_[${JSON.stringify('$' + id)}]`,
+    guard: 'this._v',
+    functions: cg => Object.assign(vega.functions(cg), {probe: 'this.probe', ext: 'helpers.ext'})
+  });
+  const cases = [
+    ['dot member', 'datum.a', 'this._v(datum.a)', ['a']],
+    ['computed member', 'datum["a"]', 'this._v(datum["a"])', ['a']],
+    ['nested member', 'datum.a.b', 'this._v(this._v(datum.a).b)', ['a']],
+    ['global read', 'sig + 1', '(_["$sig"] + 1)', []],
+    ['context call', 'probe(1)', 'this._v(this.probe(1))', []],
+    ['custom prefix call', 'ext(1)', 'this._v(helpers.ext(1))', []],
+    ['built-in call', 'abs(-2)', 'Math.abs((-2))', []]
+  ];
+  for (const [label, expr, expectedCode, expectedFields] of cases) {
+    const out = codegen(vega.parseExpression(expr));
+    t.equal(out.code, expectedCode, `${label} code`);
+    t.deepEqual(out.fields, expectedFields, `${label} fields`);
+  }
+  t.end();
+});
