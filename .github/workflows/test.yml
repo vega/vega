@@ -70,8 +70,18 @@ jobs:
         if: startsWith(github.head_ref, 'release-v')
         run: npm run release:check -- --expected "${GITHUB_HEAD_REF#release-v}"
 
+      - name: Build packages
+        run: npx lerna run build
+
       - name: Run tests
-        run: npm run ${{ env.COLLECT_COVERAGE == 'true' && 'test:coverage' || 'test:no-lint' }}
+        # Use the build above in place of package pretest builds. The vega-schema
+        # test script only builds the schema, and typings still need their pretest hook.
+        run: |
+          if [[ "$COLLECT_COVERAGE" == 'true' ]]; then
+            npx c8 npm run test:built
+          else
+            npm run test:built
+          fi
         env:
           # Write a JUnit XML report per package for Datadog Test Optimization.
           TAPE_JUNIT_DIR: ${{ runner.temp }}/junit
@@ -131,9 +141,6 @@ jobs:
         env:
           DD_API_KEY: ${{ secrets.DD_API_KEY }}
           DD_SITE: datadoghq.com
-
-      - name: Build packages
-        run: npx lerna run build
 
       - name: Check release bundles and schema
         if: startsWith(github.head_ref, 'release-v')
