@@ -4,6 +4,7 @@
   "width": 560,
   "height": 360,
   "padding": 5,
+  "autosize": {"type": "pad", "resize": true},
   "title": {
     "text": "Osprey movements",
     "subtitle": "Tagging regions and subsequent January locations",
@@ -12,11 +13,17 @@
 
   "signals": [
     {
+      "name": "showUnknown",
+      "value": false,
+      "bind": {"input": "checkbox", "name": "Show birds without a usable location: "}
+    },
+    {
       "name": "hover",
       "value": null,
       "on": [
         {"events": "@nodes:mouseover", "update": "{side: datum.side, name: datum.name}"},
-        {"events": "@nodes:mouseout", "update": "null"}
+        {"events": "@nodes:mouseout", "update": "null"},
+        {"events": {"signal": "showUnknown"}, "update": "null"}
       ]
     }
   ],
@@ -26,6 +33,7 @@
       "name": "flows",
       "url": "data/osprey-migration.json",
       "transform": [
+        {"type": "filter", "expr": "showUnknown || datum.target !== 'No usable location'"},
         {
           "type": "aggregate", "groupby": ["source", "target"],
           "fields": ["value"], "ops": ["sum"], "as": ["value"]
@@ -129,7 +137,7 @@
           "y": {"signal": "scale('y', (datum.y0 + datum.y1) / 2)"},
           "align": {"signal": "datum.side === 'source' ? 'right' : 'left'"},
           "baseline": {"value": "middle"},
-          "fontSize": {"value": 12},
+          "fontSize": {"signal": "showUnknown && datum.side === 'target' ? 10 : 12"},
           "text": {"signal": "datum.name + ' (' + datum.value + ')'"},
           "fill": {"value": "#333"}
         }

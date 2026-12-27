@@ -6,6 +6,11 @@
   },
   {
     "source": "East",
+    "target": "No usable location",
+    "value": 34
+  },
+  {
+    "source": "East",
     "target": "South America",
     "value": 13
   },
@@ -21,6 +26,11 @@
   },
   {
     "source": "Midwest",
+    "target": "No usable location",
+    "value": 28
+  },
+  {
+    "source": "Midwest",
     "target": "South America",
     "value": 2
   },
@@ -33,5 +43,10 @@
     "source": "West",
     "target": "Mexico",
     "value": 2
+  },
+  {
+    "source": "West",
+    "target": "No usable location",
+    "value": 19
   }
 ]

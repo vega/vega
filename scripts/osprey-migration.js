@@ -18,6 +18,7 @@ const LAST_TAGGING_YEAR = 2001;
 const FIRST_TAGGING_MONTH = 4;
 const LAST_TAGGING_MONTH = 9;
 const MINIMUM_OBSERVATION_DAYS = 3;
+const NO_USABLE_LOCATION = 'No usable location';
 
 // The world topology uses ISO 3166-1 numeric country IDs. Group countries into
 // broad regions to keep the example legible and avoid implying false precision.
@@ -125,18 +126,25 @@ function januaryRegion(positions, countries) {
 }
 
 function countFlows(deployments, countries) {
-  const countedBirds = new Set();
-  const totals = new Map();
+  const firstDeploymentByBird = new Map();
+  const locationByBird = new Map();
 
-  // Use the earliest deployment with enough observations and a mapped region.
+  // Prefer the earliest deployment with enough observations and a mapped region.
   for (const deployment of [...deployments].sort((a, b) => a.taggingYear - b.taggingYear)) {
-    if (countedBirds.has(deployment.birdId)) continue;
+    if (!firstDeploymentByBird.has(deployment.birdId)) {
+      firstDeploymentByBird.set(deployment.birdId, deployment);
+    }
+    if (locationByBird.has(deployment.birdId)) continue;
     const target = januaryRegion(deployment.positions, countries);
-    if (!target) continue;
+    if (target) locationByBird.set(deployment.birdId, {source: deployment.taggingRegion, target});
+  }
 
-    countedBirds.add(deployment.birdId);
-    if (!totals.has(deployment.taggingRegion)) totals.set(deployment.taggingRegion, new Map());
-    const destinations = totals.get(deployment.taggingRegion);
+  const totals = new Map();
+  for (const [birdId, firstDeployment] of firstDeploymentByBird) {
+    const {source, target} = locationByBird.get(birdId)
+      || {source: firstDeployment.taggingRegion, target: NO_USABLE_LOCATION};
+    if (!totals.has(source)) totals.set(source, new Map());
+    const destinations = totals.get(source);
     destinations.set(target, (destinations.get(target) || 0) + 1);
   }
 
