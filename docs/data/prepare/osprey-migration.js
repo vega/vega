@@ -1,18 +1,12 @@
-/* eslint-disable no-console */
-// Derive the gallery example from Martell and Douglas (2019), CC0:
-// https://datarepository.movebank.org/handle/10255/move.736
-// Download the tracking and reference CSVs from that data package, then run
-// from the repository root:
-// node scripts/osprey-migration.js <reference.csv> <tracks.csv> > docs/data/osprey-migration.json
+// Movebank CSVs: Martell and Douglas (2019), CC0, https://doi.org/10.5441/001/1.sv6335t3
+// From the repository root:
+// node docs/data/prepare/osprey-migration.js <reference.csv> <tracks.csv> > docs/data/osprey-migration.json
 import fs from 'node:fs';
 import {csvParse} from 'd3-dsv';
 import {median} from 'd3-array';
 import {geoContains} from 'd3-geo';
 import {feature} from 'topojson-client';
 
-// Select spring and summer deployments and use the following January as a
-// consistent snapshot of winter locations. Require observations on at least
-// three distinct days before assigning a bird to a region.
 const FIRST_TAGGING_YEAR = 1995;
 const LAST_TAGGING_YEAR = 2001;
 const FIRST_TAGGING_MONTH = 4;
@@ -20,8 +14,7 @@ const LAST_TAGGING_MONTH = 9;
 const MINIMUM_OBSERVATION_DAYS = 3;
 const NO_USABLE_LOCATION = 'No usable location';
 
-// The world topology uses ISO 3166-1 numeric country IDs. Group countries into
-// broad regions to keep the example legible and avoid implying false precision.
+// world-110m.json uses ISO 3166-1 numeric country codes.
 const COUNTRY_REGIONS = new Map([
   [840, 'United States'],
   [484, 'Mexico'],
@@ -83,7 +76,7 @@ function selectDeployments(reference) {
 }
 
 function addJanuaryPositions(deployments, tracks) {
-  // Tags can be reused, so match tracking records by both tag and bird.
+  // A tag may have tracked more than one bird.
   const byTag = new Map();
   for (const deployment of deployments) {
     if (!byTag.has(deployment.tagId)) byTag.set(deployment.tagId, new Map());
@@ -118,9 +111,7 @@ function januaryRegion(positions, countries) {
   const country = countries.find(candidate => geoContains(candidate, [longitude, latitude]));
   if (!country) return;
 
-  // French Guiana shares France's country ID in this map. Coordinates west of
-  // Greenwich and south of 13°N distinguish it from metropolitan France and
-  // the French Caribbean territories in this dataset.
+  // The map includes French Guiana in the geometry for France.
   if (country.id === FRANCE_ID && longitude < 0 && latitude < 13) return 'South America';
   return COUNTRY_REGIONS.get(country.id);
 }
@@ -129,7 +120,7 @@ function countFlows(deployments, countries) {
   const firstDeploymentByBird = new Map();
   const locationByBird = new Map();
 
-  // Prefer the earliest deployment with enough observations and a mapped region.
+  // A later deployment can supply a January location if an earlier one has none.
   for (const deployment of [...deployments].sort((a, b) => a.taggingYear - b.taggingYear)) {
     if (!firstDeploymentByBird.has(deployment.birdId)) {
       firstDeploymentByBird.set(deployment.birdId, deployment);
@@ -157,15 +148,15 @@ function countFlows(deployments, countries) {
 
 const [referencePath, tracksPath] = process.argv.slice(2);
 if (!referencePath || !tracksPath) {
-  throw new Error('Usage: node scripts/osprey-migration.js <reference.csv> <tracks.csv>');
+  throw new Error('Usage: node docs/data/prepare/osprey-migration.js <reference.csv> <tracks.csv>');
 }
 const reference = readCsv(referencePath, ['animal-id', 'tag-id', 'deploy-on-date', 'study-site']);
 const tracks = readCsv(tracksPath, [
   'tag-local-identifier', 'individual-local-identifier', 'timestamp',
   'visible', 'location-long', 'location-lat'
 ]);
-const topology = JSON.parse(fs.readFileSync('docs/data/world-110m.json', 'utf8'));
+const topology = JSON.parse(fs.readFileSync(new URL('../world-110m.json', import.meta.url), 'utf8'));
 const countries = feature(topology, topology.objects.countries).features;
 const deployments = selectDeployments(reference);
 addJanuaryPositions(deployments, tracks);
-console.log(JSON.stringify(countFlows(deployments, countries), null, 2));
+process.stdout.write(JSON.stringify(countFlows(deployments, countries), null, 2) + '\n');
