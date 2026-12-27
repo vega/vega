@@ -17,6 +17,14 @@ on:
 permissions:
   contents: read
 
+# Cancel the previous run when a newer commit is pushed to the same pull request.
+# Pushes to main get a unique group so they are never cancelled. Calls from
+# another workflow (test-compat.yml) also get a unique group: the caller sets its
+# own concurrency, and sharing its group here would deadlock.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && !inputs.node_versions && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && !inputs.node_versions }}
+
 jobs:
   verify-actions-lock:
     if: ${{ github.event_name == 'pull_request' && !inputs.node_versions }}
@@ -143,8 +151,12 @@ jobs:
       - name: Check package contents
         run: node scripts/publish.js --check-pack
 
+      # Typecheck and lint don't depend on the Node version, and the Node 22 job
+      # already runs them, so skip them in Node compatibility runs.
       - name: Run typecheck
+        if: ${{ !inputs.node_versions }}
         run: npm run typecheck
 
       - name: Lint
+        if: ${{ !inputs.node_versions }}
         run: npm run lint

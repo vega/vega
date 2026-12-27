@@ -21,6 +21,11 @@ on:
 permissions:
   contents: read
 
+# Cancel the previous run when a newer commit is pushed to the same pull request.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   compatibility:
     uses: ./.github/workflows/test.yml
