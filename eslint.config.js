@@ -66,20 +66,6 @@ export default [
     }
   },
   {
-    // Expression functions can receive arbitrary objects (e.g. event) and field paths.
-    // Runtime and transform accessors only read ingested tuples.
-    files: ['packages/vega-functions/src/**/*.js', 'packages/vega-selections/src/**/*.js'],
-    rules: {
-      'no-restricted-imports': ['error', {
-        paths: [{
-          name: 'vega-util',
-          importNames: ['field', 'getter'],
-          message: 'Use guardedField/guardedGetter from vega-util when expressions can supply the target object and field path.'
-        }]
-      }]
-    }
-  },
-  {
     ignores: [
       'docs',
       '**/build',

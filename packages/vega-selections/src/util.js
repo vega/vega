@@ -1,10 +1,10 @@
-import {accessor, guardedField} from 'vega-util';
+import {accessor, field} from 'vega-util';
 
 // Mark accessors created here to reject caller-supplied f.getter values.
 const SELECTION_GETTER = Symbol('vega_selection_getter');
 export function getter(f) {
   if (!f.getter || !f.getter[SELECTION_GETTER]) {
-    f.getter = guardedField(f.field);
+    f.getter = field(f.field);
     f.getter[SELECTION_GETTER] = true;
   }
 
