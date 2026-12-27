@@ -6,7 +6,7 @@ import {DisallowedObjectProperties, error, hasOwnProperty, isFunction, isString}
 
 const nullProto = obj => Object.assign(Object.create(null), obj);
 
-const EventFunctions = ['view', 'item', 'group', 'xy', 'x', 'y'];
+const EventFunctions = ['item', 'group', 'xy', 'x', 'y'];
 const ConstantMap = nullProto(Constants);
 const OpMap = nullProto(Ops);
 const UnaryMap = nullProto(Unary);
