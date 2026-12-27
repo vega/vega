@@ -17,9 +17,9 @@ on:
 permissions:
   contents: read
 
-# Cancel superseded pull request runs. Pushes to main and calls from
-# test-compat.yml get a unique group instead. Sharing the caller's group
-# would deadlock.
+# Cancel superseded pull request runs, but give pushes to main and calls from
+# test-compat.yml a unique group instead because sharing the caller's group
+# would deadlock
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && !inputs.node_versions && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' && !inputs.node_versions }}
@@ -150,7 +150,7 @@ jobs:
       - name: Check package contents
         run: node scripts/publish.js --check-pack
 
-      # Compat runs skip these because results don't depend on the Node version.
+      # Compat runs skip these because results don't depend on the Node version
       - name: Run typecheck
         if: ${{ !inputs.node_versions }}
         run: npm run typecheck
