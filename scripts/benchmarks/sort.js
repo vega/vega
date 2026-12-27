@@ -5,24 +5,58 @@ const rowCount = 10_000;
 const groupSize = 100;
 const seed = 123_456_789;
 const comparisonPasses = 20;
-const fields = ['group', 'score'];
 const orders = ['ascending', 'descending'];
 
-export async function measureSortAndCompare(vega, logger) {
-  const rows = createRows(vega.randomLCG(seed));
-  // Half the pairs share a primary key, so comparing them requires the second field.
-  const partners = rows.map((row, i) => i % 2 === 0
-    ? {...row, score: (row.score + groupSize / 2) % groupSize}
-    : rows[(i + 1) % rowCount]);
+export function measureSortAndCompare(vega, logger) {
+  return measureFixture(vega, logger, {
+    suffix: '', scoreField: 'score', scoreFields: score => ({score})
+  });
+}
+
+export function measureMixedSortAndCompare(vega, logger) {
+  return measureFixture(vega, logger, {
+    suffix: '_number_string', scoreField: 'score',
+    scoreFields: (score, group) => ({score: mixedScore(score, group)})
+  });
+}
+
+export function measureNestedSortAndCompare(vega, logger) {
+  return measureFixture(vega, logger, {
+    suffix: '_number_string_nested', scoreField: 'metrics.score',
+    scoreFields: (score, group) => ({metrics: {score: mixedScore(score, group)}})
+  });
+}
+
+function mixedScore(score, group) {
+  const text = String(score).padStart(2, '0');
+  // Compare text labels within their own groups. Numeric strings and numbers
+  // in the other groups share the same ordering under JavaScript coercion.
+  if (group % 2 !== 0) return `score-${text}`;
+  return score < groupSize / 2 ? score : text;
+}
+
+async function measureFixture(vega, logger, {suffix, scoreField, scoreFields}) {
+  const fields = ['group', scoreField];
+  const createRow = id => {
+    const group = Math.floor(id / groupSize);
+    return {id, group, ...scoreFields(id % groupSize, group)};
+  };
+  const rows = createRows(vega.randomLCG(seed), createRow);
+  // Force a primary key tie in half the pairs to exercise the second field.
+  const partners = rows.map((row, i) => {
+    if (i % 2 !== 0) return rows[(i + 1) % rowCount];
+    const score = (row.id + groupSize / 2) % groupSize;
+    return createRow(row.group * groupSize + score);
+  });
   const expectedBefore = rows.reduce((count, row, i) => {
     const partner = partners[i];
     return count + Number(row.group < partner.group
-      || (row.group === partner.group && row.score > partner.score));
+      || (row.group === partner.group && row.id > partner.id));
   }, 0) * comparisonPasses;
 
-  const compareCodegen = measureCompare(createComparator(vega), rows, partners, expectedBefore);
+  const compareCodegen = measureCompare(createComparator(vega, fields), rows, partners, expectedBefore);
   const compareGeneric = measureCompare(
-    createComparator(vega, expressionInterpreter), rows, partners, expectedBefore
+    createComparator(vega, fields, expressionInterpreter), rows, partners, expectedBefore
   );
 
   const spec = {
@@ -32,26 +66,25 @@ export async function measureSortAndCompare(vega, logger) {
   };
   const options = {renderer: 'none', logger};
   const sortCodegen = await measureSort(
-    new vega.View(vega.parse(spec), options), rows
+    new vega.View(vega.parse(spec), options), rows, createRow
   );
   const sortGeneric = await measureSort(
-    new vega.View(vega.parse(spec, null, {ast: true}), {...options, expr: expressionInterpreter}), rows
+    new vega.View(vega.parse(spec, null, {ast: true}), {...options, expr: expressionInterpreter}),
+    rows, createRow
   );
 
   const timings = {
-    compare_calls_codegen: compareCodegen,
-    compare_calls_generic: compareGeneric,
-    collect_sort_insert_codegen: sortCodegen,
-    collect_sort_insert_generic: sortGeneric
+    [`compare_calls_codegen${suffix}`]: compareCodegen,
+    [`compare_calls_generic${suffix}`]: compareGeneric,
+    [`collect_sort_insert_codegen${suffix}`]: sortCodegen,
+    [`collect_sort_insert_generic${suffix}`]: sortGeneric
   };
   assert.ok(Object.values(timings).every(ms => Number.isFinite(ms) && ms > 0));
   return timings;
 }
 
-function createRows(random) {
-  const rows = Array.from({length: rowCount}, (_, id) => ({
-    id, group: Math.floor(id / groupSize), score: id % groupSize
-  }));
+function createRows(random, createRow) {
+  const rows = Array.from({length: rowCount}, (_, id) => createRow(id));
   for (let i = rows.length - 1; i > 0; --i) {
     const j = Math.floor(random() * (i + 1));
     [rows[i], rows[j]] = [rows[j], rows[i]];
@@ -59,7 +92,7 @@ function createRows(random) {
   return rows;
 }
 
-function createComparator(vega, expr) {
+function createComparator(vega, fields, expr) {
   const runtime = vega.runtimeContext(new vega.Dataflow(), vega.transforms, undefined, expr);
   return runtime.parseParameters({sort: {$compare: fields, $order: orders}}).sort;
 }
@@ -78,11 +111,11 @@ function measureCompare(compare, rows, partners, expectedBefore) {
   return elapsed;
 }
 
-async function measureSort(view, rows) {
+async function measureSort(view, rows, createRow) {
   try {
     await view.runAsync();
     assert.equal(view.data('rows').length, 0);
-    const batch = rows.map(row => ({...row}));
+    const batch = rows.map(row => createRow(row.id));
 
     const start = performance.now();
     await view.insert('rows', batch).runAsync();
