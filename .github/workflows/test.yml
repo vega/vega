@@ -53,6 +53,7 @@ jobs:
           fetch-depth: ${{ startsWith(github.head_ref, 'release-v') && '0' || '1' }}
 
       - name: Setup Node ${{ matrix.node }}
+        id: setup-node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
@@ -61,7 +62,10 @@ jobs:
       - name: Install Node dependencies
         env:
           DISABLE_POSTINSTALL_SCRIPT: 1
-        run: npm ci
+          NPM_CACHE_HIT: ${{ steps.setup-node.outputs.cache-hit || 'unknown' }}
+        run: |
+          printf 'npm download cache hit: %s\n' "$NPM_CACHE_HIT" >> "$GITHUB_STEP_SUMMARY"
+          npm ci --prefer-offline
 
       - name: Test release tooling
         run: node --test scripts/release/release.test.js
