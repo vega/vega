@@ -25,6 +25,7 @@
     "serve": "serve packages/vega/ -l 8080",
     "test": "npm run test:no-lint && npm run lint",
     "test:no-lint": "lerna run test --ignore vega-typings && lerna run test --scope vega-typings",
+    "test:built": "npm_config_ignore_scripts=true lerna run test --ignore vega-schema --ignore vega-typings && lerna run test --scope vega-typings",
     "test:coverage": "c8 npm run test:no-lint",
     "typecheck": "tsc",
     "lint": "eslint -c eslint.config.js .",
