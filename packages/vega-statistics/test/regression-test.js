@@ -91,6 +91,16 @@ tape('regressionPoly fits a polynomial regression model', t => {
   t.end();
 });
 
+tape('regressionLoess retains a single valid observation', t => {
+  const data = [[1, null], [2, 5], [NaN, 7]],
+        fit = vega.regressionLoess(data, x, y, 0.3);
+
+  t.equal(fit.length, 1);
+  t.equal(fit[0][0], 2);
+  closeTo(t, fit[0][1], 5);
+  t.end();
+});
+
 tape('regressionLoess averages fitted values for repeated x values', t => {
   const data = [[0, 2], [0, 3], [0, 9], [3, 8], [3, 7]],
         fit = vega.regressionLoess(data, d => d[0], d => d[1], 0.5);

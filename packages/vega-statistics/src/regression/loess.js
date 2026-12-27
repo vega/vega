@@ -11,7 +11,7 @@ const maxiters = 2;
 export default function(data, x, y, bandwidth) {
   const [xv, yv, ux, uy] = points(data, x, y, true),
         n = xv.length,
-        bw = Math.max(2, ~~(bandwidth * n)), // # nearest neighbors
+        bw = Math.min(n, Math.max(2, ~~(bandwidth * n))), // # nearest neighbors
         yhat = new Float64Array(n),
         residuals = new Float64Array(n),
         robustWeights = new Float64Array(n).fill(1);
