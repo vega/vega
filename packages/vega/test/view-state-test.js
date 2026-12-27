@@ -5,7 +5,7 @@ const runView = spec => new View(parse(spec), {renderer: 'none'}).runAsync();
 const values = data => data.map(d => d.value).sort((a, b) => a - b);
 const roundTrip = state => JSON.parse(JSON.stringify(state));
 
-tape('View restores rows hidden by a filter when state was saved', async t => {
+tape('View round-trips saved signals and data through JSON', async t => {
   const createView = () => runView({
     signals: [{name: 'threshold', value: 1}],
     data: [{
@@ -27,7 +27,7 @@ tape('View restores rows hidden by a filter when state was saved', async t => {
   t.deepEqual(values(target.data('table')), [3, 9], 'hidden row survives and initial row stays replaced');
 });
 
-tape('View restores trigger results without replaying the trigger', async t => {
+tape('View restores trigger-generated data without replaying triggers', async t => {
   const createView = () => runView({
     signals: [{name: 'pick', value: null}],
     data: [{name: 'picks', on: [{trigger: 'pick', insert: 'pick'}]}]
