@@ -1,12 +1,12 @@
 {
   "$schema": "https://vega.github.io/schema/vega/v6.json",
-  "description": "A Sankey diagram of fictional commutes by neighborhood and travel mode.",
+  "description": "A Sankey diagram of tagged ospreys and their January locations.",
   "width": 560,
   "height": 360,
-  "padding": {"left": 100, "right": 100, "top": 35, "bottom": 10},
+  "padding": 5,
   "title": {
-    "text": "How people travel to work",
-    "subtitle": "Fictional commutes by neighborhood and travel mode",
+    "text": "Osprey movements",
+    "subtitle": "Tagging regions and subsequent January locations",
     "anchor": "start"
   },
 
@@ -24,20 +24,7 @@
   "data": [
     {
       "name": "flows",
-      "values": [
-        {"source": "North", "target": "Walk", "value": 15},
-        {"source": "North", "target": "Bike", "value": 10},
-        {"source": "North", "target": "Transit", "value": 30},
-        {"source": "North", "target": "Car", "value": 25},
-        {"source": "Central", "target": "Walk", "value": 20},
-        {"source": "Central", "target": "Bike", "value": 15},
-        {"source": "Central", "target": "Transit", "value": 40},
-        {"source": "Central", "target": "Car", "value": 15},
-        {"source": "South", "target": "Walk", "value": 5},
-        {"source": "South", "target": "Bike", "value": 10},
-        {"source": "South", "target": "Transit", "value": 25},
-        {"source": "South", "target": "Car", "value": 30}
-      ],
+      "url": "data/osprey-migration.json",
       "transform": [
         {
           "type": "aggregate", "groupby": ["source", "target"],
@@ -95,20 +82,20 @@
       "domain": [0, {"signal": "data('total')[0].value"}], "range": [0, {"signal": "height"}]
     },
     {
-      "name": "color", "type": "ordinal", "domain": ["Central", "North", "South"],
+      "name": "color", "type": "ordinal", "domain": ["East", "Midwest", "West"],
       "range": ["#4c78a8", "#f58518", "#54a24b"]
     }
   ],
 
   "marks": [
     {
-      "type": "path", "name": "links", "from": {"data": "flows"},
+      "type": "path", "name": "links", "from": {"data": "flows"}, "clip": true,
       "encode": {
         "update": {
           "stroke": {"scale": "color", "field": "source"},
           "strokeWidth": {"signal": "scale('y', datum.value) - scale('y', 0)"},
           "strokeOpacity": {"signal": "!hover || (hover.side === 'source' ? datum.source === hover.name : datum.target === hover.name) ? 0.65 : 0.08"},
-          "tooltip": {"signal": "{'Neighborhood': datum.source, 'Travel mode': datum.target, 'Commuters': datum.value}"}
+          "tooltip": {"signal": "{'Tagged region': datum.source, 'January location': datum.target, 'Ospreys': datum.value}"}
         }
       },
       "transform": [
@@ -130,7 +117,7 @@
           "y2": {"scale": "y", "field": "y1"},
           "fill": {"signal": "datum.side === 'source' ? scale('color', datum.name) : '#555'"},
           "stroke": {"value": "white"},
-          "tooltip": {"signal": "{'Group': datum.name, 'Commuters': datum.value}"}
+          "tooltip": {"signal": "{'Group': datum.name, 'Ospreys': datum.value}"}
         }
       }
     },
@@ -153,7 +140,7 @@
       "encode": {
         "update": {
           "x": {"value": 0}, "y": {"value": -12},
-          "text": {"value": "Neighborhood"}, "fontWeight": {"value": "bold"},
+          "text": {"value": "Tagged region"}, "fontWeight": {"value": "bold"},
           "fontSize": {"value": 12}, "fill": {"value": "#333"}
         }
       }
@@ -163,7 +150,7 @@
       "encode": {
         "update": {
           "x": {"signal": "width"}, "y": {"value": -12}, "align": {"value": "right"},
-          "text": {"value": "Travel mode"}, "fontWeight": {"value": "bold"},
+          "text": {"value": "January location"}, "fontWeight": {"value": "bold"},
           "fontSize": {"value": 12}, "fill": {"value": "#333"}
         }
       }

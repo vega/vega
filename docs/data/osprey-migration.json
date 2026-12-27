@@ -1,0 +1,37 @@
+[
+  {
+    "source": "East",
+    "target": "Caribbean",
+    "value": 2
+  },
+  {
+    "source": "East",
+    "target": "South America",
+    "value": 13
+  },
+  {
+    "source": "East",
+    "target": "United States",
+    "value": 2
+  },
+  {
+    "source": "Midwest",
+    "target": "Central America",
+    "value": 3
+  },
+  {
+    "source": "Midwest",
+    "target": "South America",
+    "value": 2
+  },
+  {
+    "source": "West",
+    "target": "Central America",
+    "value": 1
+  },
+  {
+    "source": "West",
+    "target": "Mexico",
+    "value": 2
+  }
+]
