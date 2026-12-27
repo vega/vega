@@ -7,8 +7,7 @@ export interface FieldOptions {
 }
 
 /**
- * Uses unguarded property reads by default.
- * Use {@link guardedField} when expressions supply both the object and field path.
+ * Creates a field accessor using guarded property-path reads by default.
  */
 export default function field(field: string, name?: string, opt?: FieldOptions): Accessor {
   const path = splitAccessPath(field);

@@ -1,11 +1,11 @@
 import tape from 'tape';
 import {JSDOM} from 'jsdom';
-import {guardedField, guardedGetter, isBlockedValue} from 'vega-util';
+import {field, isBlockedValue} from 'vega-util';
 
 const page = new JSDOM('<body><div id="el"></div></body>', {url: 'https://unit.test/'});
 const frame = new JSDOM('<body></body>', {url: 'https://unit.test/frame'});
 
-tape('guarded paths reject JSDOM windows, documents, and nodes', t => {
+tape('field accessors omit JSDOM windows, documents, nodes, and storage', t => {
   const {window} = page, {document} = window;
   const cases = [
     ['window', window],
@@ -19,14 +19,14 @@ tape('guarded paths reject JSDOM windows, documents, and nodes', t => {
     ['second storage', frame.window.localStorage]
   ];
   for (const [label, value] of cases) {
-    t.equal(guardedGetter(['x'])({x: value}), undefined, `${label} rejected by guardedGetter`);
-    t.equal(isBlockedValue(value), true, `${label} rejected by isBlockedValue`);
+    t.equal(field('x')({x: value}), undefined, `${label} omitted by field`);
+    t.equal(isBlockedValue(value), true, `${label} flagged by isBlockedValue`);
   }
   t.equal(isBlockedValue({nodeType: 2, nodeName: 'router-7'}), false, 'DOM-like data permitted');
   t.end();
 });
 
-tape('guarded paths stop at nodes and windows', t => {
+tape('field paths stop at nodes and windows', t => {
   const {window} = page, {document} = window;
   const el = document.getElementById('el');
   document.MARKER = 'doc-marker';
@@ -34,15 +34,15 @@ tape('guarded paths stop at nodes and windows', t => {
   window.name = 'win-marker';
   const event = {view: window, target: el, clientX: 7};
 
-  t.equal(guardedField('view.name')(event), undefined, 'window step blocked');
-  t.equal(guardedField('target.MARKER')(event), undefined, 'element step blocked');
-  t.equal(guardedField('MARKER')(document), undefined, 'document root blocked');
-  t.equal(guardedField('name')(window), undefined, 'window root blocked');
-  t.equal(guardedField('clientX')(event), 7, 'ordinary field read works');
+  t.equal(field('view.name')(event), undefined, 'window step omitted');
+  t.equal(field('target.MARKER')(event), undefined, 'element step omitted');
+  t.equal(field('MARKER')(document), undefined, 'document root omitted');
+  t.equal(field('name')(window), undefined, 'window root omitted');
+  t.equal(field('clientX')(event), 7, 'ordinary field read works');
   t.end();
 });
 
-tape('guarded paths reject JSDOM nodes with shadowed DOM properties', t => {
+tape('field paths omit JSDOM nodes with shadowed DOM properties', t => {
   const {document} = page.window;
   const form = document.createElement('form');
   const input = document.createElement('input');
@@ -58,9 +58,9 @@ tape('guarded paths reject JSDOM nodes with shadowed DOM properties', t => {
   Object.defineProperty(frameForm, 'ownerDocument', {value: frameInput});
 
   for (const [label, node] of [['form', form], ['second-realm form', frameForm]]) {
-    t.equal(guardedGetter(['x'])({x: node}), undefined, `${label} value rejected`);
-    t.equal(guardedField('target.MARKER')({target: node}), undefined, `${label} path rejected`);
-    t.equal(isBlockedValue(node), true, `${label} rejected by isBlockedValue`);
+    t.equal(field('x')({x: node}), undefined, `${label} value omitted`);
+    t.equal(field('target.MARKER')({target: node}), undefined, `${label} path omitted`);
+    t.equal(isBlockedValue(node), true, `${label} flagged by isBlockedValue`);
   }
   t.end();
 });
