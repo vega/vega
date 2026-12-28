@@ -77,6 +77,8 @@ Transforms for calculating spatial coordinates to achieve various layouts.
 - [`label`](label) - Compute text position and opacity to label a chart. {% include tag ver="5.16" %}
 - [`linkpath`](linkpath) - Route visual links between node elements.
 - [`pie`](pie) - Compute angular layout for pie and donut charts.
+- [`sankey`](sankey) - Compute node positions for a Sankey diagram. {% include tag ver="6.5" %}
+- [`sankeylinks`](sankeylinks) - Generate the links of a Sankey diagram. {% include tag ver="6.5" %}
 - [`stack`](stack) - Compute stacked layouts for groups of values.
 - [`voronoi`](voronoi) - Compute a Voronoi diagram for a set of points.
 - [`wordcloud`](wordcloud) - Compute a word cloud layout of text strings.
