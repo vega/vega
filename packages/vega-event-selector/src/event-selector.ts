@@ -53,7 +53,7 @@ let DEFAULT_SOURCE: string,
  * Parse an event selector string.
  * Returns an array of event stream definitions.
  */
-export default function(
+export default function eventSelector(
   selector: string,
   source?: string | null,
   marks?: object | null

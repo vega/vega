@@ -1,6 +1,11 @@
 import tape from 'tape';
 import * as vega from 'vega-event-selector';
 
+tape('Parser preserves the exported function name', t => {
+  t.equal(vega.parseSelector.name, 'eventSelector');
+  t.end();
+});
+
 tape('Parser parses event parseSelector strings', t => {
   let events;
 
