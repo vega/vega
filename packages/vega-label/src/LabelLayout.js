@@ -5,6 +5,7 @@ import placeAreaLabelNaive from './util/placeAreaLabel/placeNaive.js';
 import placeAreaLabelReducedSearch from './util/placeAreaLabel/placeReducedSearch.js';
 import placeAreaLabelFloodFill from './util/placeAreaLabel/placeFloodFill.js';
 import placeMarkLabel from './util/placeMarkLabel.js';
+import {rotatedSize} from './util/rotatedSize.js';
 
 // 8-bit representation of anchors
 const TOP    = 0x0,
@@ -49,30 +50,40 @@ export default function(texts, size, compare, offset, anchor,
         infPadding = padding === null || padding === Infinity,
         isNaiveGroupArea = isGroupArea && method === 'naive';
 
-  let maxTextWidth = -1,
-      maxTextHeight = -1;
-
   // prepare text mark data for placing
   const data = texts.map(d => {
-    const textWidth = infPadding ? textMetrics.width(d, d.text) : undefined;
-    maxTextWidth = Math.max(maxTextWidth, textWidth);
-    maxTextHeight = Math.max(maxTextHeight, d.fontSize);
+    // boundary is [x1, xc, x2, y1, yc, y2]: the base mark's bounds and center,
+    // or the data point for line/area marks
+    const b = boundary(d),
+          [, xc, , , yc] = b;
 
     return {
       datum: d,
       opacity: 0,
-      x: undefined,
-      y: undefined,
-      align: undefined,
-      baseline: undefined,
-      boundary: boundary(d),
-      textWidth
+      // fallback anchor for labels that cannot be placed; overwritten on
+      // success so hidden items do not add layout bounds at the group origin
+      x: xc,
+      y: yc,
+      align: 'center',
+      baseline: 'middle',
+      boundary: b
     };
   });
 
-  padding = (padding === null || padding === Infinity)
-    ? Math.max(maxTextWidth, maxTextHeight) + Math.max(...offset)
-    : padding;
+  if (infPadding) {
+    let maxExtent = 0;
+    for (const d of data) {
+      const rawWidth = textMetrics.width(d.datum, d.datum.text),
+            rawHeight = d.datum.fontSize,
+            angle = isGroupArea ? 0 : d.datum.angle % 360 || 0;
+      d.textWidth = rawWidth;
+      const [boxWidth, boxHeight] = angle
+        ? rotatedSize(rawWidth, rawHeight, angle)
+        : [rawWidth, rawHeight];
+      maxExtent = Math.max(maxExtent, boxWidth, boxHeight);
+    }
+    padding = maxExtent + Math.max(...offset);
+  }
   const $ = scaler(size[0], size[1], padding);
 
   let bitmaps;

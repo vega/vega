@@ -1,16 +1,17 @@
-import {SQRT2, SQRT2PI} from './constants.js';
-import {random} from './random.js';
+import {Sqrt2, Sqrt2Pi} from './constants.js';
+import {random, randomVersion} from './random.js';
 
-let nextSample = NaN;
+// The second Box-Muller sample is valid only until the next setRandom call.
+let nextSample, sampleVersion = -1;
 
 export function sampleNormal(mean, stdev) {
   mean = mean || 0;
   stdev = stdev == null ? 1 : stdev;
 
   let x = 0, y = 0, rds, c;
-  if (nextSample === nextSample) {
+  if (sampleVersion === randomVersion) {
     x = nextSample;
-    nextSample = NaN;
+    sampleVersion = -1;
   } else {
     do {
       x = random() * 2 - 1;
@@ -20,6 +21,7 @@ export function sampleNormal(mean, stdev) {
     c = Math.sqrt(-2 * Math.log(rds) / rds); // Box-Muller transform
     x *= c;
     nextSample = y * c;
+    sampleVersion = randomVersion;
   }
   return mean + x * stdev;
 }
@@ -27,7 +29,7 @@ export function sampleNormal(mean, stdev) {
 export function densityNormal(value, mean, stdev) {
   stdev = stdev == null ? 1 : stdev;
   const z = (value - (mean || 0)) / stdev;
-  return Math.exp(-0.5 * z * z) / (stdev * SQRT2PI);
+  return Math.exp(-0.5 * z * z) / (stdev * Sqrt2Pi);
 }
 
 // Approximation from West (2009)
@@ -76,7 +78,7 @@ export function cumulativeNormal(value, mean, stdev) {
 // Approximation of Probit function using inverse error function.
 export function quantileNormal(p, mean, stdev) {
   if (p < 0 || p > 1) return NaN;
-  return (mean || 0) + (stdev == null ? 1 : stdev) * SQRT2 * erfinv(2 * p - 1);
+  return (mean || 0) + (stdev == null ? 1 : stdev) * Sqrt2 * erfinv(2 * p - 1);
 }
 
 // Approximate inverse error function. Implementation from "Approximating

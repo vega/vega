@@ -13,6 +13,92 @@ function scale(params) {
   return e ? error(e) : s.value;
 }
 
+tape('Scale copies array values without invoking their methods', async t => {
+  let calls = 0;
+  const ownSlice = function() {
+        ++calls;
+        return Array.prototype.slice.apply(this, arguments);
+      },
+      withSlice = array => { array.slice = ownSlice; return array; };
+
+  // array-like values convert to plain arrays. Own methods never run.
+  const s = scale({
+    type: 'linear',
+    domain: {0: 1, 1: 9.5, length: 2, slice: ownSlice},
+    range: {0: 9, 1: 0, length: 2, slice: ownSlice},
+    reverse: true
+  });
+  t.equal(calls, 0, 'array-like own slice is not invoked');
+  t.deepEqual(s.domain(), [0, 9.5]);
+  t.deepEqual(s.range(), [0, 9]);
+
+  // signal-resolved values arrive by reference. The scale copies them itself.
+  const fromSignal = async (type, param, value, extra) => {
+    const df = new Dataflow(),
+          sig = df.add(0),
+          op = df.add(encode.scale, Object.assign({type}, extra, {[param]: sig}));
+    await df.update(sig, value).runAsync();
+    return op.value;
+  };
+
+  const s1 = await fromSignal('linear', 'domain', withSlice([1, 9]));
+  t.equal(calls, 0, 'signal domain own slice is not invoked');
+  t.deepEqual(s1.domain(), [0, 9]);
+
+  const bins = withSlice([0, 10]);
+  const s2 = await fromSignal('bin-ordinal', 'bins', bins, {domain: ['a', 'b']});
+  t.notOk(s2.bins === bins, 'signal bins value is copied');
+
+  // object bins keep generating their own boundary array
+  t.deepEqual(
+    scale({type: 'bin-ordinal', bins: {start: 0, stop: 10, step: 5}, domain: ['a', 'b']}).bins,
+    [0, 5, 10]
+  );
+
+  // typed arrays keep working
+  t.deepEqual(
+    scale({type: 'linear', domain: new Float64Array([1, 9])}).domain(),
+    [0, 9]
+  );
+  t.deepEqual(
+    scale({type: 'linear', domain: [0, 10], range: new Float64Array([0, 100])})(5),
+    50
+  );
+
+  // schemeExtent is an array parameter
+  const schemeExtent = {0: 0, 1: 1, length: 2, slice: ownSlice};
+  scale({type: 'sequential', scheme: 'viridis', schemeExtent, reverse: true});
+  t.equal(calls, 0, 'schemeExtent own slice is not invoked');
+
+  t.end();
+});
+
+tape('Scale rejects values with array or plain object shapes only', t => {
+  // plain objects without own functions reach the consumers, which enforce
+  // each parameter's documented form
+  for (const params of [
+    {type: 'linear', domain: {a: 1}},
+    {type: 'linear', domain: 5},
+    {type: 'linear', domain: [0, 1], domainRaw: {a: 1}},
+    {type: 'linear', domain: [0, 1], range: {a: 1}},
+    {type: 'ordinal', scheme: 5},
+    {type: 'sequential', scheme: 'viridis', schemeExtent: {a: 1}}
+  ]) {
+    t.throws(() => scale(params), /must be an array/, JSON.stringify(params));
+  }
+
+  // objects with own function properties are rejected at the boundary
+  let calls = 0;
+  const scheme = {toLowerCase() { ++calls; return 'category10'; }};
+  t.throws(() => scale({type: 'ordinal', scheme}), /must be an array or plain object/);
+  t.equal(calls, 0, 'scheme own toLowerCase is not invoked');
+
+  const domain = {a: 1, slice() { ++calls; return [0, 1]; }};
+  t.throws(() => scale({type: 'linear', domain}), /must be an array or plain object/);
+  t.equal(calls, 0, 'domain own slice is not invoked');
+  t.end();
+});
+
 tape('Scale respects domain configuration', t => {
   var s, params = {
     type: 'linear',

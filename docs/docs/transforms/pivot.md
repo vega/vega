@@ -57,6 +57,6 @@ produces the output:
 [
   {"country": "Norway",  "gold": 14, "silver": 14, "bronze": 11},
   {"country": "Germany", "gold": 14, "silver": 10, "bronze":  7},
-  {"country": "Canada",  "gold": 11, "silver":  8, "bronze": 10},
+  {"country": "Canada",  "gold": 11, "silver":  8, "bronze": 10}
 ]
 ```

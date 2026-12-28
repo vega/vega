@@ -120,6 +120,58 @@ tape('Label performs label layout over input points', t => {
   t.end();
 });
 
+tape('Label places rotated text to the right of a point', t => {
+  const df = new Dataflow(),
+        c0 = df.add(Collect),
+        x = 20,
+        y = 50,
+        offset = 4,
+        fontSize = 10;
+
+  df.add(Label, {
+    size: [40, 100],
+    anchor: ['right'],
+    offset: [offset],
+    avoidBaseMark: false,
+    pulse: c0
+  });
+
+  df.pulse(c0, changeset().insert({
+    text: 'Rotated label', x, y, fontSize, angle: 90
+  })).run();
+
+  const [label] = c0.value;
+  t.equal(label.opacity, 1);
+  t.equal(label.align, 'center');
+  t.equal(label.baseline, 'middle');
+  closeTo(t, label.x, x + offset + fontSize / 2);
+  closeTo(t, label.y, y);
+  t.end();
+});
+
+tape('Label permits angled labels outside the plot when padding is null', t => {
+  const df = new Dataflow(),
+        c0 = df.add(Collect);
+
+  df.add(Label, {
+    size: [100, 160],
+    anchor: ['left'],
+    offset: [4],
+    padding: null,
+    avoidBaseMark: false,
+    pulse: c0
+  });
+
+  df.pulse(c0, changeset().insert({
+    text: 'M', x: 0, y: 80, fontSize: 40, angle: 45
+  })).run();
+
+  const [label] = c0.value;
+  t.equal(label.opacity, 1);
+  t.ok(label.x < 0);
+  t.end();
+});
+
 tape('Label performs label layout with base mark reactive geometry', t => {
   function data() {
     return [
@@ -433,6 +485,66 @@ tape('Label performs label layout over input multiple points outside of chart\'s
   t.equal(out[1].align, 'right');
   t.equal(out[1].baseline, 'middle');
   t.equal(out[1].opacity, 1);
+
+  t.end();
+});
+tape('Label avoids previously placed labels for inside anchors', t => {
+  function data() {
+    const mk = id => ({
+      text: id, fontSize: 10,
+      datum: {
+        x: 10, y: 10, width: 80, height: 20, fill: '#ddd',
+        bounds: new Bounds().set(10, 10, 90, 30),
+        mark: {marktype: 'rect'}
+      }
+    });
+    return [mk('first'), mk('second')];
+  }
+
+  const df = new Dataflow(),
+        c0 = df.add(Collect),
+        lb = df.add(Label, {
+          size: [100, 40],
+          anchor: ['middle'],
+          offset: [1],
+          pulse: c0
+        });
+
+  df.pulse(c0, changeset().insert(data())).run();
+  t.equal(lb.stamp, df.stamp());
+  const out = c0.value;
+  t.equal(out.length, 2);
+  t.equal(out[0].opacity, 1);
+  t.equal(out[1].opacity, 0);
+
+  t.end();
+});
+
+tape('Label gives unplaced labels a position at the base mark center', t => {
+  function data() {
+    return [
+      {text: 'foo', x: 20, y: 15, fontSize: 10},
+      {text: 'bar', x: 20, y: 15, fontSize: 10}
+    ];
+  }
+
+  const df = new Dataflow(),
+        c0 = df.add(Collect);
+  df.add(Label, {
+    size: [50, 30],
+    anchor: ['left'],
+    offset: [2],
+    pulse: c0
+  });
+
+  df.pulse(c0, changeset().insert(data())).run();
+  const out = c0.value;
+  t.equal(out[0].opacity, 1);
+  t.equal(out[1].opacity, 0);
+  closeTo(t, out[1].x, 20);
+  closeTo(t, out[1].y, 15);
+  t.equal(out[1].align, 'center');
+  t.equal(out[1].baseline, 'middle');
 
   t.end();
 });

@@ -1,5 +1,11 @@
 import {array16, array32, array8} from './arrays.js';
 
+const BITMAPS = new WeakSet();
+
+export function isBitmaps(value) {
+  return BITMAPS.has(value);
+}
+
 /**
  * Maintains CrossFilter state.
  */
@@ -11,7 +17,7 @@ export default function Bitmaps() {
       curr = array(0, width),
       prev = array(0, width);
 
-  return {
+  const bitmaps = {
     data: () => data,
 
     seen: () => (seen = lengthen(seen, data.length)),
@@ -79,6 +85,8 @@ export default function Bitmaps() {
       }
     }
   };
+  BITMAPS.add(bitmaps);
+  return bitmaps;
 }
 
 function lengthen(array, length, copy) {

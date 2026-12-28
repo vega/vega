@@ -67,6 +67,20 @@ function getField(_) {
   return t => t ? f(t) : NaN;
 }
 
+// Preserve __proto__ as data rather than changing the tuple's prototype.
+function setField(t, key, value) {
+  if (key === '__proto__') {
+    Object.defineProperty(t, key, {
+      value,
+      enumerable: true,
+      writable: true,
+      configurable: true
+    });
+  } else {
+    t[key] = value;
+  }
+}
+
 inherits(Impute, Transform, {
   transform(_, pulse) {
     var out = pulse.fork(pulse.ALL),
@@ -92,9 +106,9 @@ inherits(Impute, Transform, {
         kVal = groups.domain[j];
 
         t = {_impute: true};
-        for (i=0, n=gVals.length; i<n; ++i) t[gNames[i]] = gVals[i];
-        t[kName] = kVal;
-        t[fName] = Number.isNaN(value) ? (value = impute(group, field)) : value;
+        for (i=0, n=gVals.length; i<n; ++i) setField(t, gNames[i], gVals[i]);
+        setField(t, kName, kVal);
+        setField(t, fName, Number.isNaN(value) ? (value = impute(group, field)) : value);
 
         curr.push(ingest(t));
       }
@@ -113,8 +127,9 @@ function partition(data, groupby, key, keyvals) {
   var get = f => f(t),
       groups = [],
       domain = keyvals ? keyvals.slice() : [],
-      kMap = {},
-      gMap = {}, gVals, gKey,
+      // Data keys must not resolve inherited properties.
+      kMap = Object.create(null),
+      gMap = Object.create(null), gVals, gKey,
       group, i, j, k, n, t;
 
   domain.forEach((k, i) => kMap[k] = i + 1);

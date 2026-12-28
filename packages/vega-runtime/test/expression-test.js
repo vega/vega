@@ -54,3 +54,150 @@ tape('Parser parses expressions', t => {
 
   t.end();
 });
+
+tape('Runtime parameter parsing and encode ignore inherited prototype properties', t => {
+  let executed = false;
+  globalThis.__vegaRuntimeProtoGuardTest = () => { executed = true; };
+
+  Object.defineProperty(Object.prototype, '__vegaRuntimeInherited', {
+    value: ['input'],
+    enumerable: true,
+    configurable: true,
+    writable: true
+  });
+  Object.defineProperty(Array.prototype, '$expr', {
+    value: {marktype: 'rect', channels: {}},
+    enumerable: true,
+    configurable: true,
+    writable: true
+  });
+  Object.defineProperty(Array.prototype, 'code', {
+    value: '(globalThis.__vegaRuntimeProtoGuardTest())',
+    enumerable: true,
+    configurable: true,
+    writable: true
+  });
+
+  try {
+    const spec = {
+      operators: [
+        {id: 0, type: 'Operator', value: 1},
+        {
+          id: 1,
+          type: 'Encode',
+          params: {
+            encoders: {
+              $encode: {
+                enter: {
+                  $expr: {
+                    marktype: 'rect',
+                    channels: {
+                      x: {code: '10'}
+                    }
+                  },
+                  $fields: []
+                }
+              }
+            }
+          }
+        }
+      ]
+    };
+
+    const df = new Dataflow();
+    const ctx = runtime.context(df, {
+      ...transforms,
+      encode: class DummyEncode {
+        constructor(params) {
+          this.params = params;
+        }
+      }
+    });
+    const parsedParams = ctx.parseParameters(spec.operators[1].params);
+    t.equal(Object.prototype.hasOwnProperty.call(parsedParams, '__vegaRuntimeInherited'), false);
+    t.equal(Object.prototype.hasOwnProperty.call(parsedParams.encoders, '__vegaRuntimeInherited'), false);
+
+    const item = {datum: {}};
+    parsedParams.encoders.enter(item, {});
+    t.equal(item.x, 10);
+    t.equal(executed, false);
+
+    // Context.add must also ignore inherited keys on spec.data
+    ctx.parse({
+      operators: [
+        {id: 0, type: 'Collect', data: {src: ['input']}}
+      ]
+    });
+    t.equal(Object.prototype.hasOwnProperty.call(ctx.data, 'src'), true);
+    t.equal(Object.prototype.hasOwnProperty.call(ctx.data, '__vegaRuntimeInherited'), false);
+    t.equal(Object.prototype.__vegaRuntimeInherited.input, undefined);
+  } finally {
+    delete Object.prototype.__vegaRuntimeInherited;
+    delete Array.prototype.$expr;
+    delete Array.prototype.code;
+    delete globalThis.__vegaRuntimeProtoGuardTest;
+  }
+
+  t.end();
+});
+
+tape('Compiled expressions shadow unbound argument names against globals', t => {
+  const names = ['event', 'datum', 'item'];
+  const saved = names.map(name => [
+    name,
+    Object.prototype.hasOwnProperty.call(globalThis, name),
+    globalThis[name]
+  ]);
+
+  try {
+    const sentinel = {tag: 'global'};
+    for (const name of names) globalThis[name] = sentinel;
+
+    const ctx = runtime.context(new Dataflow(), transforms);
+    const opEvent = ctx.operatorExpression({code: 'event'});
+    const opDatum = ctx.operatorExpression({code: 'datum'});
+    const opItem = ctx.operatorExpression({code: 'item'});
+    const paramEvent = ctx.parameterExpression({code: 'event'});
+    const paramItem = ctx.parameterExpression({code: 'item'});
+    const evtDatum = ctx.eventExpression({code: 'datum'});
+    const evtItem = ctx.eventExpression({code: 'item'});
+    const evtVal = ctx.eventExpression({code: 'event'});
+    const handlerItem = ctx.handlerExpression({code: 'item'});
+    const handlerDatum = ctx.handlerExpression({code: 'datum'});
+    const enc = ctx.encodeExpression({
+      marktype: 'rect',
+      channels: {
+        x: {code: 'event'},
+        y: {code: 'datum.v'},
+        w: {code: 'item.tag'}
+      }
+    });
+
+    t.equal(opEvent({}), undefined, 'operator does not read global event');
+    t.equal(opDatum({}), undefined, 'operator does not read global datum');
+    t.equal(opItem({}), undefined, 'operator does not read global item');
+    t.equal(paramEvent({}, {}), undefined, 'parameter does not read global event');
+    t.equal(paramItem({}, {}), undefined, 'parameter does not read global item');
+    t.equal(evtDatum({}), undefined, 'event expr does not read global datum');
+    t.equal(evtItem({}), undefined, 'event expr does not read global item');
+    t.equal(handlerItem({}, {item: {datum: {v: 7}}}), undefined, 'handler does not read global item');
+
+    // Controls: bound parameters still resolve normally
+    const localEvt = {type: 'click', item: {datum: {v: 7}}};
+    t.equal(evtVal(localEvt), localEvt, 'event expr receives event argument');
+    t.deepEqual(handlerDatum({}, localEvt), {v: 7}, 'handler binds datum from event.item');
+
+    const item = {tag: 'ok', datum: {v: 42}};
+    enc(item, {});
+    t.equal(item.x, undefined, 'encode does not read global event');
+    t.equal(item.y, 42, 'encode binds datum from item.datum');
+    t.equal(item.w, 'ok', 'encode binds item argument');
+  } finally {
+    for (const [name, had, prev] of saved) {
+      if (had) globalThis[name] = prev;
+      else delete globalThis[name];
+    }
+  }
+
+  t.end();
+});

@@ -1,4 +1,5 @@
 import {PreFacet, Sieve} from '../../transforms.js';
+import {subflowDirective} from '../../directives.js';
 
 export default function(spec, scope, input) {
   const op = scope.add(PreFacet({pulse: input.pulse})),
@@ -8,7 +9,5 @@ export default function(spec, scope, input) {
   subscope.addSignal('parent', null);
 
   // parse group mark subflow
-  op.params.subflow = {
-    $subflow: subscope.parse(spec).toRuntime()
-  };
+  op.params.subflow = subflowDirective(subscope.parse(spec).toRuntime());
 }

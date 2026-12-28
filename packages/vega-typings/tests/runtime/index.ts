@@ -106,3 +106,17 @@ function serverSideApi() {
       console.error(err);
     });
 }
+
+function viewWithLocale() {
+  // the locale option takes the same definitions as the locale of a spec
+  const _view = new vega.View(vega.parse(histogram), {
+    locale: {
+      number: {
+        decimal: ',',
+        thousands: '.',
+        grouping: [3],
+        currency: ['', ' €']
+      }
+    }
+  });
+}

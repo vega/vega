@@ -46,3 +46,44 @@ tape('Parameters handles parameter values', t => {
 
   t.end();
 });
+
+tape('Parameters rejects disallowed output names in as parameter', t => {
+  const p = new vega.Parameters;
+
+  // cache does not collide with inherited Object.prototype keys
+  t.equal(p.modified('toString'), false);
+
+  // legitimate scalar, array, and null values (including constructor/prototype data fields) succeed
+  for (const ok of ['value', 'constructor', 'prototype']) {
+    p.set('as', -1, ok);
+    t.equal(p.as, ok);
+  }
+  p.set('as', -1, ['a', null, 'b']);
+  t.deepEqual(p.as, ['a', null, 'b']);
+  p.set('as', 1, 'c');
+  t.deepEqual(p.as, ['a', 'c', 'b']);
+  p.set('as', -1, null);
+  t.equal(p.as, null);
+
+  // disallowed scalar names throw without mutating existing value
+  p.set('as', -1, 'safe');
+  for (const bad of ['__proto__', 'toString', 'hasOwnProperty', 'then', 'toJSON']) {
+    t.throws(() => p.set('as', -1, bad), /Illegal property/);
+  }
+  t.equal(p.as, 'safe');
+
+  // disallowed array elements throw without mutating existing value
+  p.set('as', -1, ['x', 'y']);
+  t.throws(() => p.set('as', -1, ['x', '__proto__']), /Illegal property/);
+  t.throws(() => p.set('as', 1, '__proto__'), /Illegal property/);
+  t.throws(() => p.set('as', 1, ['__proto__']), /Illegal property/);
+  t.deepEqual(p.as, ['x', 'y']);
+
+  // non-string objects are rejected without invoking toString
+  let coerced = 0;
+  const obj = { toString() { ++coerced; return '__proto__'; } };
+  t.throws(() => p.set('as', -1, obj), /Illegal property/);
+  t.equal(coerced, 0);
+
+  t.end();
+});

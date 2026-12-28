@@ -1,4 +1,5 @@
 import tape from 'tape';
+import { accessor } from 'vega-util';
 import { scale, tickCount, tickValues, validTicks } from '../index.js';
 import {timeInterval} from 'vega-time';
 
@@ -124,5 +125,25 @@ tape('tickCount does not enforce minStep for log and time scales', t => {
     [0, 6, 12, 18, 24].map(h => Date.UTC(2020, 0, 1, h))
   );
 
+  t.end();
+});
+
+tape('tickCount validates interval objects and accessor functions', t => {
+  const s = scale('time')().domain([new Date(2020, 0, 1), new Date(2020, 6, 1)]);
+  let calls = 0;
+  const cb = () => (++calls, []);
+
+  for (const bad of [{interval: {range: cb}}, {interval: 'month', step: {valueOf: cb}}, {range: cb}, cb]) {
+    t.throws(() => tickCount(s, bad), /Invalid tick count specifier/);
+  }
+  t.equal(calls, 0);
+
+  t.equal(typeof tickCount(s, {interval: 'month', step: 2}), 'function');
+  t.equal(tickCount(s, {interval: null, step: 2}), null);
+  t.ok(tickValues(s, tickCount(s, {interval: null, step: 2})).length > 0);
+  t.equal(tickCount(s, {interval: undefined, step: 2}), undefined);
+  const floor = accessor(d => d);
+  t.equal(tickCount(s, floor), undefined);
+  t.ok(tickValues(s, tickCount(s, floor)).length > 0);
   t.end();
 });

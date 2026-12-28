@@ -21,7 +21,7 @@ export interface FastMap<T = unknown> {
 export default function fastmap<T = unknown>(
   input?: Record<string, T>
 ): FastMap<T> {
-  let obj: Record<string, T | typeof NULL> = {},
+  let obj: Record<string, T | typeof NULL> = Object.create(null),
     test: ((value: T) => boolean) | undefined;
 
   function has(key: string): boolean {
@@ -54,7 +54,7 @@ export default function fastmap<T = unknown>(
     },
     clear(): void {
       map.size = map.empty = 0;
-      map.object = obj = {};
+      map.object = obj = Object.create(null);
     },
     /** See the FastMap interface for the expected return type, which depends on whether a function is provided */
     test(fn?: (value: T) => boolean): any {
@@ -66,7 +66,7 @@ export default function fastmap<T = unknown>(
       }
     },
     clean(): void {
-      const next: Record<string, T | typeof NULL> = {};
+      const next: Record<string, T | typeof NULL> = Object.create(null);
       let size = 0;
       for (const key in obj) {
         const value = obj[key];

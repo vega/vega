@@ -1,6 +1,6 @@
 import {max} from 'd3-array';
 import {rgb} from 'd3-color';
-import {canvas} from 'vega-canvas';
+import {canvas, createCanvasHandle} from 'vega-canvas';
 import {Transform} from 'vega-dataflow';
 import {
   accessorFields, constant, extend, identity,
@@ -145,5 +145,5 @@ function toCanvas(grid, obj, color, opacity) {
   }
 
   ctx.putImageData(img, 0, 0);
-  return can;
+  return createCanvasHandle(can);
 }
