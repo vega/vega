@@ -59,7 +59,7 @@ interface BetweenStream {
 export type SelectorStream = EventStream | BetweenStream;
 
 let DEFAULT_SOURCE: string,
-    MARKS: Record<string, unknown>;
+    MARKS: object;
 
 /**
  * Parse a Vega event selector string into event streams.
@@ -75,14 +75,14 @@ function eventSelector(
   marks?: object | null
 ): SelectorStream[] {
   DEFAULT_SOURCE = source || VIEW;
-  MARKS = (marks || DEFAULT_MARKS) as Record<string, unknown>;
+  MARKS = marks || DEFAULT_MARKS;
   return parseMerge(selector.trim()).map(parseSelector);
 }
 
 export { eventSelector as parseSelector };
 
 function isMarkType(type: string) {
-  return MARKS[type];
+  return (MARKS as Record<string, unknown>)[type];
 }
 
 function find(s: string, i: number, endChar: string, pushChar?: string, popChar?: string) {
