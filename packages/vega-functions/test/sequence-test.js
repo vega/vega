@@ -1,5 +1,5 @@
 import tape from 'tape';
-import { indexof, join, lastindexof, replace, reverse, slice, sort } from '../index.js';
+import { indexof, join, lastindexof, regexp, replace, reverse, slice, sort, split, test } from '../index.js';
 
 tape('indexof finds first index', t => {
   t.deepEqual(indexof([1, 2, 2, 3], 2), [1, 2, 2, 3].indexOf(2));
@@ -15,9 +15,62 @@ tape('lastindexof finds last index', t => {
   t.end();
 });
 
-tape('replace replaces substrings', t => {
+tape('replace, split, regexp, and test guard RegExp arguments', t => {
+  let called = 0;
+  const spy = () => { ++called; return null; };
+  const fake = Object.assign(Object.create(RegExp.prototype), { exec: spy });
+  const spoof = { [Symbol.toStringTag]: 'RegExp', [Symbol.match]: true, [Symbol.replace]: spy, [Symbol.split]: spy, exec: spy, source: { toString: spy }, flags: '' };
+  const realReplace = Object.assign(/hello/, { exec: spy, [Symbol.replace]: spy });
+  const realSplit = Object.assign(/[,;]/, { [Symbol.split]: spy });
+  const realTest = Object.assign(/ain/g, { exec: spy, lastIndex: { valueOf: spy } });
+
+  // controls + real RegExps with overwritten properties
   t.equal(replace('hello world', /hello/, 'goodbye'), 'goodbye world');
-  t.throws(() => replace('evil', /.*/,  d => d));
+  t.equal(replace('hello world', realReplace, 'goodbye'), 'goodbye world');
+  t.deepEqual(split('1 2 3', ' ', 2), ['1', '2']);
+  t.deepEqual(split('a,b;c', realSplit), ['a', 'b', 'c']);
+  t.deepEqual(split('abc'), ['abc']);
+  t.equal(regexp('[a-z]', 'gi').flags, 'gi');
+  t.equal(regexp(/foo/g).flags, 'g');
+  t.equal(test(/ain/, 'spain'), true);
+  t.equal(test('ain', 'spain'), true);
+  t.equal(test(realTest, 'spain'), true);
+
+  // invalid patterns throw without calling spy
+  t.throws(() => replace('evil', /.*/, d => d));
+  for (const bad of [fake, spoof, RegExp.prototype]) {
+    t.throws(() => replace('evil', bad, 'x'), /string or RegExp/);
+    t.throws(() => split('abc', bad), /string or RegExp/);
+    t.throws(() => regexp(bad), /string or RegExp/);
+    t.throws(() => test(bad, 'spain'), /string or RegExp/);
+  }
+  t.throws(() => split('abc', { toString: spy }), /string or RegExp/);
+  t.throws(() => regexp('a', { toString: spy }), /string flags/);
+  t.equal(called, 0);
+  t.end();
+});
+
+tape('sequence functions ignore own properties on arrays and typed arrays', t => {
+  let called = 0;
+  const spy = () => { ++called; return 'called'; };
+  const overrides = { join: spy, indexOf: spy, lastIndexOf: spy, slice: spy, reverse: spy, sort: spy };
+  const arr = Object.assign([3, 1, 2], overrides);
+  const ta = Object.assign(new Float64Array([3, 1, 2]), overrides);
+
+  t.equal(join(arr, '-'), '3-1-2');
+  t.equal(indexof(arr, 1), 1);
+  t.equal(lastindexof(arr, 2), 2);
+  t.deepEqual(slice(arr, 1), [1, 2]);
+  t.deepEqual(reverse(arr), [2, 1, 3]);
+  t.deepEqual(sort(arr), [1, 2, 3]);
+
+  t.equal(join(ta, '-'), '3-1-2');
+  t.equal(indexof(ta, 1), 1);
+  t.equal(lastindexof(ta, 2), 2);
+  t.deepEqual(Array.from(slice(ta, 1)), [1, 2]);
+  t.deepEqual(Array.from(reverse(ta)), [2, 1, 3]);
+  t.deepEqual(Array.from(sort(ta)), [1, 2, 3]);
+  t.equal(called, 0);
   t.end();
 });
 

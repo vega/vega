@@ -1,4 +1,4 @@
-import { array, toSet } from 'vega-util';
+import { array, isRegisteredScale, registerScale, toSet } from 'vega-util';
 import invertRange from './scales/invertRange.js';
 import invertRangeExtent from './scales/invertRangeExtent.js';
 
@@ -29,19 +29,7 @@ import * as $ from 'd3-scale';
 /** Private scale registry: should not be exported */
 const scales = new Map();
 
-const VEGA_SCALE = Symbol('vega_scale');
-
-export function registerScale(scale) {
-  scale[VEGA_SCALE] = true;
-  return scale;
-}
-
-/**
- * Return true if object was created by a constructor from the vega-scale `scale` function.
- */
-export function isRegisteredScale(scale) {
-  return scale && scale[VEGA_SCALE] === true;
-}
+export { registerScale, isRegisteredScale };
 
 /**
  * Augment scales with their type and needed inverse methods.

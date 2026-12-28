@@ -1,8 +1,14 @@
 export {
   default as accessor,
   accessorName,
-  accessorFields
+  accessorFields,
+  isAccessor
 } from './accessor.js';
+
+export {
+  registerScale,
+  isRegisteredScale
+} from './registerScale.js';
 
 export {
   id,
@@ -14,8 +20,11 @@ export {
 } from './accessors.js';
 
 export {
-  DisallowedObjectProperties
+  DisallowedObjectProperties,
+  isReservedItemProperty
 } from './interpreter.js';
+
+export {isBlockedValue} from './getter.js';
 
 export {
   default as logger,
@@ -49,6 +58,7 @@ export {
 } from './quarter.js';
 
 export {default as array} from './array.js';
+export {default as registerPackageInstance} from './registerPackageInstance.js';
 export {default as clampRange} from './clampRange.js';
 export {default as compare, ascending} from './compare.js';
 export {default as constant} from './constant.js';

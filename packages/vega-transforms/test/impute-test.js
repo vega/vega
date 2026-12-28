@@ -3,6 +3,92 @@ import {field} from 'vega-util';
 import {Dataflow, changeset} from 'vega-dataflow';
 import {collect as Collect, impute as Impute} from '../index.js';
 
+function imputed(params, rows) {
+  const df = new Dataflow(),
+        co = df.add(Collect),
+        im = df.add(Impute, {method: 'value', value: -1, pulse: co, ...params});
+  df.pulse(co, changeset().insert(rows)).run();
+  return im.value;
+}
+
+tape('Impute writes __proto__ output fields as own data properties', t => {
+  const value = {sentinel: 1},
+        cases = {
+          field: imputed({field: field('__proto__'), key: field('k'), keyvals: [1], value},
+            [{k: 0}]),
+          key: imputed({field: field('v'), key: field('__proto__'), keyvals: [value]},
+            [{['__proto__']: 0, v: 1}]),
+          groupby: imputed({field: field('v'), key: field('k'), keyvals: [1],
+            groupby: [field('__proto__')]}, [{['__proto__']: value, v: 1, k: 0}])
+        };
+
+  for (const [name, tuples] of Object.entries(cases)) {
+    t.equal(tuples.length, 1, name);
+    t.equal(Object.getPrototypeOf(tuples[0]), Object.prototype, name);
+    t.deepEqual(Object.getOwnPropertyDescriptor(tuples[0], '__proto__'),
+      {value, enumerable: true, writable: true, configurable: true}, name);
+  }
+  t.end();
+});
+
+const PROTO_NAMES = ['constructor', '__proto__', 'toString'];
+
+const SHARED = [Object.prototype, Object, Function.prototype, Array.prototype];
+
+function snapshotShared() {
+  return SHARED.map(o => Object.getOwnPropertyNames(o).sort());
+}
+
+// Remove anything a failing run added to shared built-ins.
+function cleanupShared(before) {
+  SHARED.forEach((o, i) => {
+    for (const k of Object.getOwnPropertyNames(o)) {
+      if (!before[i].includes(k)) delete o[k];
+    }
+  });
+}
+
+tape('Impute groups rows whose groupby values match Object.prototype names', t => {
+  const before = snapshotShared();
+  try {
+    const rows = PROTO_NAMES.map(c => ({x: 0, y: 1, c})).concat([{x: 1, y: 2, c: 'plain'}]),
+          tuples = imputed({field: field('y'), key: field('x'), groupby: [field('c')]}, rows);
+
+    t.deepEqual(tuples.map(d => [d.c, d.x, d.y]), [
+      ['constructor', 1, -1],
+      ['__proto__', 1, -1],
+      ['toString', 1, -1],
+      ['plain', 0, -1]
+    ]);
+    t.deepEqual(snapshotShared(), before);
+  } finally {
+    cleanupShared(before);
+  }
+  t.end();
+});
+
+tape('Impute uses key values that match Object.prototype names', t => {
+  const before = snapshotShared();
+  try {
+    const rows = PROTO_NAMES.map(x => ({x, y: 1, c: 'a'})).concat([{x: 'plain', y: 2, c: 'b'}]),
+          tuples = imputed({field: field('y'), key: field('x'), groupby: [field('c')],
+            keyvals: ['constructor', 'extra']}, rows);
+
+    t.deepEqual(tuples.map(d => [d.c, d.x, d.y]), [
+      ['a', 'extra', -1],
+      ['a', 'plain', -1],
+      ['b', 'constructor', -1],
+      ['b', 'extra', -1],
+      ['b', '__proto__', -1],
+      ['b', 'toString', -1]
+    ]);
+    t.deepEqual(snapshotShared(), before);
+  } finally {
+    cleanupShared(before);
+  }
+  t.end();
+});
+
 tape('Impute imputes missing tuples', t => {
   const data = [
     {'x': 0, 'y': 28, 'c':0},

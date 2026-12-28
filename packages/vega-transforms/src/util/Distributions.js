@@ -6,7 +6,7 @@ import {
   randomUniform
 } from 'vega-statistics';
 
-import {error, hasOwnProperty} from 'vega-util';
+import {error, hasOwnProperty, isArray} from 'vega-util';
 
 const Distributions = {
   kde:       randomKDE,
@@ -42,11 +42,17 @@ export default function parse(def, data) {
   for (const name in def) {
     // if data field, extract values
     if (name === FIELD) {
+      if (def.from != null && !isArray(def.from)) {
+        error('Distribution from must be an array.');
+      }
       d.data((def.from || data()).map(def[name]));
     }
 
     // if distribution mixture, recurse to parse each definition
     else if (name === DISTRIBUTIONS) {
+      if (!isArray(def[name])) {
+        error('Mixture distributions must be an array.');
+      }
       d[name](def[name].map(_ => parse(_, data)));
     }
 

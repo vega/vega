@@ -1,4 +1,4 @@
-import {truthy} from 'vega-util';
+import {error, truthy} from 'vega-util';
 
 export function data(name) {
   const data = this.context.data[name];
@@ -15,6 +15,10 @@ export function setdata(name, tuples) {
   const df = this.context.dataflow,
         data = this.context.data[name],
         input = data.input;
+
+  if (data.mark === input) {
+    error('setdata can not change the items of a mark');
+  }
 
   df.pulse(input, df.changeset().remove(truthy).insert(tuples));
   return 1;

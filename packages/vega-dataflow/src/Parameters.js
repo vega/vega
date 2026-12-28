@@ -1,13 +1,35 @@
-import {isArray} from 'vega-util';
+import {DisallowedObjectProperties, error, isArray, isString} from 'vega-util';
 
 const CACHE = '_:mod:_';
+
+function checkOutputName(value) {
+  if (value == null) return;
+  if (!isString(value)) {
+    error('Illegal property name.');
+  }
+  if (value !== 'constructor' && DisallowedObjectProperties.has(value)) {
+    error('Illegal property: ' + value);
+  }
+}
+
+function checkAs(value, index) {
+  if (index != null && index >= 0) {
+    checkOutputName(value);
+  } else if (isArray(value)) {
+    for (let i = 0, n = value.length; i < n; ++i) {
+      checkOutputName(value[i]);
+    }
+  } else {
+    checkOutputName(value);
+  }
+}
 
 /**
  * Hash that tracks modifications to assigned values.
  * Callers *must* use the set method to update values.
  */
 export default function Parameters() {
-  Object.defineProperty(this, CACHE, {writable: true, value: {}});
+  Object.defineProperty(this, CACHE, {writable: true, value: Object.create(null)});
 }
 
 Parameters.prototype = {
@@ -23,6 +45,8 @@ Parameters.prototype = {
    * @return {Parameters} - This parameter object.
    */
   set(name, index, value, force) {
+    if (name === 'as') checkAs(value, index);
+
     const o = this,
           v = o[name],
           mod = o[CACHE];
@@ -72,7 +96,7 @@ Parameters.prototype = {
    * all parameters are considered unmodified.
    */
   clear() {
-    this[CACHE] = {};
+    this[CACHE] = Object.create(null);
     return this;
   }
 };

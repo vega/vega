@@ -2,6 +2,8 @@ import Constants from './constants.js';
 import Functions from './functions.js';
 import {DisallowedObjectProperties, error, hasOwnProperty, isFunction, isString, toSet} from 'vega-util';
 
+const BuiltinFunctions = Functions();
+
 function stripQuotes(s) {
   const n = s && s.length - 1;
   return n && (
@@ -19,6 +21,7 @@ export default function(opt) {
         functions = (opt.functions || Functions)(visit),
         globalvar = opt.globalvar,
         fieldvar = opt.fieldvar,
+        guard = opt.guard,
         outputGlobal = isFunction(globalvar)
           ? globalvar
           : id => `${globalvar}["${id}"]`;
@@ -63,7 +66,8 @@ export default function(opt) {
           fields[stripQuotes(p)] = 1;
         }
         if (d) memberDepth -= 1;
-        return o + (d ? '.'+p : '['+p+']');
+        const expr = o + (d ? '.'+p : '['+p+']');
+        return guard ? `${guard}(${expr})` : expr;
       },
 
     CallExpression: n => {
@@ -74,9 +78,9 @@ export default function(opt) {
               args = n.arguments,
               fn = hasOwnProperty(functions, callee) && functions[callee];
         if (!fn) error('Unrecognized function: ' + callee);
-        return isFunction(fn)
-          ? fn(args)
-          : fn + '(' + args.map(visit).join(',') + ')';
+        if (isFunction(fn)) return fn(args);
+        const call = fn + '(' + args.map(visit).join(',') + ')';
+        return guard && fn !== BuiltinFunctions[callee] ? `${guard}(${call})` : call;
       },
 
     ArrayExpression: n =>

@@ -53,6 +53,7 @@ import {
   flush,
   inrange,
   isArray,
+  isBlockedValue,
   isBoolean,
   isDate,
   isNumber,
@@ -86,15 +87,12 @@ import {
 } from 'd3-array';
 
 import {
+  contrast,
   hcl,
   hsl,
   lab,
+  luminance,
   rgb
-} from 'd3-color';
-
-import {
-  contrast,
-  luminance
 } from './functions/luminance.js';
 
 import {
@@ -154,10 +152,13 @@ import {
   indexof,
   join,
   lastindexof,
+  regexp,
   replace,
   reverse,
   slice,
-  sort
+  sort,
+  split,
+  test
 } from './functions/sequence.js';
 
 import {
@@ -240,10 +241,13 @@ export const functionContext = {
   indexof,
   join,
   lastindexof,
+  regexp,
   replace,
   reverse,
   sort,
   slice,
+  split,
+  test,
   flush,
   lerp,
   interpolateLinear,
@@ -314,7 +318,11 @@ export const functionContext = {
   ...easeFunctions
 };
 
-const eventFunctions = ['view', 'item', 'group', 'xy', 'x', 'y'], // event functions
+Object.defineProperty(functionContext, '_v', {
+  value: v => isBlockedValue(v) ? undefined : v
+});
+
+const eventFunctions = ['item', 'group', 'xy', 'x', 'y'], // event functions
       eventPrefix = 'event.vega.', // event function prefix
       thisPrefix = 'this.', // function context prefix
       astVisitors = {}; // AST visitors for dependency analysis
@@ -324,6 +332,7 @@ export const codegenParams = {
   forbidden:  ['_'],
   allowed:    ['datum', 'event', 'item'],
   fieldvar:   'datum',
+  guard:      'this._v',
   globalvar:  id => `_[${stringValue(SignalPrefix + id)}]`,
   functions:  buildFunctions,
   constants:  constants,

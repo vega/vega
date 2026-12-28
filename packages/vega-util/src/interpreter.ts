@@ -2,13 +2,28 @@
 
 /**
  * Properties JSON authors may not set. Most are function-valued members of
- * Object.prototype; `__proto__` and `then` are listed explicitly because they
- * are not, but the language still treats them specially.
+ * Object.prototype; `__proto__`, `then` and `toJSON` are listed explicitly
+ * because they are not, but the language still treats them specially.
  */
 export const DisallowedObjectProperties = new Set(
   [...Object.getOwnPropertyNames(Object.prototype)
     .filter(name => typeof Object.prototype[name as keyof typeof Object.prototype] === 'function'),
   '__proto__',
-  'then'
+  'then',
+  'toJSON'
   ]
 );
+
+/**
+ * Properties of scenegraph items that Vega manages itself. The same holds
+ * for names that start with an underscore.
+ */
+const ReservedItemProperties = new Set([
+  'mark', 'bounds', 'items', 'datum', 'context',
+  'pathCache', 'dirty', 'exit', 'clip_id'
+]);
+
+/** Checks if a specification may not set this property of a scenegraph item. */
+export function isReservedItemProperty(name: string): boolean {
+  return name[0] === '_' || ReservedItemProperties.has(name);
+}
