@@ -2,14 +2,20 @@ import {parseSelector} from 'vega-event-selector';
 import type {SelectorStream} from 'vega-event-selector';
 import {parseSelector as parseVegaSelector} from 'vega';
 
+interface PluginMarks {
+  widget: boolean;
+}
+
+const marks: PluginMarks = {widget: true};
 const sameSignature: typeof parseSelector = parseVegaSelector;
-const direct: SelectorStream[] = parseSelector('widget:activate', 'custom', {widget: {}});
-const fromVega: SelectorStream[] = parseVegaSelector('widget:activate', undefined, {widget: true});
+const direct: SelectorStream[] = parseSelector('widget:activate', 'custom', marks);
+const fromVega: SelectorStream[] = parseVegaSelector('widget:activate', undefined, marks);
 const defaults: SelectorStream[] = parseVegaSelector('activate');
 
 for (const result of sameSignature('[start, end] > [enter, leave] > panel:activate')) {
   if ('stream' in result) {
     const nested: SelectorStream = result.stream;
+    const nestedEndpoints: [SelectorStream, SelectorStream] = result.stream.between;
     const endpoints: [SelectorStream, SelectorStream] = result.between;
     // @ts-expect-error Between selectors have two endpoints.
     result.between[2];

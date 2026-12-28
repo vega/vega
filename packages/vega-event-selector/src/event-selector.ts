@@ -24,8 +24,8 @@ const VIEW    = 'view',
         trail: 1
       };
 
-type MarkMap = Record<string, unknown>;
 type Between = [SelectorStream, SelectorStream];
+type StreamWithBetween = SelectorStream & {between: Between};
 
 interface EventStream {
   source: string;
@@ -41,13 +41,13 @@ interface EventStream {
 
 interface BetweenStream {
   between: Between;
-  stream: SelectorStream;
+  stream: StreamWithBetween;
 }
 
 export type SelectorStream = EventStream | BetweenStream;
 
 let DEFAULT_SOURCE: string,
-    MARKS: MarkMap;
+    MARKS: Record<string, unknown>;
 
 /**
  * Parse an event selector string.
@@ -56,10 +56,10 @@ let DEFAULT_SOURCE: string,
 export default function(
   selector: string,
   source?: string | null,
-  marks?: MarkMap | null
+  marks?: object | null
 ): SelectorStream[] {
   DEFAULT_SOURCE = source || VIEW;
-  MARKS = marks || DEFAULT_MARKS;
+  MARKS = (marks || DEFAULT_MARKS) as Record<string, unknown>;
   return parseMerge(selector.trim()).map(parseSelector);
 }
 
@@ -103,6 +103,10 @@ function parseSelector(s: string): SelectorStream {
     : parseStream(s);
 }
 
+function hasBetween(stream: SelectorStream): stream is StreamWithBetween {
+  return !!stream.between;
+}
+
 function parseBetween(s: string): SelectorStream {
   const n = s.length;
   const i = find(s, 1, RBRACK, LBRACK, RBRACK);
@@ -123,7 +127,7 @@ function parseBetween(s: string): SelectorStream {
 
   const between: Between = [parseSelector(b[0]), parseSelector(b[1])];
   const stream = parseSelector(s.slice(1).trim());
-  if (stream.between) {
+  if (hasBetween(stream)) {
     return {
       between,
       stream: stream
