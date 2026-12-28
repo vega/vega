@@ -1,13 +1,10 @@
 import {type Pulse, Transform, type Tuple} from './dataflow.js';
 import type {SankeyNode, SankeyParams} from './types.js';
-import {accessorFields, error} from 'vega-util';
+import {accessorFields, error, splitAccessPath} from 'vega-util';
 import createGraph from './graph.js';
 import layout from './layout.js';
 
 const Output = ['x0', 'y0', 'x1', 'y1', 'total'];
-
-/** The layout of each node tuple, for the SankeyLinks transform. */
-export const layouts = new WeakMap<Tuple, SankeyNode>();
 
 /** Computes the layout of a Sankey diagram and writes the positions of the nodes. */
 export default class Sankey extends Transform {
@@ -30,18 +27,25 @@ export default class Sankey extends Transform {
     ]
   };
 
+  /** The layout, for the SankeyLinks transform. */
+  declare value: Map<Tuple, SankeyNode>;
+
   constructor(params?: object) {
-    super(null, params);
+    super(new Map(), params);
   }
 
   transform(_: SankeyParams, pulse: Pulse) {
-    const as = _.as || Output,
-          key = accessorFields(_.id)?.find(f => as.includes(f));
-    if (key) error(`Sankey output replaces the id field "${key}", use the "as" parameter.`);
-
     const {sort} = _,
+          as = _.as || Output,
           [x0, y0, x1, y1, total] = as,
-          {nodes, links} = createGraph(pulse.source || [], _.links || [], _);
+          source = pulse.source || [],
+          inputs = [...accessorFields(_.id) || [], ...(accessorFields(sort) || []).filter(f => f !== total)],
+          // `fields` has the same text for the path a.b and for the name "a.b"
+          isName = (f: string) => !source.length || source.some(t => f in t),
+          replaced = inputs.find(f => as.includes(f) || !isName(f) && as.includes(splitAccessPath(f)[0]));
+    if (replaced) error(`Sankey output replaces the input field "${replaced}", use the "as" parameter.`);
+
+    const {nodes, links} = createGraph(source, _.links || [], _);
     if (links.length && !links.some(l => l.value)) {
       pulse.dataflow.warn('Sankey links without a positive value, check the "value" parameter.');
     }
@@ -64,8 +68,8 @@ export default class Sankey extends Transform {
 
     for (const n of nodes) {
       Object.assign(n.tuple, {[x0]: n.x0, [y0]: n.y0, [x1]: n.x1, [y1]: n.y1});
-      layouts.set(n.tuple, n);
     }
+    this.value = new Map(nodes.map(n => [n.tuple, n]));
     return pulse.reflow(true).modifies(as);
   }
 }
