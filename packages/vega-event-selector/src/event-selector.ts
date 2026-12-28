@@ -24,34 +24,50 @@ const VIEW    = 'view',
         trail: 1
       };
 
+/** The start and end streams, in that order. */
 type Between = [SelectorStream, SelectorStream];
 type StreamWithBetween = SelectorStream & {between: Between};
 
+/** A parsed event with an optional `between` pair. */
 interface EventStream {
+  /** The explicit or default event source. Custom names are allowed. */
   source: string;
+  /** The event name without the trailing `!`, if present. Custom names are allowed. */
   type: string;
+  /** The mark name from an `@name:` prefix. */
   markname?: string;
+  /** The mark type from a prefix recognized by the mark map. */
   marktype?: string;
+  /** Present when the event type ends in `!`. */
   consume?: true;
+  /** Filter expressions in selector order. */
   filter?: string[];
+  /** Throttle interval in milliseconds. */
   throttle?: number;
+  /** Debounce interval in milliseconds. */
   debounce?: number;
   between?: Between;
 }
 
+/** A wrapper added when a `between` selector encloses a stream that already has a `between` pair. */
 interface BetweenStream {
   between: Between;
   stream: StreamWithBetween;
 }
 
+/** A stream produced by `parseSelector`. Use `'stream' in result` to identify a nested wrapper. */
 export type SelectorStream = EventStream | BetweenStream;
 
 let DEFAULT_SOURCE: string,
     MARKS: Record<string, unknown>;
 
 /**
- * Parse an event selector string.
- * Returns an array of event stream definitions.
+ * Parse a Vega event selector string into event streams.
+ *
+ * @param selector - A selector or a comma-separated list of selectors.
+ * @param source - The default event source, which falls back to `view`.
+ * @param marks - An optional replacement for the built-in mark map. Keys with truthy values are recognized as mark types.
+ * @returns The parsed streams in selector order.
  */
 export default function eventSelector(
   selector: string,

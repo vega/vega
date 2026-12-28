@@ -32,7 +32,6 @@
   "scripts": {
     "prebuild": "del-cli build",
     "build": "tsc -p tsconfig.json",
-    "watch": "tsc -p tsconfig.json --watch",
     "pretest": "npm run build",
     "test": "tape 'test/**/*-test.js' && npm run test:types",
     "test:types": "tsc -p test/tsconfig.json",
