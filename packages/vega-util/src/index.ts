@@ -21,6 +21,7 @@ export {
 
 export {
   DisallowedObjectProperties,
+  ExpressionScopeNames,
   isReservedItemProperty
 } from './interpreter.js';
 

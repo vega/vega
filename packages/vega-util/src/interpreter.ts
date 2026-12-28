@@ -15,6 +15,12 @@ export const DisallowedObjectProperties = new Set(
 );
 
 /**
+ * Expression scope identifiers allowed in Vega specifications, shared across
+ * codegen (vega-functions) and compiled-function shadowing (vega-runtime).
+ */
+export const ExpressionScopeNames: readonly string[] = Object.freeze(['datum', 'event', 'item']);
+
+/**
  * Properties of scenegraph items that Vega manages itself. The same holds
  * for names that start with an underscore.
  */
