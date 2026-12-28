@@ -31,3 +31,20 @@ tape('Load requests external data', t => {
       t.end();
     });
 });
+
+tape('Load accepts a single JSON object response with format.parse', async t => {
+  const errors = [];
+  const df = new Dataflow();
+  df.error = e => errors.push(String(e));
+  df.request = async (url, format) => ({
+    data: df.parse('{"a":"1"}', format),
+    status: 0
+  });
+  const op = df.add(Load, {url: 'single.json', format: {type: 'json', parse: 'auto'}});
+
+  await df.runAsync();
+  t.equal(errors.length, 0);
+  t.equal(op.value.length, 1);
+  t.equal(op.value[0].a, '1');
+  t.end();
+});

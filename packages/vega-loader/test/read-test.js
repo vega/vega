@@ -353,6 +353,8 @@ tape('Reader validates format option types before invoking string/array methods'
   t.throws(() => read(data, {type: 'json', parse: {a: {startsWith: cb}}}), /Illegal format pattern/);
   t.throws(() => read(data, {type: 'json', parse: {a: 'toString'}}), /Illegal format pattern/);
   t.throws(() => read({length: 1, columns: {reduce: cb}}, {type: 'json', parse: 'auto'}), /Loaded data must be an array/);
+  t.deepEqual(read({a: '1'}, {type: 'json', parse: 'auto'}), {a: '1'});
+  t.deepEqual(read({a: '1'}, {type: 'json', parse: {a: 'number'}}), {a: '1'});
   const arrWithCols = [{a: '1'}];
   arrWithCols.columns = {reduce: cb};
   t.deepEqual(read(arrWithCols, {type: 'json', parse: 'auto'}), [{a: 1}]);

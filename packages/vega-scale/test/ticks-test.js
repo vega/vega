@@ -139,6 +139,9 @@ tape('tickCount validates interval objects and accessor functions', t => {
   t.equal(calls, 0);
 
   t.equal(typeof tickCount(s, {interval: 'month', step: 2}), 'function');
+  t.equal(tickCount(s, {interval: null, step: 2}), null);
+  t.ok(tickValues(s, tickCount(s, {interval: null, step: 2})).length > 0);
+  t.equal(tickCount(s, {interval: undefined, step: 2}), undefined);
   const floor = accessor(d => d);
   t.equal(tickCount(s, floor), undefined);
   t.ok(tickValues(s, tickCount(s, floor)).length > 0);

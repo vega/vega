@@ -120,6 +120,13 @@ tape('Runtime validates signal-sourced params against Transform.Definition types
   errors.length = 0;
   df.update(ctx.nodes[0], [0.5]).update(ctx.nodes[1], accessor(() => 0.5)).run();
   t.ok(errors.some(e => /Invalid parameter value: typed\.step/.test(e)));
+
+  // Primitive strings (e.g. HTML input bindings) and Dates pass scalar number params
+  errors.length = 0;
+  df.update(ctx.nodes[0], [new Date(1700000000000), new Date(1705000000000)]).update(ctx.nodes[1], '5').run();
+  t.equal(errors.length, 0);
+  t.equal(ctx.nodes[3].value.step, '5');
+
   t.end();
 });
 
