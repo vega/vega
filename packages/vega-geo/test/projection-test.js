@@ -39,3 +39,16 @@ tape('Projection transform handles fit input with null data', t => {
 
   t.end();
 });
+
+tape('Projection transform rejects non-string type values', t => {
+  let calls = 0;
+  const errors = [];
+  const df = new Dataflow();
+  df.error = e => errors.push(String(e));
+  df.add(Projection, {type: {toLowerCase: () => (++calls, 'mercator')}});
+  df.run();
+
+  t.equal(calls, 0);
+  t.ok(errors.some(e => /Projection type must be a string/.test(e)));
+  t.end();
+});

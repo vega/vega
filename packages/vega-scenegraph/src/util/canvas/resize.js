@@ -1,3 +1,5 @@
+import {hasOwnProperty} from 'vega-util';
+
 function devicePixelRatio() {
   return typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
 }
@@ -13,7 +15,7 @@ export default function(canvas, width, height, origin, scaleFactor, opt) {
   canvas.height = height * ratio;
 
   for (const key in opt) {
-    context[key] = opt[key];
+    if (hasOwnProperty(opt, key)) context[key] = opt[key];
   }
 
   if (inDOM) {

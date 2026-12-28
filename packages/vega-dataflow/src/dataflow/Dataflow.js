@@ -11,13 +11,14 @@ import Heap from '../util/Heap.js';
 import UniqueList from '../util/UniqueList.js';
 import {defaultLocale} from 'vega-format';
 import {loader} from 'vega-loader';
-import {Error, id, logger} from 'vega-util';
+import {Error, id, logger, registerBlockedInternal} from 'vega-util';
 
 /**
  * A dataflow graph for reactive processing of data streams.
  * @constructor
  */
 export default function Dataflow() {
+  registerBlockedInternal(this);
   this.logger(logger());
   this.logLevel(Error);
 

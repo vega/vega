@@ -16,3 +16,15 @@ tape('Canvas loader loads node canvas', t => {
 
   t.end();
 });
+
+tape('Canvas handles store dimensions and resolve to their canvas', t => {
+  const c = vega.canvas(8, 12);
+  const handle = vega.createCanvasHandle(c);
+  t.deepEqual(handle, {width: 8, height: 12});
+  t.ok(Object.isFrozen(handle));
+  t.equal(vega.resolveCanvas(handle), c);
+  t.equal(vega.resolveCanvas({width: 8, height: 12}), undefined);
+  t.equal(vega.resolveCanvas(null), undefined);
+
+  t.end();
+});

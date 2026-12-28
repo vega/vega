@@ -181,3 +181,22 @@ tape('Crossfilter filters tuples inserted into a non-empty index', t => {
 
   t.end();
 });
+
+tape('ResolveFilter rejects non-CrossFilter bitmap objects', t => {
+  let calls = 0;
+  const cb = () => (++calls, []);
+  const errors = [];
+  const df = new Dataflow();
+  df.error = e => errors.push(String(e));
+  const c0 = df.add(Collect);
+  df.add(ResolveFilter, {
+    ignore: 0,
+    filter: {mask: 1, data: cb, curr: cb, prev: cb},
+    pulse: c0
+  });
+
+  df.pulse(c0, changeset().insert([{a: 1}])).run();
+  t.equal(calls, 0);
+  t.ok(errors.some(e => /ResolveFilter filter must be a CrossFilter bitmap/.test(e)));
+  t.end();
+});

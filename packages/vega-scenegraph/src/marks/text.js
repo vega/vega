@@ -8,7 +8,7 @@ import fill from '../util/canvas/fill.js';
 import {pick} from '../util/canvas/pick.js';
 import stroke from '../util/canvas/stroke.js';
 import {rotate, translate} from '../util/svg/transform.js';
-import {isArray} from 'vega-util';
+import {hasOwnProperty, isArray} from 'vega-util';
 
 const textAlign = {
   'left':   'start',
@@ -42,7 +42,7 @@ function attr(emit, item) {
       y = p.y1,
       a = item.angle || 0, t;
 
-  emit('text-anchor', textAlign[item.align] || 'start');
+  emit('text-anchor', hasOwnProperty(textAlign, item.align) ? textAlign[item.align] : 'start');
 
   if (a) {
     t = translate(x, y) + ' ' + rotate(a);

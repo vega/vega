@@ -72,10 +72,13 @@ export {
   indexof,
   join,
   lastindexof,
+  regexp,
   replace,
   reverse,
   slice,
-  sort
+  sort,
+  split,
+  test
 } from './src/functions/sequence.js';
 
 export {

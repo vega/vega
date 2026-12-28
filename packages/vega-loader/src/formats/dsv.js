@@ -1,5 +1,5 @@
 import {dsvFormat} from 'd3-dsv';
-import {extend, stringValue} from 'vega-util';
+import {error, extend, isArray, isString, stringValue} from 'vega-util';
 
 export function delimitedFormat(delimiter) {
   const parse = function(data, format) {
@@ -13,7 +13,13 @@ export function delimitedFormat(delimiter) {
 }
 
 export default function dsv(data, format) {
-  if (format.header) {
+  if (format && format.delimiter != null && !isString(format.delimiter)) {
+    error('Format delimiter must be a string.');
+  }
+  if (format && format.header != null) {
+    if (!isArray(format.header) || !format.header.every(isString)) {
+      error('Format header must be an array of strings.');
+    }
     data = format.header
       .map(stringValue)
       .join(format.delimiter) + '\n' + data;

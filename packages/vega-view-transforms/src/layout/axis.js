@@ -12,7 +12,8 @@ function axisIndices(datum) {
   return [
     datum.ticks  ? index++ : -1, // ticks index
     datum.labels ? index++ : -1, // labels index
-    index + (+datum.domain)      // title index
+    datum.domain ? index++ : -1, // domain index
+    index                        // title index
   ];
 }
 
@@ -27,7 +28,7 @@ export function axisLayout(view, axis, width, height) {
       position = item.position,
       minExtent = item.minExtent,
       maxExtent = item.maxExtent,
-      title = datum.title && item.items[indices[2]].items[0],
+      title = datum.title && item.items[indices[3]].items[0],
       titlePadding = item.titlePadding,
       bounds = item.bounds,
       dl = title && multiLineOffset(title),
@@ -35,6 +36,8 @@ export function axisLayout(view, axis, width, height) {
 
   tempBounds.clear().union(bounds);
   bounds.clear();
+  // Account for the pixel offset of the domain stroke at the plot edge.
+  if ((i=indices[2]) > -1) bounds.union(item.items[i].bounds).translate(delta, delta);
   if ((i=indices[0]) > -1) bounds.union(item.items[i].bounds);
   if ((i=indices[1]) > -1) bounds.union(item.items[i].bounds);
 
