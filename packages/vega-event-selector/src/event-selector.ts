@@ -24,24 +24,50 @@ const VIEW    = 'view',
         trail: 1
       };
 
-let DEFAULT_SOURCE,
-    MARKS;
+type MarkMap = Record<string, unknown>;
+type Between = [SelectorStream, SelectorStream];
+
+interface EventStream {
+  source: string;
+  type: string;
+  markname?: string;
+  marktype?: string;
+  consume?: true;
+  filter?: string[];
+  throttle?: number;
+  debounce?: number;
+  between?: Between;
+}
+
+interface BetweenStream {
+  between: Between;
+  stream: SelectorStream;
+}
+
+export type SelectorStream = EventStream | BetweenStream;
+
+let DEFAULT_SOURCE: string,
+    MARKS: MarkMap;
 
 /**
  * Parse an event selector string.
  * Returns an array of event stream definitions.
  */
-export default function(selector, source, marks) {
+export default function(
+  selector: string,
+  source?: string | null,
+  marks?: MarkMap | null
+): SelectorStream[] {
   DEFAULT_SOURCE = source || VIEW;
   MARKS = marks || DEFAULT_MARKS;
   return parseMerge(selector.trim()).map(parseSelector);
 }
 
-function isMarkType(type) {
+function isMarkType(type: string) {
   return MARKS[type];
 }
 
-function find(s, i, endChar, pushChar, popChar) {
+function find(s: string, i: number, endChar: string, pushChar?: string, popChar?: string) {
   const n = s.length;
   let count = 0, c;
 
@@ -54,7 +80,7 @@ function find(s, i, endChar, pushChar, popChar) {
   return i;
 }
 
-function parseMerge(s) {
+function parseMerge(s: string) {
   const output = [],
         n = s.length;
   let start = 0, i = 0;
@@ -71,22 +97,21 @@ function parseMerge(s) {
   return output;
 }
 
-function parseSelector(s) {
+function parseSelector(s: string): SelectorStream {
   return s[0] === '['
     ? parseBetween(s)
     : parseStream(s);
 }
 
-function parseBetween(s) {
+function parseBetween(s: string): SelectorStream {
   const n = s.length;
-  let i = 1, b;
+  const i = find(s, 1, RBRACK, LBRACK, RBRACK);
 
-  i = find(s, i, RBRACK, LBRACK, RBRACK);
   if (i === n) {
     throw 'Empty between selector: ' + s;
   }
 
-  b = parseMerge(s.substring(1, i));
+  const b = parseMerge(s.substring(1, i));
   if (b.length !== 2) {
     throw 'Between selector must have two elements: ' + s;
   }
@@ -96,31 +121,29 @@ function parseBetween(s) {
     throw 'Expected \'>\' after between selector: ' + s;
   }
 
-  b = b.map(parseSelector);
-
+  const between: Between = [parseSelector(b[0]), parseSelector(b[1])];
   const stream = parseSelector(s.slice(1).trim());
   if (stream.between) {
     return {
-      between: b,
+      between,
       stream: stream
     };
-  } else {
-    stream.between = b;
   }
 
+  stream.between = between;
   return stream;
 }
 
-function parseStream(s) {
-  const stream = {source: DEFAULT_SOURCE},
-        source = [];
+function parseStream(s: string): EventStream {
+  const defaultSource = DEFAULT_SOURCE,
+        source: string[] = [],
+        filter: string[] = [];
 
   let throttle = [0, 0],
       markname = 0,
       start = 0,
       n = s.length,
-      i = 0, j,
-      filter;
+      i = 0, j;
 
   // extract throttle from end
   if (s[n-1] === RBRACE) {
@@ -155,7 +178,6 @@ function parseStream(s) {
     source.push(s.substring(start, n).trim());
   } else {
     source.push(s.substring(start, i).trim());
-    filter = [];
     start = ++i;
     if (start === n) throw 'Unmatched left bracket: ' + s;
   }
@@ -174,8 +196,8 @@ function parseStream(s) {
     throw 'Invalid event selector: ' + s;
   }
 
+  const stream: EventStream = {source: defaultSource, type: source[n - 1]};
   if (n > 1) {
-    stream.type = source[1];
     if (markname) {
       stream.markname = source[0].slice(1);
     } else if (isMarkType(source[0])) {
@@ -183,21 +205,19 @@ function parseStream(s) {
     } else {
       stream.source = source[0];
     }
-  } else {
-    stream.type = source[0];
   }
   if (stream.type.slice(-1) === '!') {
     stream.consume = true;
     stream.type = stream.type.slice(0, -1);
   }
-  if (filter != null) stream.filter = filter;
+  if (filter.length) stream.filter = filter;
   if (throttle[0]) stream.throttle = throttle[0];
   if (throttle[1]) stream.debounce = throttle[1];
 
   return stream;
 }
 
-function parseThrottle(s) {
+function parseThrottle(s: string) {
   const a = s.split(COMMA);
   if (!s.length || a.length > 2) throw s;
   return a.map(_ => {

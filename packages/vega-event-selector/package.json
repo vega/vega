@@ -14,10 +14,13 @@
     "url": "https://vega.github.io"
   },
   "exports": {
-    "types": "./index.d.ts",
-    "default": "./build/vega-event-selector.js"
+    "types": "./build/index.d.ts",
+    "default": "./build/index.js"
   },
-  "types": "index.d.ts",
+  "types": "./build/index.d.ts",
+  "files": [
+    "build"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/vega/vega.git"
@@ -28,9 +31,11 @@
   },
   "scripts": {
     "prebuild": "del-cli build",
-    "build": "rollup -c rollup.config.js",
-    "pretest": "npm run build -- --config-test",
-    "test": "tape 'test/**/*-test.js'",
+    "build": "tsc -p tsconfig.json",
+    "watch": "tsc -p tsconfig.json --watch",
+    "pretest": "npm run build",
+    "test": "tape 'test/**/*-test.js' && npm run test:types",
+    "test:types": "tsc -p test/tsconfig.json",
     "prepublishOnly": "npm test && npm run build"
   }
 }
