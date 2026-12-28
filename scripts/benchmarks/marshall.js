@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+
+const seed = 123_456_789;
+const arraySize = 100_000;
+const runtimeUpdates = 3_000;
+const domainSize = 10_000;
+// Use an odd count to leave the scale reversed after the updates.
+const scaleUpdates = 5;
+
+export async function measureTransformMarshall(vega, logger) {
+  const timings = {
+    runtime_marshall_large_array: measureRuntimeMarshall(vega, logger),
+    scale_signal_domain_update: await measureScaleDomainUpdate(vega, logger)
+  };
+  assert.ok(Object.values(timings).every(ms => Number.isFinite(ms) && ms > 0));
+  return timings;
+}
+
+function measureRuntimeMarshall(vega, logger) {
+  class Noop extends vega.Transform {
+    static Definition = {
+      type: 'Noop',
+      params: [
+        {name: 'values', type: 'number', array: true},
+        {name: 'flag', type: 'number'}
+      ]
+    };
+
+    transform({values, flag}) {
+      this.arrayLength = values.length;
+      this.value = flag;
+    }
+  }
+
+  const random = vega.randomLCG(seed);
+  const values = Array.from({length: arraySize}, () => random());
+  const df = new vega.Dataflow().logger(logger);
+  const ctx = vega.runtimeContext(df, {noop: Noop});
+  const spec = {
+    id: 'noop', type: 'noop', params: {values: {$ref: 'values'}, flag: {$ref: 'flag'}}
+  };
+  ctx.parseOperator({id: 'values', value: values});
+  ctx.parseOperator({id: 'flag', value: 0});
+  ctx.parseOperator(spec);
+  ctx.parseOperatorParameters(spec);
+  df.run();
+
+  const flag = ctx.get('flag');
+  const start = performance.now();
+  for (let i = 1; i <= runtimeUpdates; ++i) {
+    df.update(flag, i).run();
+  }
+  const elapsed = performance.now() - start;
+
+  const noop = ctx.get('noop');
+  assert.equal(noop.value, runtimeUpdates);
+  assert.equal(noop.arrayLength, arraySize);
+  return elapsed;
+}
+
+async function measureScaleDomainUpdate(vega, logger) {
+  const random = vega.randomLCG(seed);
+  const domain = Array.from({length: domainSize}, (_, i) => `${i}-${random()}`);
+  const spec = {
+    signals: [
+      {name: 'categories', value: domain},
+      {name: 'reverse', value: false}
+    ],
+    scales: [{
+      name: 'x', type: 'band', domain: {signal: 'categories'},
+      range: [0, domainSize], reverse: {signal: 'reverse'}
+    }]
+  };
+  const view = new vega.View(vega.parse(spec), {renderer: 'none', logger});
+  try {
+    await view.runAsync();
+    assert.equal(view.scale('x')(domain[0]), 0);
+
+    const start = performance.now();
+    for (let i = 1; i <= scaleUpdates; ++i) {
+      await view.signal('reverse', i % 2 === 1).runAsync();
+    }
+    const elapsed = performance.now() - start;
+
+    const scale = view.scale('x');
+    assert.equal(scale.domain().length, domainSize);
+    assert.equal(scale(domain[0]), domainSize - 1);
+    assert.equal(scale(domain[domainSize - 1]), 0);
+    return elapsed;
+  } finally {
+    view.finalize();
+  }
+}
