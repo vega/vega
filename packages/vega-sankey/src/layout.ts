@@ -30,7 +30,9 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
-const Align = {
+import type {LayoutOptions, SankeyLink, SankeyNode} from './types.js';
+
+const Align: Record<LayoutOptions['align'], (n: SankeyNode, last: number) => number> = {
   left: n => n.depth,
   right: (n, last) => last - n.height,
   justify: (n, last) => n.out.length ? n.depth : last,
@@ -39,16 +41,14 @@ const Align = {
     : 0
 };
 
-const byTop = (a, b) => a.y0 - b.y0;
-const bySource = (a, b) => byTop(a.source, b.source) || a.index - b.index;
-const byTarget = (a, b) => byTop(a.target, b.target) || a.index - b.index;
-const total = list => list.reduce((sum, d) => sum + d.value, 0);
+const byTop = (a: SankeyNode, b: SankeyNode) => a.y0 - b.y0;
+const bySource = (a: SankeyLink, b: SankeyLink) => byTop(a.source, b.source) || a.index - b.index;
+const byTarget = (a: SankeyLink, b: SankeyLink) => byTop(a.target, b.target) || a.index - b.index;
 
-export default function(nodes, _) {
-  const cycles = markCycles(nodes);
-  nodes.forEach(n => n.value = Math.max(total(n.in), total(n.out)));
-
-  const columns = assignColumns(nodes, _),
+/** Sets the positions of the nodes and their links, and returns the number of links that close a cycle. */
+export default function layout(nodes: SankeyNode[], _: LayoutOptions) {
+  const cycles = markCycles(nodes),
+        columns = assignColumns(nodes, _),
         rows = Math.max(...columns.map(c => c.length)),
         gap = Math.min(_.nodePadding, rows > 1 ? _.height / (rows - 1) : Infinity);
 
@@ -59,9 +59,10 @@ export default function(nodes, _) {
     for (let c = columns.length - 2; c >= 0; --c) relax(columns[c], 'out', alpha, beta);
     for (let c = 1; c < columns.length; ++c) relax(columns[c], 'in', alpha, beta);
   }
+  placeLinks(nodes);
   return cycles;
 
-  function relax(column, side, alpha, beta) {
+  function relax(column: SankeyNode[], side: 'in' | 'out', alpha: number, beta: number) {
     for (const n of column) {
       let y = 0, w = 0;
       for (const l of n[side]) {
@@ -81,18 +82,18 @@ export default function(nodes, _) {
   }
 }
 
-function move(n, dy) {
+function move(n: SankeyNode, dy: number) {
   n.y0 += dy;
   n.y1 += dy;
 }
 
 // The depth of the nodes ignores the links that close a cycle, d3-sankey throws an error
-function markCycles(nodes) {
-  const state = new Map();
+function markCycles(nodes: SankeyNode[]) {
+  const state = new Map<SankeyNode, 'open' | 'done'>();
   let count = 0;
   for (const root of nodes) {
     if (state.has(root)) continue;
-    const stack = [[root, 0]];
+    const stack: [SankeyNode, number][] = [[root, 0]];
     state.set(root, 'open');
     while (stack.length) {
       const top = stack[stack.length - 1], link = top[0].out[top[1]++];
@@ -111,12 +112,12 @@ function markCycles(nodes) {
   return count;
 }
 
-function assignColumns(nodes, _) {
+function assignColumns(nodes: SankeyNode[], _: LayoutOptions) {
   longestPath(nodes, 'depth', 'in', 'out', 'target');
   longestPath(nodes, 'height', 'out', 'in', 'source');
   const last = Math.max(...nodes.map(n => n.depth)),
         step = last ? (_.width - _.nodeWidth) / last : 0,
-        columns = Array.from({length: last + 1}, () => []);
+        columns: SankeyNode[][] = Array.from({length: last + 1}, () => []);
   for (const n of nodes) {
     n.column = Math.max(0, Math.min(last, Align[_.align](n, last)));
     n.x0 = n.column * step;
@@ -126,8 +127,14 @@ function assignColumns(nodes, _) {
   return columns.filter(c => c.length);
 }
 
-function longestPath(nodes, key, before, after, end) {
-  const open = l => !l.cyclic,
+function longestPath(
+  nodes: SankeyNode[],
+  key: 'depth' | 'height',
+  before: 'in' | 'out',
+  after: 'in' | 'out',
+  end: 'source' | 'target'
+) {
+  const open = (l: SankeyLink) => !l.cyclic,
         wait = new Map(nodes.map(n => [n, n[before].filter(open).length])),
         queue = nodes.filter(n => !wait.get(n));
   nodes.forEach(n => n[key] = 0);
@@ -135,15 +142,16 @@ function longestPath(nodes, key, before, after, end) {
     for (const l of n[after].filter(open)) {
       const m = l[end];
       m[key] = Math.max(m[key], n[key] + 1);
-      wait.set(m, wait.get(m) - 1);
-      if (!wait.get(m)) queue.push(m);
+      const count = wait.get(m)! - 1;
+      wait.set(m, count);
+      if (!count) queue.push(m);
     }
   }
 }
 
-function placeNodes(columns, gap, height) {
+function placeNodes(columns: SankeyNode[][], gap: number, height: number) {
   const k = Math.min(...columns.map(c => {
-    const sum = total(c);
+    const sum = c.reduce((sum, n) => sum + n.value, 0);
     return sum ? (height - (c.length - 1) * gap) / sum : Infinity;
   }));
   for (const column of columns) {
@@ -160,19 +168,19 @@ function placeNodes(columns, gap, height) {
   }
 }
 
-function sortLinks(n) {
+function sortLinks(n: SankeyNode) {
   n.out.sort(byTarget);
   n.in.sort(bySource);
 }
 
-function separate(column, gap, height, alpha) {
+function separate(column: SankeyNode[], gap: number, height: number, alpha: number) {
   const mid = column.length >> 1, n = column[mid];
   up(mid - 1, n.y0 - gap, alpha);
   down(mid + 1, n.y1 + gap, alpha);
   up(column.length - 1, height, alpha);
   down(0, 0, alpha);
 
-  function down(i, y, alpha) {
+  function down(i: number, y: number, alpha: number) {
     for (; i < column.length; ++i) {
       const dy = (y - column[i].y0) * alpha;
       if (dy > 1e-6) move(column[i], dy);
@@ -180,7 +188,7 @@ function separate(column, gap, height, alpha) {
     }
   }
 
-  function up(i, y, alpha) {
+  function up(i: number, y: number, alpha: number) {
     for (; i >= 0; --i) {
       const dy = (column[i].y1 - y) * alpha;
       if (dy > 1e-6) move(column[i], -dy);
@@ -189,7 +197,7 @@ function separate(column, gap, height, alpha) {
   }
 }
 
-function targetTop({source, target}, gap) {
+function targetTop({source, target}: SankeyLink, gap: number) {
   let y = source.y0 - (source.out.length - 1) * gap / 2;
   for (const l of source.out) {
     if (l.target === target) break;
@@ -202,7 +210,7 @@ function targetTop({source, target}, gap) {
   return y;
 }
 
-function sourceTop({source, target}, gap) {
+function sourceTop({source, target}: SankeyLink, gap: number) {
   let y = target.y0 - (target.in.length - 1) * gap / 2;
   for (const l of target.in) {
     if (l.source === source) break;
@@ -216,7 +224,7 @@ function sourceTop({source, target}, gap) {
 }
 
 // d3-sankey does not sort the links after the last move of the nodes
-export function placeLinks(nodes) {
+function placeLinks(nodes: SankeyNode[]) {
   nodes.forEach(sortLinks);
   for (const n of nodes) {
     let y = n.y0;

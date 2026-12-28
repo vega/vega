@@ -624,11 +624,7 @@ export interface SampleTransform {
 
 export interface SankeyLinksTransform {
   type: 'sankeylinks';
-  nodes: DataName;
-  id: FieldRef;
-  source?: FieldRef;
-  target?: FieldRef;
-  value?: FieldRef;
+  as?: Vector5<string | SignalRef> | SignalRef;
 }
 
 export interface SankeyTransform {
@@ -644,6 +640,7 @@ export interface SankeyTransform {
   align?: SankeyAlign | SignalRef;
   iterations?: number | SignalRef;
   sort?: Compare;
+  as?: Vector5<string | SignalRef> | SignalRef;
 }
 export type SankeyAlign = 'left' | 'right' | 'center' | 'justify';
 

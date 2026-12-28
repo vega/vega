@@ -66,14 +66,8 @@ export const spec: Spec = {
     },
     {
       name: 'links',
-      source: 'flows',
-      transform: [
-        {
-          type: 'sankeylinks',
-          nodes: 'nodes',
-          id: 'name'
-        }
-      ]
+      source: 'nodes',
+      transform: [{ type: 'sankeylinks' }]
     }
   ],
   scales: [

@@ -2,7 +2,7 @@ import tape from 'tape';
 import {compare, field} from 'vega-util';
 import {Dataflow, changeset} from 'vega-dataflow';
 import {collect as Collect} from 'vega-transforms';
-import {sankey as Sankey, sankeylinks as SankeyLinks} from '../index.js';
+import {sankey as Sankey, sankeylinks as SankeyLinks} from '../build/index.js';
 
 const flows = () => [
   {source: 'a', target: 'x', value: 4},
@@ -12,7 +12,7 @@ const flows = () => [
   {source: 'c', target: 'p', value: 1}
 ];
 
-function setup(ids, links, params, fields, linkFields = fields) {
+function setup(ids, links, params, fields) {
   const df = new Dataflow(),
         size = df.add([300, 100]),
         messages = [],
@@ -27,20 +27,18 @@ function setup(ids, links, params, fields, linkFields = fields) {
     info() { return this; },
     debug() { return this; }
   });
-  const layout = df.add(Collect, {
-    pulse: df.add(Sankey, {
-      links: source,
-      id: field('id'),
-      size,
-      ...params,
-      ...fields,
-      pulse: target
-    })
+  const layout = df.add(Sankey, {
+    links: source,
+    id: field('id'),
+    size,
+    ...params,
+    ...fields,
+    pulse: target
   });
-  df.add(SankeyLinks, {nodes: layout, id: field('id'), ...linkFields, pulse: source});
+  const output = df.add(Collect, {pulse: df.add(SankeyLinks, {pulse: layout})});
   df.pulse(source, changeset().insert(links));
   df.pulse(target, changeset().insert(nodes)).run();
-  return {df, links, messages, nodes, size, source};
+  return {df, flows: links, links: output.value, messages, nodes, output, size, source};
 }
 
 const round = (data, fields) => data.map(d => fields.map(f => +d[f].toFixed(6) + 0));
@@ -59,7 +57,7 @@ tape('Sankey gives the positions of d3-sankey', t => {
   }
 
   const {links, nodes} = setup(['a', 'b', 'c', 'x', 's', 'p'], flows());
-  t.deepEqual(round(nodes.slice(0, 2), ['x1', 'y1', 'value']), [[20, 82, 4], [20, 40, 5]]);
+  t.deepEqual(round(nodes.slice(0, 2), ['x1', 'y1', 'total']), [[20, 82, 4], [20, 40, 5]]);
   t.deepEqual(round(links, ['x0', 'y0', 'x1', 'y1', 'width']), [
     [20, 66, 140, 64.38193, 32],
     [20, 32, 140, 40.38193, 16],
@@ -95,21 +93,50 @@ tape('Sankey reads other fields of the links', t => {
 });
 
 tape('Sankey runs again when only a link or a parameter changes', t => {
-  const {df, links, nodes, size, source} = setup(['a', 'b', 'c'], [
-    {source: 'a', target: 'b', value: 1},
-    {source: 'a', target: 'c', value: 1}
-  ], {nodePadding: 0});
-  t.deepEqual(links.map(l => l.width), [50, 50]);
+  const {df, flows, nodes, output, size, source} = setup(['a', 'b', 'c'], [
+          {source: 'a', target: 'b', value: 1},
+          {source: 'a', target: 'c', value: 1}
+        ], {nodePadding: 0}),
+        widths = () => output.value.map(l => l.width),
+        second = output.value[1];
+  t.deepEqual(widths(), [50, 50]);
 
-  df.pulse(source, changeset().modify(links[0], 'value', 3)).run();
-  t.deepEqual(links.map(l => l.width), [75, 25]);
-  t.equal(nodes[0].value, 4);
+  df.pulse(source, changeset().modify(flows[0], 'value', 3)).run();
+  t.deepEqual(widths(), [75, 25]);
+  t.equal(nodes[0].total, 4);
 
-  df.pulse(source, changeset().remove(links[0])).run();
-  t.equal(links[1].width, 100);
+  df.pulse(source, changeset().remove(flows[0])).run();
+  t.deepEqual(widths(), [100]);
 
   df.update(size, [300, 200]).run();
-  t.equal(links[1].width, 200);
+  t.deepEqual(widths(), [200]);
+  t.equal(output.value[0], second);
+  t.end();
+});
+
+tape('Sankey writes to the given fields and does not change the links', t => {
+  const ids = ['a', 'b', 'c', 'x', 's', 'p'],
+        as = ['left', 'top', 'right', 'bottom', 'size'],
+        {flows: input, links, nodes} = setup(ids, flows(), {as});
+  t.deepEqual(input, flows());
+  t.deepEqual(links.map(({source, target, value}) => ({source, target, value})), flows());
+  t.deepEqual(round(nodes, as), round(setup(ids, flows()).nodes, ['x0', 'y0', 'x1', 'y1', 'total']));
+  t.deepEqual(setup(ids, flows(), {as: ['x0', 'y0', 'x1', 'y1', 'id']}).messages, [
+    'Sankey output replaces the id field "id", use the "as" parameter.'
+  ]);
+  t.end();
+});
+
+tape('Sankey sorts the nodes by their total', t => {
+  const {df, nodes, size} = setup(['a', 'b', 'c', 'x'], [
+          {source: 'a', target: 'x', value: 2},
+          {source: 'b', target: 'x', value: 3},
+          {source: 'c', target: 'x', value: 1}
+        ], {sort: compare('total', 'descending')}),
+        order = () => nodes.slice(0, 3).sort(compare('y0')).map(n => n.id).join('');
+  t.equal(order(), 'bac');
+  df.update(size, [300, 200]).run();
+  t.equal(order(), 'bac');
   t.end();
 });
 
@@ -134,13 +161,10 @@ tape('Sankey does not cross the links of a node', t => {
 });
 
 tape('Sankey warns about links without a value', t => {
-  const ids = ['a', 'b', 'c', 'x', 's', 'p'], wrong = {value: field('amount')};
-  for (const fields of [[wrong, {}], [{}, wrong]]) {
-    const {links, messages} = setup(ids, flows(), {}, ...fields);
-    t.equal(messages.length, 1);
-    t.ok(messages[0].includes('"value"'));
-    t.ok(links.every(d => d.width === 0 && isFinite(d.y0)));
-  }
+  const {links, messages} = setup(['a', 'b', 'c', 'x', 's', 'p'], flows(), {}, {value: field('amount')});
+  t.equal(messages.length, 1);
+  t.ok(messages[0].includes('"value"'));
+  t.ok(links.every(d => d.width === 0 && isFinite(d.y0)));
   t.end();
 });
 
@@ -161,5 +185,14 @@ tape('Sankey draws links that close a cycle', t => {
 tape('Sankey handles missing nodes and empty data', t => {
   t.deepEqual(setup(['a'], [{source: 'a', target: 'b', value: 1}]).messages, ['Sankey link to a missing node: b']);
   t.deepEqual(setup([], []).messages, []);
+  t.end();
+});
+
+tape('SankeyLinks needs the output of Sankey', t => {
+  const df = new Dataflow(), nodes = df.add(Collect), messages = [];
+  df.error = e => messages.push(e.message);
+  df.add(SankeyLinks, {pulse: nodes});
+  df.pulse(nodes, changeset().insert([{id: 'a'}])).run();
+  t.deepEqual(messages, ['SankeyLinks transform requires the output of a Sankey transform.']);
   t.end();
 });

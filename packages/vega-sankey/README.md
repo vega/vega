@@ -4,5 +4,5 @@ Sankey diagram layout for Vega dataflows. The layout is a port of [d3-sankey](ht
 
 This package provides the following Vega data transforms:
 
-- **Sankey** [&lt;&gt;](https://github.com/vega/vega/blob/main/packages/vega-sankey/src/Sankey.js "Source")
-- **SankeyLinks** [&lt;&gt;](https://github.com/vega/vega/blob/main/packages/vega-sankey/src/SankeyLinks.js "Source")
+- **Sankey** [&lt;&gt;](https://github.com/vega/vega/blob/main/packages/vega-sankey/src/Sankey.ts "Source")
+- **SankeyLinks** [&lt;&gt;](https://github.com/vega/vega/blob/main/packages/vega-sankey/src/SankeyLinks.ts "Source")
