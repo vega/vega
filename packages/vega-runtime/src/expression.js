@@ -1,12 +1,18 @@
 import {adjustSpatial} from './util.js';
-import {hasOwnProperty, stringValue} from 'vega-util';
+import {ExpressionScopeNames, hasOwnProperty, stringValue} from 'vega-util';
+
+const EXPRESSION_ARGS = ['_', ...ExpressionScopeNames];
 
 function expression(ctx, args, code) {
   // wrap code in return statement if expression does not terminate
   if (!code.endsWith(';')) {
     code = 'return(' + code + ');';
   }
-  const fn = Function(...args.concat(code));
+  // Shadow unbound scope names with var instead of trailing parameters because
+  // callers pass extra arguments such as pulse.
+  const unbound = EXPRESSION_ARGS.filter(name => !args.includes(name));
+  const body = unbound.length ? `var ${unbound.join(',')};${code}` : code;
+  const fn = Function(...args, body);
   return ctx && ctx.functions ? fn.bind(ctx.functions) : fn;
 }
 

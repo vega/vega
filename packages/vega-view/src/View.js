@@ -26,7 +26,7 @@ import {
   CanvasHandler, RenderType, Scenegraph, renderModule
 } from 'vega-scenegraph';
 import {
-  error, extend, hasOwnProperty, inherits, stringValue
+  error, extend, hasOwnProperty, inherits, registerBlockedInternal, stringValue
 } from 'vega-util';
 
 /**
@@ -44,6 +44,7 @@ export default function View(spec, options) {
   options = options || {};
 
   Dataflow.call(view);
+  registerBlockedInternal(view);
   if (options.loader) view.loader(options.loader);
   if (options.logger) view.logger(options.logger);
   if (options.logLevel != null) view.logLevel(options.logLevel);

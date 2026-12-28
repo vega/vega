@@ -21,8 +21,8 @@ export default function(data, schema, timeParser, utcParser) {
 }
 
 function parse(data, types, timeParser, utcParser) {
+  if (!data.length) return; // early exit for empty data or a single object
   if (!isArray(data)) error('Loaded data must be an array.');
-  if (!data.length) return; // early exit for empty data
 
   const locale = timeFormatDefaultLocale();
   timeParser = timeParser || locale.timeParse;

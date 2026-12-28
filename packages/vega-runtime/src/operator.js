@@ -2,23 +2,27 @@ import {canonicalType, isOperator} from './util.js';
 import {isOperator as isDataflowOperator} from 'vega-dataflow';
 import {
   error, falsy, hasOwnProperty, isAccessor, isArray, isBoolean,
-  isDate, isFunction, isNumber, isRegisteredScale, isString, toSet
+  isDate, isFunction, isNumber, isRegExp, isRegisteredScale, isString, toSet
 } from 'vega-util';
 
 // Parameter types that receive compiled accessor functions.
 const ACCESSOR_PARAM_TYPES = toSet(['field', 'compare', 'expr']);
 
+// Scalar parameter types whose values transforms coerce from primitives or Dates.
+const SCALAR_PARAM_TYPES = toSet(['number', 'string', 'enum', 'boolean', 'date']);
+
 // Mirrors vega-parser and vega-schema parameter types.
 // Runtime-only Definition.params keys (ignored by vega-parser and vega-schema):
 // - allowArray:  true on a scalar param accepts T or T[] (e.g. isocontour.scale).
 // - allowScalar: true on an array param accepts T[] or a single T (e.g. label.offset).
-// - altTypes:    additional TYPE_CHECKS keys accepted alongside type (e.g. wordcloud.fontWeight).
+// - altTypes:    additional TYPE_CHECKS keys accepted alongside type (e.g. countpattern.pattern).
 const TYPE_CHECKS = {
   number:  isNumber,
   string:  isString,
   enum:    isString,
   boolean: isBoolean,
   date:    v => isNumber(v) || isString(v) || isDate(v),
+  regexp:  isRegExp,
   array:   isArray,
   data:    isArray,
   // Types checked with falsy can only be compiled accessor functions or empty.
@@ -55,6 +59,11 @@ function checkElement(v, pdef, label) {
     if (pdef && pdef.type && !pdef.expr && !ACCESSOR_PARAM_TYPES[pdef.type]) {
       error('Invalid parameter value: ' + label);
     }
+    return;
+  }
+  // Primitives and Dates do not have custom methods and are coerced by transforms
+  // (e.g. HTML number/select input bindings emitting strings, or time-scale domains).
+  if (pdef && SCALAR_PARAM_TYPES[pdef.type] && (typeof v !== 'object' || isDate(v))) {
     return;
   }
   const check = pdef && TYPE_CHECKS[pdef.type];

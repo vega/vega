@@ -113,6 +113,9 @@ for (const [mode, ast] of [['codegen', false], ['interpreter', true]]) {
         signals: [{name: 'env', value: {obj: {match: () => (++calls, ['x']), toLowerCase: () => (++calls, 'x')}}}],
         data: [{name: 'd', values: [{i: 1}], transform: [{type: 'formula', as: 't', expr: 'env.obj'}, {type: 'countpattern', field: 't', case: 'lower'}]}]
       }],
+      ['countpattern.pattern object', /Invalid parameter value: countpattern\.pattern/, false, withSignal({toString: () => (++calls, 'a')}, {
+        data: [{name: 'd', values: [{t: 'alpha'}], transform: [{type: 'countpattern', field: 't', pattern: {signal: 'ref'}}]}]
+      })],
       ['load.values copy:true toJSON', null, false, withSignal([{a: 1, toJSON: cb}], {
         data: [{name: 'd', values: {signal: 'ref'}, format: {type: 'json', copy: true}}]
       })],
@@ -211,6 +214,47 @@ for (const [mode, ast] of [['codegen', false], ['interpreter', true]]) {
 
     t.equal(errors.length, 0, 'legitimate controls ran cleanly');
     t.ok(/role-axis-label[\s\S]*?<text\b[^>]*>[^<]+<\/text>/.test(svg), 'TimeUnit tickCount renders axis tick labels');
+    t.end();
+  });
+
+  tape(`${mode} preserves bound-string numbers, Date extents, null tickCount intervals, and RegExp patterns`, async t => {
+    const {errors, svg} = await runSpec({
+      width: 150, height: 50,
+      signals: [
+        {name: 'stepStr', value: '5'},
+        {name: 'maxbinsStr', value: '20'},
+        {name: 'iv', value: null},
+        {name: 'pat', update: "regexp('[a-z]+')"}
+      ],
+      scales: [
+        {name: 'x', type: 'time', domain: {data: 'ts', field: 'd'}, range: 'width'}
+      ],
+      axes: [
+        {scale: 'x', orient: 'bottom', tickCount: {signal: '{interval: iv, step: 2}'}}
+      ],
+      data: [
+        {
+          name: 'binned', values: [{v: 1}, {v: 8}, {v: 14}],
+          transform: [{type: 'bin', field: 'v', extent: [0, 20], step: {signal: 'stepStr'}, maxbins: {signal: 'maxbinsStr'}}]
+        },
+        {
+          name: 'ts',
+          values: [{d: 1700000000000, y: 1}, {d: 1705000000000, y: 3}]
+        },
+        {
+          name: 'reg', source: 'ts',
+          transform: [{type: 'regression', x: 'd', y: 'y', extent: {signal: "domain('x')"}}]
+        },
+        {
+          name: 'words',
+          values: [{text: 'alpha beta alpha'}],
+          transform: [{type: 'countpattern', field: 'text', pattern: {signal: 'pat'}}]
+        }
+      ]
+    }, ast, true);
+
+    t.equal(errors.length, 0, 'all 6.4.5 compatibility controls ran cleanly');
+    t.ok(/role-axis-label[\s\S]*?<text\b[^>]*>[^<]+<\/text>/.test(svg), 'null-interval tickCount renders axis tick labels');
     t.end();
   });
 }

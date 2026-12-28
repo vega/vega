@@ -47,6 +47,7 @@ import {
 } from 'vega-time';
 
 import {
+  ExpressionScopeNames,
   clampRange,
   extend,
   extent,
@@ -330,7 +331,7 @@ const eventFunctions = ['item', 'group', 'xy', 'x', 'y'], // event functions
 // export code generator parameters
 export const codegenParams = {
   forbidden:  ['_'],
-  allowed:    ['datum', 'event', 'item'],
+  allowed:    ExpressionScopeNames,
   fieldvar:   'datum',
   guard:      'this._v',
   globalvar:  id => `_[${stringValue(SignalPrefix + id)}]`,

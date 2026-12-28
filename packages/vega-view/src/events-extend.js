@@ -41,7 +41,13 @@ export default function(view, event, item) {
   }
 
   event.item = item;
-  event.vega = extension(item, p);
+  // Non-writable and frozen so the extension helpers cannot be replaced or
+  // altered. Configurable so repeated extensions of the same event can
+  // redefine it.
+  Object.defineProperty(event, 'vega', {
+    value: Object.freeze(extension(item, p)),
+    configurable: true
+  });
   return event;
 }
 

@@ -27,8 +27,7 @@ export default function(opt) {
           : id => `${globalvar}["${id}"]`;
 
   let globals = {},
-      fields = {},
-      memberDepth = 0;
+      fields = {};
 
   function visit(ast) {
     if (isString(ast)) return ast;
@@ -37,14 +36,18 @@ export default function(opt) {
     return generator(ast);
   }
 
+  // Property names are not variables. Deciding per node instead of tracking
+  // a depth counter leaves no state behind when a visit throws halfway.
+  function propertyName(key) {
+    return key.type === 'Identifier' ? key.name : visit(key);
+  }
+
   const Generators = {
     Literal: n => n.raw,
 
     Identifier: n => {
       const id = n.name;
-      if (memberDepth > 0) {
-        return id;
-      } else if (hasOwnProperty(forbidden, id)) {
+      if (hasOwnProperty(forbidden, id)) {
         return error('Illegal identifier: ' + id);
       } else if (hasOwnProperty(constants, id)) {
         return constants[id];
@@ -58,14 +61,12 @@ export default function(opt) {
 
     MemberExpression: n => {
         const d = !n.computed,
-              o = visit(n.object);
-        if (d) memberDepth += 1;
-        const p = visit(n.property);
+              o = visit(n.object),
+              p = d ? propertyName(n.property) : visit(n.property);
         if (o === fieldvar) {
           // strip quotes to sanitize field name (#1653)
           fields[stripQuotes(p)] = 1;
         }
-        if (d) memberDepth -= 1;
         const expr = o + (d ? '.'+p : '['+p+']');
         return guard ? `${guard}(${expr})` : expr;
       },
@@ -116,23 +117,17 @@ export default function(opt) {
       return '{' + n.properties.map(visit).join(',') + '}';
     },
 
-    Property: n => {
-        memberDepth += 1;
-        const k = visit(n.key);
-        memberDepth -= 1;
-        return k + ':' + visit(n.value);
-      }
+    Property: n => propertyName(n.key) + ':' + visit(n.value)
   };
 
   function codegen(ast) {
-    const result = {
+    globals = {};
+    fields = {};
+    return {
       code:    visit(ast),
       globals: Object.keys(globals),
       fields:  Object.keys(fields)
     };
-    globals = {};
-    fields = {};
-    return result;
   }
 
   codegen.functions = functions;
