@@ -76,7 +76,8 @@
         "update": {
           "stroke": {"scale": "color", "field": "source"},
           "strokeOpacity": {"value": 0.4},
-          "strokeWidth": {"field": "width"}
+          "strokeWidth": {"field": "width"},
+          "strokeJoin": {"value": "bevel"}
         }
       },
       "transform": [

@@ -64,7 +64,7 @@ An update of the flows can change the order of the generated objects. If the ord
 
 Put all other transforms of the nodes in the node data set. A transform that changes the nodes in the link data set, before `sankeylinks`, causes an error.
 
-A path mark can use these fields with the [linkpath](../linkpath) transform. Set the `strokeWidth` of the mark to `width`:
+A path mark can use these fields with the [linkpath](../linkpath) transform:
 
 ```json
 {
@@ -77,3 +77,5 @@ A path mark can use these fields with the [linkpath](../linkpath) transform. Set
   "targetY": "datum.y1"
 }
 ```
+
+Set the `strokeWidth` of the mark to `width` and its `strokeJoin` to `bevel`. With the default join, Vega keeps a large empty space around wide links.
