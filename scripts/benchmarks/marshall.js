@@ -9,9 +9,15 @@ const scaleUpdates = 5;
 const binCount = 50_000;
 const binsRangeUpdates = 30;
 
+// These cases time sibling parameter updates with an unchanged large array.
+// The JSON input-copy workloads live separately in loader.js.
 export async function measureTransformMarshall(vega, logger) {
   const timings = {
+    // Dataflow parameter marshalling through a minimal transform.
     runtime_marshall_large_array: measureRuntimeMarshall(vega, logger),
+
+    // View signal updates and scale reconfiguration. The array supplies the
+    // band domain in the first case and the linear bin boundaries in the second.
     scale_signal_domain_update: await measureScaleDomainUpdate(vega, logger),
     scale_linear_bins_range_update: await measureLinearBinsRangeUpdate(vega, logger)
   };
