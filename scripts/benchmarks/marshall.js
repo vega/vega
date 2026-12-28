@@ -6,11 +6,14 @@ const runtimeUpdates = 3_000;
 const domainSize = 10_000;
 // Use an odd count to leave the scale reversed after the updates.
 const scaleUpdates = 5;
+const binCount = 50_000;
+const binsRangeUpdates = 30;
 
 export async function measureTransformMarshall(vega, logger) {
   const timings = {
     runtime_marshall_large_array: measureRuntimeMarshall(vega, logger),
-    scale_signal_domain_update: await measureScaleDomainUpdate(vega, logger)
+    scale_signal_domain_update: await measureScaleDomainUpdate(vega, logger),
+    scale_linear_bins_range_update: await measureLinearBinsRangeUpdate(vega, logger)
   };
   assert.ok(Object.values(timings).every(ms => Number.isFinite(ms) && ms > 0));
   return timings;
@@ -86,6 +89,41 @@ async function measureScaleDomainUpdate(vega, logger) {
     assert.equal(scale.domain().length, domainSize);
     assert.equal(scale(domain[0]), domainSize - 1);
     assert.equal(scale(domain[domainSize - 1]), 0);
+    return elapsed;
+  } finally {
+    view.finalize();
+  }
+}
+
+async function measureLinearBinsRangeUpdate(vega, logger) {
+  const bins = Array.from({length: binCount}, (_, i) => i);
+  const spec = {
+    signals: [
+      {name: 'boundaries', value: bins},
+      {name: 'w', value: binCount}
+    ],
+    scales: [{
+      name: 'x', type: 'linear', domain: [0, binCount],
+      bins: {signal: 'boundaries'}, range: [0, {signal: 'w'}]
+    }]
+  };
+  const midpoint = binCount / 2;
+  const view = new vega.View(vega.parse(spec), {renderer: 'none', logger});
+  try {
+    await view.runAsync();
+    assert.equal(view.scale('x')(midpoint), midpoint);
+
+    const start = performance.now();
+    for (let i = 1; i <= binsRangeUpdates; ++i) {
+      await view.signal('w', binCount + i).runAsync();
+    }
+    const elapsed = performance.now() - start;
+
+    const scale = view.scale('x');
+    const rangeEnd = binCount + binsRangeUpdates;
+    assert.deepEqual(scale.bins, bins);
+    assert.deepEqual(scale.range(), [0, rangeEnd]);
+    assert.equal(scale(midpoint), rangeEnd / 2);
     return elapsed;
   } finally {
     view.finalize();
