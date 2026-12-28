@@ -8,7 +8,7 @@ import parseParameters from './parameters.js';
 import parseStream from './stream.js';
 import parseUpdate from './update.js';
 
-import {hasOwnProperty, isObject} from 'vega-util';
+import {hasOwnProperty, isObject, registerBlockedInternal} from 'vega-util';
 import {getState, setState} from './state.js';
 import {canonicalType, isCollect} from './util.js';
 
@@ -22,6 +22,7 @@ export default function(df, transforms, functions, expr) {
 }
 
 function Context(df, transforms, functions, expr) {
+  registerBlockedInternal(this);
   this.dataflow = df;
   this.transforms = transforms;
   this.events = df.events.bind(df);
@@ -38,6 +39,7 @@ function Context(df, transforms, functions, expr) {
 }
 
 function Subcontext(ctx) {
+  registerBlockedInternal(this);
   this.dataflow = ctx.dataflow;
   this.transforms = ctx.transforms;
   this.events = ctx.events;

@@ -71,6 +71,10 @@ export {default as fastmap} from './fastmap.js';
 export {default as field} from './field.js';
 export {default as flush} from './flush.js';
 export {default as hasOwnProperty} from './hasOwnProperty.js';
+export {
+  registerBlockedInternal,
+  isBlockedInternal
+} from './internals.js';
 export {default as inherits} from './inherits.js';
 export {default as inrange} from './inrange.js';
 export {isArray} from './isArray.js';
