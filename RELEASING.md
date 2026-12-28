@@ -92,6 +92,21 @@
 
 9. Create the GitHub release on `vX.Y.Z` with the changelog (`gh release create vX.Y.Z --verify-tag --latest`). The docs site updates on the next Pages deploy via `docs/_data/versions.yml`.
 10. Update the `vega` development dependency in [vega/vega-embed](https://github.com/vega/vega-embed) (`package.json` and `package-lock.json`) and verify compatibility with the new Vega release. If an Embed release is needed, follow that repository's release process before updating the editor.
+
+    After publishing a stable Embed release to `latest`, [purge jsDelivr caches](https://www.jsdelivr.com/tools/purge) for the URLs users load. Purges apply to individual URLs, not entire packages or directories. Cover the unversioned, major-version, and `@latest` aliases for the default file, minified bundle, and ESM entry point:
+
+    ```sh
+    embed_major=8 # Set to the Embed release's major version, not Vega's.
+    for alias in "" "@${embed_major}" "@latest"; do
+      for entry in "" "/build/vega-embed.min.js" "/+esm"; do
+        curl --fail-with-body --silent --show-error \
+          "https://purge.jsdelivr.net/npm/vega-embed${alias}${entry}"
+        printf '\n'
+      done
+    done
+    ```
+
+    Check each response for `status: finished` and successful CDN providers. If a purge is still pending, check `https://purge.jsdelivr.net/status/<id>` using its returned ID. Fetch the CDN URLs again to verify the expected Embed version. Purging the CDN does not clear browser caches; use exact-version URLs when immediate version selection is required.
 11. Bump `vega-cli` and `vega-embed` in [vega/editor](https://github.com/vega/editor) (`package.json` and `package-lock.json`) so the online editor picks up the new versions and example specs. Use a compatible published Embed release; do not assume a major-version upgrade is required.
 12. Optional follow-ups: close the GitHub milestone for the release and post an announcement in Vega Slack (`#announcements`) or Bluesky.
 
