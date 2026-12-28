@@ -95,7 +95,7 @@ function runBenchmarkSuite() {
     const medians = samples.map(run => median(run[name]));
     return {name, ...caseTags(name), medians, duration: median(medians)};
   });
-  // Dashboards group by these tags, so two cases must never share all three.
+  // Dashboards group cases by these tags. Check that each case has its own combination.
   const tagSets = new Set(results.map(({suite, impl, variant}) => `${suite}/${impl}/${variant}`));
   assert.equal(tagSets.size, results.length, 'Each case needs a distinct suite, impl, and variant.');
   return {
