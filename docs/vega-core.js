@@ -25,11 +25,17 @@
     var $$1__namespace = /*#__PURE__*/_interopNamespaceDefault($$1);
     var d3__namespace = /*#__PURE__*/_interopNamespaceDefault(d3);
 
+    const ACCESSORS = new WeakSet();
     function accessor(fn, fields, name) {
-      return Object.assign(fn, {
+      const acc = Object.assign(fn, {
         fields: fields || [],
         fname: name
       });
+      ACCESSORS.add(acc);
+      return acc;
+    }
+    function isAccessor(fn) {
+      return typeof fn === 'function' && ACCESSORS.has(fn);
     }
     function accessorName(fn) {
       return fn == null ? null : fn.fname;
@@ -38,19 +44,168 @@
       return fn == null ? null : fn.fields;
     }
 
+    const SCALES = new WeakSet();
+    function registerScale(scale) {
+      SCALES.add(scale);
+      return scale;
+    }
+    function isRegisteredScale(scale) {
+      return typeof scale === 'function' && SCALES.has(scale);
+    }
+
+    const KEY = Symbol.for('vega.blockedInternals');
+    let registry = null;
+    function getRegistry() {
+      if (registry) return registry;
+      const slot = Object.getOwnPropertyDescriptor(globalThis, KEY);
+      const set = slot && slot.value instanceof WeakSet ? slot.value : new WeakSet();
+      if (Object.isExtensible(globalThis)) {
+        Object.defineProperty(globalThis, KEY, {
+          value: set,
+          configurable: true,
+          writable: true
+        });
+      }
+      return registry = set;
+    }
+    /**
+     * Register a Vega-internal object (runtime context, dataflow, view) that
+     * expressions must not read. The registry is shared across independently
+     * loaded package copies. A guard in any copy recognizes internals from all
+     * of them.
+     */
+    function registerBlockedInternal(value) {
+      getRegistry().add(value);
+      return value;
+    }
+    /** Returns `true` for objects registered through {@link registerBlockedInternal}. */
+    function isBlockedInternal(value) {
+      return typeof value === 'object' && value !== null && getRegistry().has(value);
+    }
+    /**
+     * The shared blocked-internal registry, resolved once per module copy for
+     * callers that check membership on a hot path.
+     */
+    function blockedInternals() {
+      return getRegistry();
+    }
+
+    const objToString = Object.prototype.toString;
+    function isObjectLike(value) {
+      return typeof value === 'object' && value !== null;
+    }
+    function getProtoGetter(obj, prop) {
+      let proto = Object.getPrototypeOf(obj);
+      while (proto != null && proto !== Object.prototype) {
+        const desc = Object.getOwnPropertyDescriptor(proto, prop);
+        if (desc && typeof desc.get === 'function') return desc.get.call(obj);
+        proto = Object.getPrototypeOf(proto);
+      }
+      return undefined;
+    }
+    function isInstanceOfDocNode(value, doc) {
+      if (!isObjectLike(doc)) return false;
+      const win = doc.defaultView;
+      if (isObjectLike(win)) {
+        const RealmNode = win.Node;
+        if (typeof RealmNode === 'function' && value instanceof RealmNode) return true;
+      }
+      const protoWin = getProtoGetter(doc, 'defaultView');
+      if (isObjectLike(protoWin)) {
+        const RealmNode = protoWin.Node;
+        if (typeof RealmNode === 'function' && value instanceof RealmNode) return true;
+      }
+      return false;
+    }
+    function isDomNode(value) {
+      const proto = Object.getPrototypeOf(value);
+      if (proto === null || proto === Object.prototype) return false;
+      const host = globalThis.Node;
+      if (typeof host === 'function' && value instanceof host) return true;
+      const nodeType = value.nodeType;
+      if (typeof nodeType === 'number') {
+        // Documents (nodeType 9) have ownerDocument === null.
+        const doc = nodeType === 9 ? value : value.ownerDocument;
+        if (isInstanceOfDocNode(value, doc)) return true;
+      }
+      // Child elements can shadow Node.prototype getters on <form> and Document.
+      const protoNodeType = getProtoGetter(value, 'nodeType');
+      if (typeof protoNodeType === 'number') {
+        const protoDoc = protoNodeType === 9 ? value : getProtoGetter(value, 'ownerDocument');
+        if (isInstanceOfDocNode(value, protoDoc)) return true;
+      }
+      return false;
+    }
+    const DisallowedFunctions = new Set();
+    for (const name of ['eval', 'setTimeout', 'setInterval', 'setImmediate']) {
+      const fn = globalThis[name];
+      if (typeof fn === 'function') DisallowedFunctions.add(fn);
+    }
+    function isFunctionConstructor(fn) {
+      let proto = fn.prototype;
+      while (proto != null) {
+        if (typeof proto === 'function') return true;
+        if (typeof proto !== 'object') return false;
+        proto = Object.getPrototypeOf(proto);
+      }
+      return false;
+    }
+    function isStorage(value) {
+      const proto = Object.getPrototypeOf(value);
+      if (proto === null || proto === Object.prototype) return false;
+      const host = globalThis.Storage;
+      if (typeof host === 'function' && value instanceof host) return true;
+      return typeof proto.getItem === 'function' && objToString.call(value) === '[object Storage]';
+    }
+    const BLOCKED_INTERNALS = blockedInternals();
+    function isBlockedHostObject(value) {
+      // Non-Window globals from other realms (VM, workers) are out of scope.
+      // Shadowed nodeType resolves to an element or collection, not undefined.
+      // Vega runtime objects (context, dataflow, view) register as blocked
+      // internals; the WeakSet check keeps guarded member reads cheap.
+      return value === globalThis || BLOCKED_INTERNALS.has(value) || value.window === value && objToString.call(value) === '[object Window]' || value.nodeType !== undefined && isDomNode(value) || value.getItem !== undefined && isStorage(value);
+    }
+    function isBlockedPathValue(value) {
+      if (typeof value === 'function') return true;
+      if (!isObjectLike(value)) return false;
+      return isBlockedHostObject(value);
+    }
+    /**
+     * Returns `true` for DOM nodes, windows, Storage, the current global object,
+     * function constructors (in any realm), and `eval`/timer globals. Unlike
+     * {@link getter}, ordinary functions return `false`. Inspection errors
+     * propagate.
+     */
+    function isBlockedValue(value) {
+      if (typeof value === 'object') {
+        return value !== null && isBlockedHostObject(value);
+      }
+      if (typeof value === 'function') {
+        return DisallowedFunctions.has(value) || isFunctionConstructor(value);
+      }
+      return false;
+    }
+    /**
+     * Creates a getter for a property path.
+     * Rejects DOM nodes, windows, Storage, the current global object, and functions
+     * before property reads and in the result. Property-read errors propagate.
+     */
     function getter$1(path) {
       return path.length === 1 ? get1(path[0]) : getN(path);
     }
     const get1 = field => function (obj) {
-      return obj[field];
+      if (isBlockedPathValue(obj)) return undefined;
+      const value = obj[field];
+      return isBlockedPathValue(value) ? undefined : value;
     };
     const getN = path => {
-      const len = path.length;
+      const n = path.length;
       return function (obj) {
-        for (let i = 0; i < len; ++i) {
+        for (let i = 0; i < n; ++i) {
+          if (isBlockedPathValue(obj)) return undefined;
           obj = obj[path[i]];
         }
-        return obj;
+        return isBlockedPathValue(obj) ? undefined : obj;
       };
     };
 
@@ -119,6 +274,9 @@
       return path;
     }
 
+    /**
+     * Creates a field accessor using guarded property-path reads by default.
+     */
     function field$1(field, name, opt) {
       const path = splitAccessPath(field);
       const fieldName = path.length === 1 ? path[0] : field;
@@ -139,6 +297,11 @@
      * because they are not, but the language still treats them specially.
      */
     const DisallowedObjectProperties = new Set([...Object.getOwnPropertyNames(Object.prototype).filter(name => typeof Object.prototype[name] === 'function'), '__proto__', 'then', 'toJSON']);
+    /**
+     * Expression scope identifiers allowed in Vega specifications, shared across
+     * codegen (vega-functions) and compiled-function shadowing (vega-runtime).
+     */
+    const ExpressionScopeNames = Object.freeze(['datum', 'event', 'item']);
     /**
      * Properties of scenegraph items that Vega manages itself. The same holds
      * for names that start with an underscore.
@@ -1594,6 +1757,7 @@
 
     // Matches allowed URIs. From https://github.com/cure53/DOMPurify/blob/master/src/regexp.js with added file://
     const allowed_re = /^(?:(?:(?:f|ht)tps?|mailto|tel|callto|cid|xmpp|file|data):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i; // eslint-disable-line no-useless-escape
+    const windows_drive_re = /^[a-z]:[/\\]/i; // windows drive letters ('C:/x', 'C:\\x') read like a scheme but are file paths
     const whitespace_re = /[\u0000-\u0020\u00A0\u1680\u180E\u2000-\u2029\u205f\u3000]/g; // eslint-disable-line no-control-regex
 
     // Special treatment in node.js for the file: protocol
@@ -1674,11 +1838,11 @@
       loadFile = (isFile = uri.startsWith(fileProtocol)) || options.mode === 'file' || options.mode !== 'http' && !hasProtocol && fileAccess;
       if (isFile) {
         // strip file protocol
-        uri = uri.slice(fileProtocol.length);
+        uri = filePath(uri.slice(fileProtocol.length));
       } else if (uri.startsWith('//')) {
         if (options.defaultProtocol === 'file') {
           // if is file, strip protocol and set loadFile flag
-          uri = uri.slice(2);
+          uri = filePath(uri.slice(2));
           loadFile = true;
         } else {
           // if relative protocol (starts with '//'), prepend default protocol
@@ -1712,6 +1876,21 @@
 
       // return
       return result;
+    }
+
+    /**
+     * Mark a stripped file path as relative if it would read as a uri with a
+     * disallowed protocol. A relative path is not dereferenced as one. The
+     * allowlist test mirrors the uri entry check in sanitize. Keep the two in
+     * sync when the allowed set changes.
+     * @param {string} path - The path remaining after the file protocol was stripped.
+     * @return {string} The path, prefixed './' if it reads as a disallowed uri.
+     */
+    function filePath(path) {
+      if (!path || windows_drive_re.test(path) || allowed_re.test(path.replace(whitespace_re, ''))) {
+        return path;
+      }
+      return './' + path;
     }
 
     /**
@@ -1798,13 +1977,21 @@
       return parse;
     }
     function dsv(data, format) {
-      if (format.header) {
+      if (format && format.delimiter != null && !isString(format.delimiter)) {
+        error('Format delimiter must be a string.');
+      }
+      if (format && format.header != null) {
+        if (!isArray(format.header) || !format.header.every(isString)) {
+          error('Format header must be an array of strings.');
+        }
         data = format.header.map(stringValue).join(format.delimiter) + '\n' + data;
       }
       return d3Dsv.dsvFormat(format.delimiter).parse(data + '');
     }
     dsv.responseType = 'text';
     const PrototypeProperties = new Set(['__proto__', 'constructor', 'prototype']);
+    const dateGetTime = Date.prototype.getTime;
+    const dateToISOString = Date.prototype.toISOString;
 
     /**
      * Select the data at a format.property path. Because downstream transforms
@@ -1825,34 +2012,121 @@
       return typeof Buffer === 'function' && isFunction(Buffer.isBuffer) ? Buffer.isBuffer(_) : false;
     }
     function json(data, format) {
+      if (format && format.property != null && !isString(format.property)) {
+        error('Format property must be a string.');
+      }
       const prop = format && format.property ? _ => property$1(_, format.property) : identity$1;
       return isObject(data) && !isBuffer(data) ? parseJSON(prop(data), format) : prop(JSON.parse(data));
     }
     json.responseType = 'json';
+    function isOmitted(v) {
+      return v === undefined || typeof v === 'function' || typeof v === 'symbol';
+    }
+
+    // Copy JSON-compatible values directly; JSON.stringify invokes input toJSON methods.
+    function copyJSON(value, seen) {
+      if (value === null || typeof value !== 'object') {
+        return typeof value === 'number' && !Number.isFinite(value) ? null : value;
+      }
+      if (isDate$1(value)) {
+        return Number.isFinite(dateGetTime.call(value)) ? dateToISOString.call(value) : null;
+      }
+      if (seen.has(value)) error('Converting circular structure to JSON');
+      seen.add(value);
+      let out;
+      if (isArray(value)) {
+        out = new Array(value.length);
+        for (let i = 0, n = value.length; i < n; ++i) {
+          const v = value[i];
+          out[i] = isOmitted(v) ? null : copyJSON(v, seen);
+        }
+      } else {
+        out = {};
+        for (const k in value) {
+          if (!hasOwnProperty(value, k)) continue;
+          const v = value[k];
+          if (isOmitted(v)) continue;
+          const cloned = copyJSON(v, seen);
+          if (k === '__proto__') {
+            Object.defineProperty(out, k, {
+              value: cloned,
+              enumerable: true,
+              writable: true,
+              configurable: true
+            });
+          } else {
+            out[k] = cloned;
+          }
+        }
+      }
+      seen.delete(value);
+      return out;
+    }
     function parseJSON(data, format) {
       if (!isArray(data) && isIterable(data)) {
         data = [...data];
       }
-      return format && format.copy ? JSON.parse(JSON.stringify(data)) : data;
+      return format && format.copy ? copyJSON(data, new Set()) : data;
     }
     const filters = {
       interior: (a, b) => a !== b,
       exterior: (a, b) => a === b
     };
+    function validateArcs(arcs, seen) {
+      if (!isArray(arcs) || seen.has(arcs)) error('Invalid TopoJSON arcs.');
+      seen.add(arcs);
+      for (let i = 0, n = arcs.length; i < n; ++i) {
+        const a = arcs[i];
+        if (typeof a !== 'number') validateArcs(a, seen);
+      }
+      seen.delete(arcs);
+    }
+    function validateGeometry(geom, seen) {
+      if (!isObject(geom) || seen.has(geom)) error('Invalid TopoJSON geometry.');
+      seen.add(geom);
+      if (geom.geometries != null) {
+        if (!isArray(geom.geometries)) error('Invalid TopoJSON geometries.');
+        for (let i = 0, n = geom.geometries.length; i < n; ++i) {
+          validateGeometry(geom.geometries[i], seen);
+        }
+      }
+      if (geom.arcs != null) validateArcs(geom.arcs, seen);
+      if (geom.coordinates != null && !isArray(geom.coordinates)) {
+        error('Invalid TopoJSON coordinates.');
+      }
+      seen.delete(geom);
+    }
     function topojson(data, format) {
-      let method, object, property, filter;
+      let method, property, filter;
       data = json(data, format);
       if (format && format.feature) {
+        if (!isString(format.feature)) error('TopoJSON feature must be a string.');
         method = topojsonClient.feature;
         property = format.feature;
       } else if (format && format.mesh) {
+        if (!isString(format.mesh)) error('TopoJSON mesh must be a string.');
+        if (format.filter != null && !isString(format.filter)) {
+          error('TopoJSON filter must be a string.');
+        }
         method = topojsonClient.mesh;
         property = format.mesh;
-        filter = filters[format.filter];
+        filter = hasOwnProperty(filters, format.filter) ? filters[format.filter] : undefined;
       } else {
         error('Missing TopoJSON feature or mesh parameter.');
       }
-      object = (object = data.objects[property]) ? method(data, object, filter) : error('Invalid TopoJSON object: ' + property);
+      if (!isObject(data) || !isObject(data.objects) || !hasOwnProperty(data.objects, property)) {
+        error('Invalid TopoJSON object: ' + property);
+      }
+      if (data.arcs != null) {
+        if (!isArray(data.arcs)) error('Invalid TopoJSON arcs.');
+        // Each arc must be an array because topojson-client stitch() calls arc.forEach().
+        for (let i = 0, n = data.arcs.length; i < n; ++i) {
+          if (!isArray(data.arcs[i])) error('Invalid TopoJSON arcs.');
+        }
+      }
+      const target = data.objects[property];
+      validateGeometry(target, new Set());
+      const object = method(data, target, filter);
       return object && object.features || [object];
     }
     topojson.responseType = 'json';
@@ -1877,6 +2151,9 @@
     }
     function read(data, schema, timeParser, utcParser) {
       schema = schema || {};
+      if (schema.type != null && !isString(schema.type)) {
+        error('Invalid data format type.');
+      }
       const reader = formats$1(schema.type || 'json');
       if (!reader) error('Unknown data format type: ' + schema.type);
       data = reader(data, schema);
@@ -1885,12 +2162,12 @@
       return data;
     }
     function parse$6(data, types, timeParser, utcParser) {
-      if (!data.length) return; // early exit for empty data
-
+      if (!data.length) return; // early exit for empty data or a single object
+      if (!isArray(data)) error('Loaded data must be an array.');
       const locale = timeFormatDefaultLocale();
       timeParser = timeParser || locale.timeParse;
       utcParser = utcParser || locale.utcParse;
-      let fields = data.columns || Object.keys(data[0]),
+      let fields = isArray(data.columns) ? data.columns : Object.keys(data[0]),
         datum,
         field,
         i,
@@ -1902,7 +2179,10 @@
       const parsers = fields.map(field => {
         const type = types[field];
         let parts, pattern;
-        if (type && (type.startsWith('date:') || type.startsWith('utc:'))) {
+        if (!isString(type)) {
+          error('Illegal format pattern: ' + field);
+        }
+        if (type.startsWith('date:') || type.startsWith('utc:')) {
           parts = type.split(/:(.+)?/, 2); // split on first :
           pattern = parts[1];
           if (pattern[0] === '\'' && pattern[pattern.length - 1] === '\'' || pattern[0] === '"' && pattern[pattern.length - 1] === '"') {
@@ -1911,7 +2191,7 @@
           const parse = parts[0] === 'utc' ? utcParser : timeParser;
           return parse(pattern);
         }
-        if (!typeParsers[type]) {
+        if (!hasOwnProperty(typeParsers, type)) {
           throw Error('Illegal format pattern: ' + field + ':' + type);
         }
         return typeParsers[type];
@@ -1927,11 +2207,11 @@
     const loader = loaderFactory(null // no file system access
     );
 
-    var name$2 = "vega-dataflow";
-    var version$4 = "6.1.7";
-    var pkg$2 = {
-      name: name$2,
-      version: version$4
+    var name$3 = "vega-dataflow";
+    var version$5 = "6.1.8";
+    var pkg$3 = {
+      name: name$3,
+      version: version$5
     };
     function UniqueList(idFunc) {
       const $ = idFunc || identity$1,
@@ -2650,8 +2930,36 @@
     }
     let STREAM_ID = 0;
 
+    // Events are passed to expressions. Keep the dataflow reference off them.
+    const streamDataflow = new WeakMap();
+    function inherit(parent, child) {
+      const df = streamDataflow.get(parent);
+      if (df) streamDataflow.set(child, df);
+      return child;
+    }
+    function pipe(parent, filter, apply) {
+      const s = inherit(parent, stream(filter, apply));
+      parent.targets().add(s);
+      return s;
+    }
+
+    /**
+     * Create an EventStream associated with a Dataflow.
+     * @param {Dataflow} df - The owning dataflow instance.
+     * @param {function(Object, number): boolean} [filter] - Event filter predicate.
+     * @param {function(Object): *} [apply] - Applied to input events to produce
+     *   new event values.
+     * @return {EventStream}
+     */
+    function createEventStream(df, filter, apply) {
+      const s = stream(filter, apply);
+      if (df) streamDataflow.set(s, df);
+      return s;
+    }
+
     /**
      * Models an event stream.
+     * Prefer {@link createEventStream} when the stream belongs to a Dataflow.
      * @constructor
      * @param {function(Object, number): boolean} [filter] - Filter predicate.
      *   Events pass through when truthy, events are suppressed when falsy.
@@ -2667,16 +2975,6 @@
       if (filter) this._filter = filter;
       if (apply) this._apply = apply;
     }
-
-    /**
-     * Creates a new event stream instance with the provided
-     * (optional) filter, apply and receive functions.
-     * @param {function(Object, number): boolean} [filter] - Filter predicate.
-     *   Events pass through when truthy, events are suppressed when falsy.
-     * @param {function(Object): *} [apply] - Applied to input events to produce
-     *   new event values.
-     * @see EventStream
-     */
     function stream(filter, apply, receive) {
       return new EventStream(filter, apply, receive);
     }
@@ -2704,20 +3002,16 @@
         }
       },
       filter(filter) {
-        const s = stream(filter);
-        this.targets().add(s);
-        return s;
+        return pipe(this, filter);
       },
       apply(apply) {
-        const s = stream(null, apply);
-        this.targets().add(s);
-        return s;
+        return pipe(this, null, apply);
       },
       merge() {
-        const s = stream();
-        this.targets().add(s);
+        const s = pipe(this);
         for (let i = 0, n = arguments.length; i < n; ++i) {
           arguments[i].targets().add(s);
+          if (!streamDataflow.has(s)) inherit(arguments[i], s);
         }
         return s;
       },
@@ -2734,9 +3028,9 @@
         });
       },
       debounce(delay) {
-        const s = stream();
+        const s = inherit(this, stream());
         this.targets().add(stream(null, null, debounce(delay, e => {
-          const df = e.dataflow;
+          const df = streamDataflow.get(this);
           s.receive(e);
           if (df && df.run) df.run();
         })));
@@ -2770,9 +3064,8 @@
      */
     function events$1(source, type, filter, apply) {
       const df = this,
-        s = stream(filter, apply),
+        s = createEventStream(df, filter, apply),
         send = function (e) {
-          e.dataflow = df;
           try {
             s.receive(e);
           } catch (error) {
@@ -3841,6 +4134,7 @@
      * @constructor
      */
     function Dataflow() {
+      registerBlockedInternal(this);
       this.logger(logger());
       this.logLevel(Error$1);
       this._clock = 0;
@@ -4058,7 +4352,7 @@
       type = type && type.toLowerCase();
       return hasOwnProperty(transforms, type) ? transforms[type] : null;
     }
-    registerPackageInstance(pkg$2.name, pkg$2.version);
+    registerPackageInstance(pkg$3.name, pkg$3.version);
 
     function* numbers$1(values, valueof) {
       if (valueof == null) {
@@ -6166,6 +6460,7 @@
       }, {
         'name': 'pattern',
         'type': 'string',
+        'altTypes': ['regexp'],
         'default': '[\\w"]+'
       }, {
         'name': 'stopwords',
@@ -6180,6 +6475,7 @@
       }]
     };
     function tokenize(text, tcase, match) {
+      if (!isString(text)) return null;
       switch (tcase) {
         case 'upper':
           text = text.toUpperCase();
@@ -6356,11 +6652,17 @@
       for (const name in def) {
         // if data field, extract values
         if (name === FIELD) {
+          if (def.from != null && !isArray(def.from)) {
+            error('Distribution from must be an array.');
+          }
           d.data((def.from || data()).map(def[name]));
         }
 
         // if distribution mixture, recurse to parse each definition
         else if (name === DISTRIBUTIONS) {
+          if (!isArray(def[name])) {
+            error('Mixture distributions must be an array.');
+          }
           d[name](def[name].map(_ => parse$4(_, data)));
         }
 
@@ -7631,10 +7933,17 @@
           return output(this, pulse, this._pending);
         }
         if (stop(_)) return pulse.StopPropagation;
+        if (_.format != null && !isString(_.format) && (!isObject(_.format) || isFunction(_.format))) {
+          error('Load format must be an object or string.');
+        }
         if (_.values) {
           // parse and ingest values, return output pulse
           return output(this, pulse, df.parse(_.values, _.format));
-        } else if (_.async) {
+        }
+        if (_.url != null && !isString(_.url)) {
+          error('Load url must be a string.');
+        }
+        if (_.async) {
           // return promise for non-blocking async loading
           const p = df.request(_.url, _.format).then(res => {
             this._pending = array$1(res.data);
@@ -7653,6 +7962,9 @@
       return _.modified('async') && !(_.modified('values') || _.modified('url') || _.modified('format'));
     }
     function output(op, pulse, data) {
+      if (!isArray(data)) {
+        error('Loaded data must be an array.');
+      }
       data.forEach(ingest$1);
       const out = pulse.fork(pulse.NO_FIELDS & pulse.NO_SOURCE);
       out.rem = op.value;
@@ -8393,7 +8705,8 @@
         'name': 'units',
         'type': 'enum',
         'values': TIME_UNITS,
-        'array': true
+        'array': true,
+        'allowScalar': true
       }, {
         'name': 'step',
         'type': 'number',
@@ -8481,7 +8794,7 @@
         // check / standardize time units
         const tunits = timeUnits(units),
           prev = this.value || {},
-          floor = (utc ? utcFloor : timeFloor)(tunits, step);
+          floor = accessor((utc ? utcFloor : timeFloor)(tunits, step));
         floor.unit = peek$1(tunits);
         floor.units = tunits;
         floor.step = step;
@@ -9035,6 +9348,35 @@
       return null;
     }
     const domImage = () => typeof Image !== 'undefined' ? Image : null;
+    var name$2 = "vega-canvas";
+    var version$4 = "2.0.2";
+    var pkg$2 = {
+      name: name$2,
+      version: version$4
+    };
+    registerPackageInstance(pkg$2.name, pkg$2.version);
+    const canvases = new WeakMap();
+
+    /**
+     * Registers `canvas` and returns a frozen `{width, height}` handle for data
+     * tuples. Transforms store this handle on rows instead of the canvas object.
+     */
+    function createCanvasHandle(canvas) {
+      const handle = Object.freeze({
+        width: canvas.width,
+        height: canvas.height
+      });
+      canvases.set(handle, canvas);
+      return handle;
+    }
+
+    /**
+     * Returns the canvas registered for `value`, or `undefined` if `value` is not
+     * a handle from {@link createCanvasHandle}.
+     */
+    function resolveCanvas(value) {
+      return canvases.get(value);
+    }
 
     function colors$1 (specifier) {
       var n = specifier.length / 6 | 0,
@@ -9065,7 +9407,7 @@
     var schemeSet3 = colors$1("8dd3c7ffffb3bebadafb807280b1d3fdb462b3de69fccde5d9d9d9bc80bdccebc5ffed6f");
 
     var name$1 = "vega-scale";
-    var version$3 = "8.1.6";
+    var version$3 = "8.1.7";
     var pkg$1 = {
       name: name$1,
       version: version$3
@@ -9333,18 +9675,6 @@
 
     /** Private scale registry: should not be exported */
     const scales = new Map();
-    const VEGA_SCALE = Symbol('vega_scale');
-    function registerScale(scale) {
-      scale[VEGA_SCALE] = true;
-      return scale;
-    }
-
-    /**
-     * Return true if object was created by a constructor from the vega-scale `scale` function.
-     */
-    function isRegisteredScale(scale) {
-      return scale && scale[VEGA_SCALE] === true;
-    }
 
     /**
      * Augment scales with their type and needed inverse methods.
@@ -9617,6 +9947,14 @@
         }
       }
       if (isObject(count)) {
+        if (isFunction(count)) {
+          if (!isAccessor(count)) error('Invalid tick count specifier.');
+          return undefined;
+        }
+        const nullInterval = count.interval == null && hasOwnProperty(count, 'interval');
+        if (!nullInterval && !isString(count.interval) || count.step != null && !isNumber$1(count.step)) {
+          error('Invalid tick count specifier.');
+        }
         step = count.step;
         count = count.interval;
       }
@@ -9831,7 +10169,7 @@
     registerPackageInstance(pkg$1.name, pkg$1.version);
 
     var name = "vega-scenegraph";
-    var version$2 = "5.3.4";
+    var version$2 = "5.3.5";
     var pkg = {
       name: name,
       version: version$2
@@ -11856,7 +12194,7 @@
           item.image.url = item.url;
         });
       }
-      return image;
+      return resolveCanvas(image) || image;
     }
     const dimension = value => isNumber$1(value) ? value : 0;
     function imageWidth(item, image) {
@@ -11891,7 +12229,7 @@
       emit('preserveAspectRatio', item.aspect === false ? 'none' : 'xMidYMid');
     }
     function bound$5(bounds, item) {
-      const img = item.image,
+      const img = resolveCanvas(item.image) || item.image,
         w = imageWidth(item, img),
         h = imageHeight(item, img),
         x = (item.x || 0) - imageXOffset(item.align, w),
@@ -13434,7 +13772,8 @@
     const ARIA_LABEL = 'aria-label';
     const ARIA_ROLE = 'role';
     const ARIA_ROLEDESCRIPTION = 'aria-roledescription';
-    const GRAPHICS_OBJECT = 'graphics-object';
+    // WAI-ARIA Graphics 1.0 recommends group as a fallback for older clients.
+    const GRAPHICS_OBJECT = 'graphics-object group';
     const GRAPHICS_SYMBOL = 'graphics-symbol';
     const bundle = (role, roledesc, label) => ({
       [ARIA_ROLE]: role,
@@ -16235,6 +16574,9 @@
         if (this.value && !_.modified()) {
           return pulse.StopPropagation;
         }
+        if (_.values != null && !isArray(_.values)) {
+          error('Axis values must be an array.');
+        }
         var locale = pulse.dataflow.locale(),
           out = pulse.fork(pulse.NO_SOURCE | pulse.NO_FIELDS),
           ticks = this.value,
@@ -16456,6 +16798,9 @@
       transform(_, pulse) {
         if (this.value != null && !_.modified()) {
           return pulse.StopPropagation;
+        }
+        if (_.values != null && !isArray(_.values)) {
+          error('Legend values must be an array.');
         }
         var locale = pulse.dataflow.locale(),
           out = pulse.fork(pulse.NO_SOURCE | pulse.NO_FIELDS),
@@ -16763,13 +17108,12 @@
         ..._
       };
       for (const name in params) {
-        if (!SKIP$1[name]) continue;
         const value = params[name];
-        if (value == null || isString(value) || isFunction(value)) continue;
-        if (isArray(value) || typeof value.length === 'number') {
+        if (value == null || typeof value !== 'object') continue;
+        if (SKIP$1[name] && (isArray(value) || typeof value.length === 'number')) {
           params[name] = slice$3.call(value);
         } else if (hasOwnFunction(value)) {
-          error(`Scale ${name} must be an array or plain object.`);
+          error(SKIP$1[name] ? `Scale ${name} must be an array or plain object.` : `Invalid scale parameter value: ${name}`);
         }
       }
       return params;
@@ -17594,6 +17938,7 @@
       }, {
         'name': 'scale',
         'type': 'number',
+        'allowArray': true,
         'expr': true
       }, {
         'name': 'translate',
@@ -17645,10 +17990,13 @@
       return _.resolve !== 'shared' ? q : q(values.map(t => d3Array.max(f(t).values)));
     }
     function transformPaths(paths, grid, datum, _) {
-      let s = _.scale || grid.scale,
-        t = _.translate || grid.translate;
-      if (isFunction(s)) s = s(datum, _);
-      if (isFunction(t)) t = t(datum, _);
+      let s = _.scale,
+        t = _.translate;
+      s = isFunction(s) ? s(datum, _) : s || grid.scale;
+      t = isFunction(t) ? t(datum, _) : t || grid.translate;
+      if (isFunction(s) || isFunction(t)) {
+        error('Invalid grid transform parameter.');
+      }
       if ((s === 1 || s == null) && !t) return;
       const sx = (isNumber$1(s) ? s : s[0]) || 1,
         sy = (isNumber$1(s) ? s : s[1]) || 1,
@@ -18558,7 +18906,7 @@
         }
       }
       ctx.putImageData(img, 0, 0);
-      return can;
+      return createCanvasHandle(can);
     }
 
     /**
@@ -18593,6 +18941,9 @@
       _.extent ? proj.fitExtent(_.extent, data) : _.size ? proj.fitSize(_.size, data) : 0;
     }
     function create(type) {
+      if (type != null && !isString(type)) {
+        error('Projection type must be a string.');
+      }
       const constructor = projection((type || 'mercator').toLowerCase());
       if (!constructor) error('Unrecognized projection type: ' + type);
       return constructor();
@@ -20306,11 +20657,13 @@
         name: 'anchor',
         type: 'string',
         array: true,
+        allowScalar: true,
         default: Anchors
       }, {
         name: 'offset',
         type: 'number',
         array: true,
+        allowScalar: true,
         default: [1]
       }, {
         name: 'padding',
@@ -21134,6 +21487,7 @@
       }, {
         'name': 'fontWeight',
         'type': 'string',
+        'altTypes': ['number'],
         'expr': true,
         'default': 'normal'
       }, {
@@ -21229,6 +21583,10 @@
     const array8 = n => new Uint8Array(n);
     const array16 = n => new Uint16Array(n);
     const array32 = n => new Uint32Array(n);
+    const BITMAPS = new WeakSet();
+    function isBitmaps(value) {
+      return BITMAPS.has(value);
+    }
 
     /**
      * Maintains CrossFilter state.
@@ -21239,7 +21597,7 @@
         seen = array32(0),
         curr = array(0, width),
         prev = array(0, width);
-      return {
+      const bitmaps = {
         data: () => data,
         seen: () => seen = lengthen(seen, data.length),
         add(array) {
@@ -21299,6 +21657,8 @@
           }
         }
       };
+      BITMAPS.add(bitmaps);
+      return bitmaps;
     }
     function lengthen(array, length, copy) {
       if (array.length >= length) return array;
@@ -21848,8 +22208,11 @@
       transform(_, pulse) {
         const ignore = ~(_.ignore || 0),
           // bit mask where zeros -> dims to ignore
-          bitmap = _.filter,
-          mask = bitmap.mask;
+          bitmap = _.filter;
+        if (!isBitmaps(bitmap)) {
+          error('ResolveFilter filter must be a CrossFilter bitmap.');
+        }
+        const mask = bitmap.mask;
 
         // exit early if no relevant filter changes
         if ((mask & ignore) === 0) return pulse.StopPropagation;
@@ -21895,7 +22258,7 @@
         resolvefilter: ResolveFilter
     });
 
-    var version$1 = "6.4.5";
+    var version$1 = "6.4.6";
 
     const RawCode = 'RawCode';
     const Literal = 'Literal';
@@ -23013,9 +23376,6 @@
 
     // 11.1 Primary Expressions
 
-    const legalKeywords = {
-      'if': 1
-    };
     function parsePrimaryExpression() {
       var type, token, expr;
       if (match('(')) {
@@ -23029,7 +23389,9 @@
       }
       type = lookahead.type;
       index = lookahead.start;
-      if (type === TokenIdentifier || legalKeywords[lookahead.value]) {
+
+      // Parse if(...) as a call even though the lexer marks if as a keyword.
+      if (type === TokenIdentifier || lookahead.value === 'if') {
         expr = finishIdentifier(lex().value);
       } else if (type === TokenStringLiteral || type === TokenNumericLiteral) {
         if (lookahead.octal) {
@@ -23415,6 +23777,7 @@
         }
       };
     }
+    const BuiltinFunctions = Functions();
     function stripQuotes(s) {
       const n = s && s.length - 1;
       return n && (s[0] === '"' && s[n] === '"' || s[0] === '\'' && s[n] === '\'') ? s.slice(1, -1) : s;
@@ -23427,23 +23790,27 @@
         functions = (opt.functions || Functions)(visit),
         globalvar = opt.globalvar,
         fieldvar = opt.fieldvar,
+        guard = opt.guard,
         outputGlobal = isFunction(globalvar) ? globalvar : id => `${globalvar}["${id}"]`;
       let globals = {},
-        fields = {},
-        memberDepth = 0;
+        fields = {};
       function visit(ast) {
         if (isString(ast)) return ast;
         const generator = Generators[ast.type];
         if (generator == null) error('Unsupported type: ' + ast.type);
         return generator(ast);
       }
+
+      // Property names are not variables. Deciding per node instead of tracking
+      // a depth counter leaves no state behind when a visit throws halfway.
+      function propertyName(key) {
+        return key.type === 'Identifier' ? key.name : visit(key);
+      }
       const Generators = {
         Literal: n => n.raw,
         Identifier: n => {
           const id = n.name;
-          if (memberDepth > 0) {
-            return id;
-          } else if (hasOwnProperty(forbidden, id)) {
+          if (hasOwnProperty(forbidden, id)) {
             return error('Illegal identifier: ' + id);
           } else if (hasOwnProperty(constants, id)) {
             return constants[id];
@@ -23456,15 +23823,14 @@
         },
         MemberExpression: n => {
           const d = !n.computed,
-            o = visit(n.object);
-          if (d) memberDepth += 1;
-          const p = visit(n.property);
+            o = visit(n.object),
+            p = d ? propertyName(n.property) : visit(n.property);
           if (o === fieldvar) {
             // strip quotes to sanitize field name (#1653)
             fields[stripQuotes(p)] = 1;
           }
-          if (d) memberDepth -= 1;
-          return o + (d ? '.' + p : '[' + p + ']');
+          const expr = o + (d ? '.' + p : '[' + p + ']');
+          return guard ? `${guard}(${expr})` : expr;
         },
         CallExpression: n => {
           if (n.callee.type !== 'Identifier') {
@@ -23474,7 +23840,9 @@
             args = n.arguments,
             fn = hasOwnProperty(functions, callee) && functions[callee];
           if (!fn) error('Unrecognized function: ' + callee);
-          return isFunction(fn) ? fn(args) : fn + '(' + args.map(visit).join(',') + ')';
+          if (isFunction(fn)) return fn(args);
+          const call = fn + '(' + args.map(visit).join(',') + ')';
+          return guard && fn !== BuiltinFunctions[callee] ? `${guard}(${call})` : call;
         },
         ArrayExpression: n => '[' + n.elements.map(visit).join(',') + ']',
         BinaryExpression: n => '(' + visit(n.left) + ' ' + n.operator + ' ' + visit(n.right) + ')',
@@ -23491,29 +23859,23 @@
           }
           return '{' + n.properties.map(visit).join(',') + '}';
         },
-        Property: n => {
-          memberDepth += 1;
-          const k = visit(n.key);
-          memberDepth -= 1;
-          return k + ':' + visit(n.value);
-        }
+        Property: n => propertyName(n.key) + ':' + visit(n.value)
       };
       function codegen(ast) {
-        const result = {
+        globals = {};
+        fields = {};
+        return {
           code: visit(ast),
           globals: Object.keys(globals),
           fields: Object.keys(fields)
         };
-        globals = {};
-        fields = {};
-        return result;
       }
       codegen.functions = functions;
       codegen.constants = constants;
       return codegen;
     }
 
-    // Registers vega-util field accessors to protect against XSS attacks
+    // Mark accessors created here to reject caller-supplied f.getter values.
     const SELECTION_GETTER = Symbol('vega_selection_getter');
     function getter(f) {
       if (!f.getter || !f.getter[SELECTION_GETTER]) {
@@ -23529,7 +23891,8 @@
     const Or = 'or';
     const And = 'and';
     const SelectionId = '_vgsid_';
-    const $selectionId = field$1(SelectionId);
+    // Reads the fixed internal _vgsid_ field directly.
+    const $selectionId = accessor(d => d[SelectionId], [SelectionId], SelectionId);
     const TYPE_ENUM = 'E',
       TYPE_RANGE_INC = 'R',
       TYPE_RANGE_EXC = 'R-E',
@@ -24755,7 +25118,10 @@
       intersectLasso,
       ...easeFunctions
     };
-    const eventFunctions = ['view', 'item', 'group', 'xy', 'x', 'y'],
+    Object.defineProperty(functionContext, '_v', {
+      value: v => isBlockedValue(v) ? undefined : v
+    });
+    const eventFunctions = ['item', 'group', 'xy', 'x', 'y'],
       // event functions
       eventPrefix = 'event.vega.',
       // event function prefix
@@ -24766,8 +25132,9 @@
     // export code generator parameters
     const codegenParams = {
       forbidden: ['_'],
-      allowed: ['datum', 'event', 'item'],
+      allowed: ExpressionScopeNames,
       fieldvar: 'datum',
+      guard: 'this._v',
       globalvar: id => `_[${stringValue(SignalPrefix + id)}]`,
       functions: buildFunctions,
       constants: Constants,
@@ -24963,21 +25330,18 @@
       };
       return v;
     }
+    const EXPRESSION_ARGS = ['_', ...ExpressionScopeNames];
     function expression(ctx, args, code) {
       // wrap code in return statement if expression does not terminate
       if (!code.endsWith(';')) {
         code = 'return(' + code + ');';
       }
-      const fn = Function(...args.concat(code));
+      // Shadow unbound scope names with var instead of trailing parameters because
+      // callers pass extra arguments such as pulse.
+      const unbound = EXPRESSION_ARGS.filter(name => !args.includes(name));
+      const body = unbound.length ? `var ${unbound.join(',')};${code}` : code;
+      const fn = Function(...args, body);
       return ctx && ctx.functions ? fn.bind(ctx.functions) : fn;
-    }
-
-    // generate code for comparing a single field
-    function _compare(u, v, lt, gt) {
-      return `((u = ${u}) < (v = ${v}) || u == null) && v != null ? ${lt}
-  : (u > v || v == null) && u != null ? ${gt}
-  : ((v = v instanceof Date ? +v : v), (u = u instanceof Date ? +u : u)) !== u && v === v ? ${lt}
-  : v !== v && u === u ? ${gt} : `;
     }
     var expressionCodegen = {
       /**
@@ -25016,36 +25380,34 @@
         code += adjustSpatial(channels, marktype);
         code += 'return m;';
         return expression(ctx, ['item', '_'], code);
-      },
-      /**
-       * Optimized code generators for access and comparison.
-       */
-      codegen: {
-        get(path) {
-          const ref = `[${path.map(stringValue).join('][')}]`;
-          const get = Function('_', `return _${ref};`);
-          get.path = ref;
-          return get;
-        },
-        comparator(fields, orders) {
-          let t;
-          const map = (f, i) => {
-            const o = orders[i];
-            let u, v;
-            if (f.path) {
-              u = `a${f.path}`;
-              v = `b${f.path}`;
-            } else {
-              (t = t || {})['f' + i] = f;
-              u = `this.f${i}(a)`;
-              v = `this.f${i}(b)`;
-            }
-            return _compare(u, v, -o, o);
-          };
-          const fn = Function('a', 'b', 'var u, v; return ' + fields.map(map).join('') + '0;');
-          return t ? fn.bind(t) : fn;
-        }
       }
+    };
+
+    // Parameter types that receive compiled accessor functions.
+    const ACCESSOR_PARAM_TYPES = toSet(['field', 'compare', 'expr']);
+
+    // Scalar parameter types whose values transforms coerce from primitives or Dates.
+    const SCALAR_PARAM_TYPES = toSet(['number', 'string', 'enum', 'boolean', 'date']);
+
+    // Mirrors vega-parser and vega-schema parameter types.
+    // Runtime-only Definition.params keys (ignored by vega-parser and vega-schema):
+    // - allowArray:  true on a scalar param accepts T or T[] (e.g. isocontour.scale).
+    // - allowScalar: true on an array param accepts T[] or a single T (e.g. label.offset).
+    // - altTypes:    additional TYPE_CHECKS keys accepted alongside type (e.g. countpattern.pattern).
+    const TYPE_CHECKS = {
+      number: isNumber$1,
+      string: isString,
+      enum: isString,
+      boolean: isBoolean$1,
+      date: v => isNumber$1(v) || isString(v) || isDate$1(v),
+      regexp: isRegExp,
+      array: isArray,
+      data: isArray,
+      // Types checked with falsy can only be compiled accessor functions or empty.
+      // Any value reaching this table is rejected.
+      field: falsy,
+      compare: falsy,
+      expr: falsy
     };
 
     /**
@@ -25060,6 +25422,116 @@
       }
     }
 
+    // Validates a single parameter value (scalar param or one element of an array param).
+    function checkElement(v, pdef, label) {
+      if (v == null) return;
+      if (isFunction(v)) {
+        if (isRegisteredScale(v)) {
+          if (pdef && pdef.type !== 'projection') error('Invalid parameter value: ' + label);
+          return;
+        }
+        if (!isAccessor(v)) error('Invalid function parameter value: ' + label);
+        if (pdef && pdef.type && !pdef.expr && !ACCESSOR_PARAM_TYPES[pdef.type]) {
+          error('Invalid parameter value: ' + label);
+        }
+        return;
+      }
+      // Primitives and Dates do not have custom methods and are coerced by transforms
+      // (e.g. HTML number/select input bindings emitting strings, or time-scale domains).
+      if (pdef && SCALAR_PARAM_TYPES[pdef.type] && (typeof v !== 'object' || isDate$1(v))) {
+        return;
+      }
+      const check = pdef && TYPE_CHECKS[pdef.type];
+      if (check && !check(v)) {
+        const alt = pdef.altTypes;
+        if (!alt || !alt.some(t => TYPE_CHECKS[t] && TYPE_CHECKS[t](v))) {
+          error('Invalid parameter value: ' + label);
+        }
+      }
+    }
+
+    // Validates an array-typed parameter (or an expression accessor when pdef.expr is set).
+    function checkArray(v, pdef, label) {
+      if (v == null) return;
+      if (isFunction(v)) return checkElement(v, pdef, label);
+      if (!isArray(v)) error('Invalid parameter value: ' + label);
+      for (let i = 0, n = v.length; i < n; ++i) checkElement(v[i], pdef, label);
+    }
+
+    // Validates a parameter documented to accept either a single value or an array of values.
+    function checkElementOrArray(v, pdef, label) {
+      if (v == null) return;
+      if (isArray(v)) {
+        for (let i = 0, n = v.length; i < n; ++i) checkElement(v[i], pdef, label);
+      } else {
+        checkElement(v, pdef, label);
+      }
+    }
+
+    // Internal transforms (Scale, AxisTicks, LegendEntries, Mark, Params, Proxy, ...)
+    // omit Definition because vega-parser and vega-schema use Definition as the
+    // allowlist of public data/mark transforms. With pdef == null, checkElementOrArray
+    // validates function branding while those transforms validate non-function shapes.
+    function selectValidator(pdef) {
+      if (!pdef || (pdef.array ? pdef.allowScalar : pdef.allowArray)) return checkElementOrArray;
+      return pdef.array ? checkArray : checkElement;
+    }
+
+    // Run before op.parameters() to cover initial marshall.
+    // Scans one-level arrays matching Operator.prototype.parameters.
+    function guardTransformParameters(op, spec, params) {
+      const type = spec.type ? canonicalType(spec.type) : '';
+      if (!type || isOperator(type)) return;
+      const defParams = op.constructor && op.constructor.Definition && op.constructor.Definition.params,
+        entries = [];
+      for (const name in params) {
+        if (!hasOwnProperty(params, name)) continue;
+        // $ and % are vega-parser expression params. Mark.clip is gated in vega-scenegraph.
+        if (name === 'pulse' || name[0] === '$' || name[0] === '%' || type === 'mark' && name === 'clip' || type === 'proxy' && name === 'value') {
+          continue;
+        }
+        const val = params[name];
+        if (!isOperator$1(val) && !isArray(val)) continue;
+        const pdef = defParams ? defParams.find(p => p.name === name) : null,
+          label = type + '.' + name;
+        if (isOperator$1(val)) {
+          entries.push({
+            op: val,
+            check: selectValidator(pdef),
+            pdef,
+            label
+          });
+        } else {
+          const check = pdef ? checkElement : checkElementOrArray;
+          for (let i = 0, n = val.length; i < n; ++i) {
+            if (isOperator$1(val[i])) entries.push({
+              op: val[i],
+              check,
+              pdef,
+              label
+            });
+          }
+        }
+      }
+      if (!entries.length) return;
+      const base = op.marshall;
+      op.marshall = function (stamp) {
+        for (let i = 0, n = entries.length; i < n; ++i) {
+          const e = entries[i],
+            ref = e.op,
+            val = ref.value;
+          if (stamp == null || ref.stamp !== e.stamp || val !== e.value) {
+            e.check(val, e.pdef, e.label);
+            e.stamp = ref.stamp;
+            e.value = val;
+          }
+        }
+        const argval = base.call(this, stamp);
+        if (this._argops === null) entries.length = 0;
+        return argval;
+      };
+    }
+
     /**
      * Parse and assign operator parameters.
      */
@@ -25068,7 +25540,9 @@
       if (spec.params) {
         const op = ctx.get(spec.id);
         if (!op) error('Invalid operator id: ' + spec.id);
-        ctx.dataflow.connect(op, op.parameters(ctx.parseParameters(spec.params), spec.react, spec.initonly));
+        const params = ctx.parseParameters(spec.params);
+        guardTransformParameters(op, spec, params);
+        ctx.dataflow.connect(op, op.parameters(params, spec.react, spec.initonly));
       }
     }
 
@@ -25164,7 +25638,7 @@
      */
     function getKey(_, ctx) {
       const k = 'k:' + _.$key + '_' + !!_.$flat;
-      return ctx.fn[k] || (ctx.fn[k] = key(_.$key, _.$flat, ctx.expr.codegen));
+      return ctx.fn[k] || (ctx.fn[k] = key(_.$key, _.$flat));
     }
 
     /**
@@ -25173,7 +25647,7 @@
     function getField(_, ctx) {
       if (!_.$field) return null;
       const k = 'f:' + _.$field + '_' + _.$name;
-      return ctx.fn[k] || (ctx.fn[k] = field$1(_.$field, _.$name, ctx.expr.codegen));
+      return ctx.fn[k] || (ctx.fn[k] = field$1(_.$field, _.$name));
     }
 
     /**
@@ -25184,7 +25658,7 @@
       // Keep here for now for backwards compatibility.
       const k = 'c:' + _.$compare + '_' + _.$order,
         c = array$1(_.$compare).map(_ => isObject(_) && hasOwnProperty(_, '$tupleid') && _.$tupleid ? tupleid : _);
-      return ctx.fn[k] || (ctx.fn[k] = compare$1(c, _.$order, ctx.expr.codegen));
+      return ctx.fn[k] || (ctx.fn[k] = compare$1(c, _.$order));
     }
 
     /**
@@ -25346,6 +25820,7 @@
       return new Context(df, transforms, functions, expr);
     }
     function Context(df, transforms, functions, expr) {
+      registerBlockedInternal(this);
       this.dataflow = df;
       this.transforms = transforms;
       this.events = df.events.bind(df);
@@ -25360,6 +25835,7 @@
       }
     }
     function Subcontext(ctx) {
+      registerBlockedInternal(this);
       this.dataflow = ctx.dataflow;
       this.transforms = ctx.transforms;
       this.events = ctx.events;
@@ -25606,7 +26082,6 @@
      * Adds a new property ('vega') to an event that provides a number
      * of methods for querying information about the current interaction.
      * The vega object provides the following methods:
-     *   view - Returns the backing View instance.
      *   item - Returns the currently active scenegraph item (if any).
      *   group - Returns the currently active scenegraph group (if any).
      *     This method accepts a single string-typed argument indicating the name
@@ -25640,12 +26115,17 @@
         p[0] -= translate[0];
         p[1] -= translate[1];
       }
-      event.dataflow = view;
       event.item = item;
-      event.vega = extension(view, item, p);
+      // Non-writable and frozen so the extension helpers cannot be replaced or
+      // altered. Configurable so repeated extensions of the same event can
+      // redefine it.
+      Object.defineProperty(event, 'vega', {
+        value: Object.freeze(extension(item, p)),
+        configurable: true
+      });
       return event;
     }
-    function extension(view, item, point) {
+    function extension(item, point) {
       const itemGroup = item ? item.mark.marktype === 'group' ? item : item.mark.group : null;
       function group(name) {
         var g = itemGroup,
@@ -25670,7 +26150,6 @@
         return p;
       }
       return {
-        view: constant$1(view),
         item: constant$1(item || {}),
         group: group,
         xy: xy,
@@ -25767,7 +26246,7 @@
      */
     function events(source, type, filter) {
       var view = this,
-        s = new EventStream(filter),
+        s = createEventStream(view, filter),
         send = function (e, item) {
           view.runAsync(null, () => {
             if (source === VIEW$1 && prevent(view, type)) {
@@ -25822,9 +26301,9 @@
       // grab upstream collector feeding the mark operator
       return event.item.mark.source;
     }
-    function invoke(name) {
+    function invoke(view, name) {
       return function (_, event) {
-        return event.vega.view().changeset().encode(event.item, name);
+        return view.changeset().encode(event.item, name);
       };
     }
     function hover(hoverSet, leaveSet) {
@@ -25832,10 +26311,10 @@
       leaveSet = [leaveSet || 'update', hoverSet[0]];
 
       // invoke hover set upon pointerover
-      this.on(this.events('view', 'pointerover', itemFilter), markTarget, invoke(hoverSet));
+      this.on(this.events('view', 'pointerover', itemFilter), markTarget, invoke(this, hoverSet));
 
       // invoke leave set upon pointerout
-      this.on(this.events('view', 'pointerout', itemFilter), markTarget, invoke(leaveSet));
+      this.on(this.events('view', 'pointerout', itemFilter), markTarget, invoke(this, leaveSet));
       return this;
     }
 
@@ -25895,7 +26374,9 @@
     const BindClass = 'vega-bind',
       NameClass = 'vega-bind-name',
       RadioClass = 'vega-bind-radio';
-    const EventHandlerAttr = /^on/i;
+    const IgnoredBindKeys = new Set(['signal', 'element', 'input', 'name', 'debounce']);
+    const AllowedInputTypes = new Set(['text', 'search', 'url', 'tel', 'email', 'number', 'date', 'datetime-local', 'month', 'week', 'time', 'color']);
+    const AllowedInputAttrs = new Set(['autocomplete', 'disabled', 'max', 'maxlength', 'min', 'minlength', 'pattern', 'placeholder', 'readonly', 'required', 'size', 'step']);
 
     /**
      * Bind a signal to an external HTML input element. The resulting two-way
@@ -26007,12 +26488,21 @@
      * The input type is controlled via user-provided parameters.
      */
     function form(bind, el, param, value, view) {
-      const node = element('input');
-      for (const key in param) {
-        if (EventHandlerAttr.test(key)) {
+      const node = element('input'),
+        rawType = param.input,
+        lowerType = isString(rawType) ? rawType.toLowerCase() : '',
+        validType = AllowedInputTypes.has(lowerType);
+      if (rawType != null && !validType) {
+        view.warn(`Ignoring unsupported signal binding input type "${rawType}" for signal "${param.signal}".`);
+      }
+      node.setAttribute('type', validType ? lowerType : 'text');
+      for (const key of Object.keys(param)) {
+        if (IgnoredBindKeys.has(key)) continue;
+        const attr = key.toLowerCase();
+        if (AllowedInputAttrs.has(attr)) {
+          node.setAttribute(attr, param[key]);
+        } else {
           view.warn(`Ignoring unsupported signal binding property "${key}" for signal "${param.signal}".`);
-        } else if (key !== 'signal' && key !== 'element') {
-          node.setAttribute(key === 'input' ? 'type' : key, param[key]);
         }
       }
       node.setAttribute('name', param.signal);
@@ -26512,6 +27002,7 @@
       const view = this;
       options = options || {};
       Dataflow.call(view);
+      registerBlockedInternal(view);
       if (options.loader) view.loader(options.loader);
       if (options.logger) view.logger(options.logger);
       if (options.logLevel != null) view.logLevel(options.logLevel);
@@ -30936,6 +31427,7 @@
     exports.DisallowedObjectProperties = DisallowedObjectProperties;
     exports.Error = Error$1;
     exports.EventStream = EventStream;
+    exports.ExpressionScopeNames = ExpressionScopeNames;
     exports.Gradient = Gradient$1;
     exports.GroupItem = GroupItem;
     exports.HOURS = HOURS;
@@ -31034,7 +31526,10 @@
     exports.intersectPath = intersectPath;
     exports.intersectPoint = intersectPoint;
     exports.intersectRule = intersectRule;
+    exports.isAccessor = isAccessor;
     exports.isArray = isArray;
+    exports.isBlockedInternal = isBlockedInternal;
+    exports.isBlockedValue = isBlockedValue;
     exports.isBoolean = isBoolean$1;
     exports.isClipFunction = isClipFunction;
     exports.isDate = isDate$1;
@@ -31043,6 +31538,7 @@
     exports.isNumber = isNumber$1;
     exports.isObject = isObject;
     exports.isRegExp = isRegExp;
+    exports.isRegisteredScale = isRegisteredScale;
     exports.isReservedItemProperty = isReservedItemProperty;
     exports.isString = isString;
     exports.isTuple = isTuple;
@@ -31092,8 +31588,10 @@
     exports.randomNormal = gaussian;
     exports.randomUniform = uniform;
     exports.read = read;
+    exports.registerBlockedInternal = registerBlockedInternal;
     exports.registerClip = registerClip;
     exports.registerPackageInstance = registerPackageInstance;
+    exports.registerScale = registerScale;
     exports.regressionConstant = constant;
     exports.regressionExp = exp;
     exports.regressionLinear = linear;
