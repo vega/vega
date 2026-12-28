@@ -239,6 +239,16 @@ tape('CSV reader should auto-parse csv fields', t => {
   t.end();
 });
 
+tape('CSV reader should infer only the requested field types', t => {
+  const csv = 'id,count,active,code\n001,2,true,01\n002,2.5,false,02';
+  const parse = {id: 'string', count: 'auto', active: 'auto'};
+  t.deepEqual(read(csv, {type: 'csv', parse}), [
+    {id: '001', count: 2, active: true, code: '01'},
+    {id: '002', count: 2.5, active: false, code: '02'}
+  ]);
+  t.end();
+});
+
 // TSV
 
 const tsv = toDelimitedText(data, '\t');
