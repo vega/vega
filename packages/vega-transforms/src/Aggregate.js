@@ -26,6 +26,7 @@ export default function Aggregate(params) {
   this._alen = 0;  // number of active added tuples
   this._mlen = 0;  // number of active modified tuples
   this._drop = true;   // should empty aggregation cells be removed
+  this._pdrop = true;  // drop setting used to output the previous cells
   this._cross = false; // produce full cross-product of group-by values
 
   this._dims = [];   // group-by dimension accessors
@@ -77,6 +78,7 @@ inherits(Aggregate, Transform, {
     out.modifies(aggr._outputs);
 
     // Should empty cells be dropped?
+    aggr._pdrop = aggr._drop;
     aggr._drop = _.drop !== false;
 
     // If domain cross-product requested, generate empty cells as needed
@@ -335,15 +337,17 @@ inherits(Aggregate, Transform, {
           mods = this._mods,
           prev = this._prev,
           drop = this._drop,
+          pdrop = this._pdrop,
           add = out.add,
           rem = out.rem,
           mod = out.mod;
 
     let cell, key, i, n;
 
+    // remove previous cells, skipping empty cells that were already dropped
     if (prev) for (key in prev) {
       cell = prev[key];
-      if (!drop || cell.num) rem.push(cell.tuple);
+      if (!pdrop || cell.num) rem.push(cell.tuple);
     }
 
     for (i=0, n=this._alen; i<n; ++i) {
