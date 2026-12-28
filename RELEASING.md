@@ -91,8 +91,9 @@
    ```
 
 9. Create the GitHub release on `vX.Y.Z` with the changelog (`gh release create vX.Y.Z --verify-tag --latest`). The docs site updates on the next Pages deploy via `docs/_data/versions.yml`.
-10. Bump `vega-cli` in [vega/editor](https://github.com/vega/editor) (`package.json` and `package-lock.json`) so the online editor picks up the new version and example specs.
-11. Optional follow-ups: close the GitHub milestone for the release and post an announcement in Vega Slack (`#announcements`) or Bluesky.
+10. Update the `vega` development dependency in [vega/vega-embed](https://github.com/vega/vega-embed) (`package.json` and `package-lock.json`) and verify compatibility with the new Vega release. If an Embed release is needed, follow that repository's release process before updating the editor.
+11. Bump `vega-cli` and `vega-embed` in [vega/editor](https://github.com/vega/editor) (`package.json` and `package-lock.json`) so the online editor picks up the new versions and example specs. Use a compatible published Embed release; do not assume a major-version upgrade is required.
+12. Optional follow-ups: close the GitHub milestone for the release and post an announcement in Vega Slack (`#announcements`) or Bluesky.
 
 ## Maintenance branches and recovery
 
