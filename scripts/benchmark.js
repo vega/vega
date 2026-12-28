@@ -31,6 +31,7 @@ async function collectSamples() {
   } = await import('./benchmarks/sort.js');
   const {measureTransformMarshall} = await import('./benchmarks/marshall.js');
   const {measureJsonCopy} = await import('./benchmarks/loader.js');
+  const {measureScaleLookupUpdate} = await import('./benchmarks/encode.js');
   const logger = vega.logger(vega.Error, undefined, (_, level, args) => {
     throw new Error(args.join(' '));
   });
@@ -48,7 +49,8 @@ async function collectSamples() {
     measureDateSortAndCompare,
     measureRuntimeAccessors,
     measureTransformMarshall,
-    measureJsonCopy
+    measureJsonCopy,
+    measureScaleLookupUpdate
   ];
   for (const measure of workloads) {
     for (let i = 0; i < warmups; ++i) {
