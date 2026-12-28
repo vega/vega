@@ -156,14 +156,14 @@ function parseBetween(s: string): SelectorStream {
 
 function parseStream(s: string): EventStream {
   const defaultSource = DEFAULT_SOURCE,
-        source: string[] = [],
-        filter: string[] = [];
+        source: string[] = [];
 
   let throttle = [0, 0],
       markname = 0,
       start = 0,
       n = s.length,
-      i = 0, j;
+      i = 0, j,
+      filter: string[] | undefined;
 
   // extract throttle from end
   if (s[n-1] === RBRACE) {
@@ -198,17 +198,18 @@ function parseStream(s: string): EventStream {
     source.push(s.substring(start, n).trim());
   } else {
     source.push(s.substring(start, i).trim());
+    filter = [];
     start = ++i;
     if (start === n) throw 'Unmatched left bracket: ' + s;
-  }
 
-  // extract filters
-  while (i < n) {
-    i = find(s, i, RBRACK);
-    if (i === n) throw 'Unmatched left bracket: ' + s;
-    filter.push(s.substring(start, i).trim());
-    if (i < n-1 && s[++i] !== LBRACK) throw 'Expected left bracket: ' + s;
-    start = ++i;
+    // extract filters
+    while (i < n) {
+      i = find(s, i, RBRACK);
+      if (i === n) throw 'Unmatched left bracket: ' + s;
+      filter.push(s.substring(start, i).trim());
+      if (i < n-1 && s[++i] !== LBRACK) throw 'Expected left bracket: ' + s;
+      start = ++i;
+    }
   }
 
   // marshall event stream specification
@@ -230,7 +231,7 @@ function parseStream(s: string): EventStream {
     stream.consume = true;
     stream.type = stream.type.slice(0, -1);
   }
-  if (filter.length) stream.filter = filter;
+  if (filter != null) stream.filter = filter;
   if (throttle[0]) stream.throttle = throttle[0];
   if (throttle[1]) stream.debounce = throttle[1];
 
