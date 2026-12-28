@@ -64,13 +64,14 @@ function hasOwnFunction(value) {
 function copyArrayParameters(_) {
   const params = {..._};
   for (const name in params) {
-    if (!SKIP[name]) continue;
     const value = params[name];
-    if (value == null || isString(value) || isFunction(value)) continue;
-    if (isArray(value) || typeof value.length === 'number') {
+    if (value == null || typeof value !== 'object') continue;
+    if (SKIP[name] && (isArray(value) || typeof value.length === 'number')) {
       params[name] = slice.call(value);
     } else if (hasOwnFunction(value)) {
-      error(`Scale ${name} must be an array or plain object.`);
+      error(SKIP[name]
+        ? `Scale ${name} must be an array or plain object.`
+        : `Invalid scale parameter value: ${name}`);
     }
   }
   return params;

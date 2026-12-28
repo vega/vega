@@ -4,7 +4,7 @@ import {
   labelFormat, labelFraction, labelValues,
   scaleFraction, tickCount
 } from 'vega-scale';
-import {constant, inherits, isFunction, peek} from 'vega-util';
+import {constant, error, inherits, isArray, isFunction, peek} from 'vega-util';
 
 /**
  * Generates legend entries for visualizing a scale.
@@ -32,6 +32,10 @@ inherits(LegendEntries, Transform, {
   transform(_, pulse) {
     if (this.value != null && !_.modified()) {
       return pulse.StopPropagation;
+    }
+
+    if (_.values != null && !isArray(_.values)) {
+      error('Legend values must be an array.');
     }
 
     var locale = pulse.dataflow.locale(),

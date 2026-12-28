@@ -1,8 +1,14 @@
 export {
   default as accessor,
   accessorName,
-  accessorFields
+  accessorFields,
+  isAccessor
 } from './accessor.js';
+
+export {
+  registerScale,
+  isRegisteredScale
+} from './registerScale.js';
 
 export {
   id,
