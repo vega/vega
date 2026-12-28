@@ -1,0 +1,10 @@
+# Plumber configuration overlay: only the changes to the default configuration are written here.
+extends: plumber:default
+
+github:
+  controls:
+    githubActionMustComeFromAuthorizedSources:
+      includePlumberDefaults: true
+      trustedGithubActions:
+        # Validates pull request titles in check-pr.yml
+        - amannn/action-semantic-pull-request
