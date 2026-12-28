@@ -62,6 +62,7 @@
     "vega-projection": "~2.1.6",
     "vega-regression": "~2.1.7",
     "vega-runtime": "~7.1.6",
+    "vega-sankey": "~1.0.0",
     "vega-scale": "~8.1.6",
     "vega-scenegraph": "~5.3.4",
     "vega-statistics": "~2.0.2",

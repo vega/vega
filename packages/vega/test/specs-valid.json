@@ -90,6 +90,7 @@
   "quantile-dot-plot",
   "quantile-quantile-plot",
   "regression",
+  "sankey",
   "scales-bin",
   "scales-discretize",
   "scatter-brush-filter",

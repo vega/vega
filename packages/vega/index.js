@@ -10,12 +10,13 @@ import * as force from 'vega-force';
 import * as tree from 'vega-hierarchy';
 import * as label from 'vega-label';
 import * as reg from 'vega-regression';
+import * as sankey from 'vega-sankey';
 import * as voronoi from 'vega-voronoi';
 import * as wordcloud from 'vega-wordcloud';
 import * as xf from 'vega-crossfilter';
 extend(
   transforms,
-  tx, vtx, encode, geo, force, label, tree, reg, voronoi, wordcloud, xf
+  tx, vtx, encode, geo, force, label, tree, reg, sankey, voronoi, wordcloud, xf
 );
 
 
