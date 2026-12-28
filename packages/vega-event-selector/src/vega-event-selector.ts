@@ -69,7 +69,7 @@ let DEFAULT_SOURCE: string,
  * @param marks - An optional replacement for the built-in mark map. Keys with truthy values are recognized as mark types.
  * @returns The parsed streams in selector order.
  */
-export default function eventSelector(
+function eventSelector(
   selector: string,
   source?: string | null,
   marks?: object | null
@@ -78,6 +78,8 @@ export default function eventSelector(
   MARKS = (marks || DEFAULT_MARKS) as Record<string, unknown>;
   return parseMerge(selector.trim()).map(parseSelector);
 }
+
+export { eventSelector as parseSelector };
 
 function isMarkType(type: string) {
   return MARKS[type];
@@ -119,10 +121,6 @@ function parseSelector(s: string): SelectorStream {
     : parseStream(s);
 }
 
-function hasBetween(stream: SelectorStream): stream is StreamWithBetween {
-  return !!stream.between;
-}
-
 function parseBetween(s: string): SelectorStream {
   const n = s.length;
   const i = find(s, 1, RBRACK, LBRACK, RBRACK);
@@ -141,12 +139,12 @@ function parseBetween(s: string): SelectorStream {
     throw 'Expected \'>\' after between selector: ' + s;
   }
 
-  const between: Between = [parseSelector(b[0]), parseSelector(b[1])];
+  const between = b.map(parseSelector) as Between;
   const stream = parseSelector(s.slice(1).trim());
-  if (hasBetween(stream)) {
+  if (stream.between) {
     return {
       between,
-      stream: stream
+      stream: stream as StreamWithBetween
     };
   }
 
@@ -155,7 +153,7 @@ function parseBetween(s: string): SelectorStream {
 }
 
 function parseStream(s: string): EventStream {
-  const defaultSource = DEFAULT_SOURCE,
+  const stream: {source: string} & Partial<EventStream> = {source: DEFAULT_SOURCE},
         source: string[] = [];
 
   let throttle = [0, 0],
@@ -217,8 +215,8 @@ function parseStream(s: string): EventStream {
     throw 'Invalid event selector: ' + s;
   }
 
-  const stream: EventStream = {source: defaultSource, type: source[n - 1]};
   if (n > 1) {
+    stream.type = source[1];
     if (markname) {
       stream.markname = source[0].slice(1);
     } else if (isMarkType(source[0])) {
@@ -226,6 +224,8 @@ function parseStream(s: string): EventStream {
     } else {
       stream.source = source[0];
     }
+  } else {
+    stream.type = source[0];
   }
   if (stream.type.slice(-1) === '!') {
     stream.consume = true;
@@ -235,7 +235,7 @@ function parseStream(s: string): EventStream {
   if (throttle[0]) stream.throttle = throttle[0];
   if (throttle[1]) stream.debounce = throttle[1];
 
-  return stream;
+  return stream as EventStream;
 }
 
 function parseThrottle(s: string) {

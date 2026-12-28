@@ -14,10 +14,10 @@
     "url": "https://vega.github.io"
   },
   "exports": {
-    "types": "./build/index.d.ts",
-    "default": "./build/index.js"
+    "types": "./build/vega-event-selector.d.ts",
+    "default": "./build/vega-event-selector.js"
   },
-  "types": "./build/index.d.ts",
+  "types": "./build/vega-event-selector.d.ts",
   "files": [
     "build"
   ],

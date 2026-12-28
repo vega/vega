@@ -9,5 +9,5 @@
     "sourceMap": true,
     "inlineSources": true
   },
-  "include": ["src/index.ts"]
+  "include": ["src/vega-event-selector.ts"]
 }
