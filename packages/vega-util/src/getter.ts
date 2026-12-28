@@ -77,10 +77,17 @@ function isStorage(value: Record<string, unknown>): boolean {
     && objToString.call(value) === '[object Storage]';
 }
 
+import {blockedInternals} from './internals.js';
+
+const BLOCKED_INTERNALS = blockedInternals();
+
 function isBlockedHostObject(value: Record<string, unknown>): boolean {
   // Non-Window globals from other realms (VM, workers) are out of scope.
   // Shadowed nodeType resolves to an element or collection, not undefined.
+  // Vega runtime objects (context, dataflow, view) register as blocked
+  // internals; the WeakSet check keeps guarded member reads cheap.
   return value === globalThis
+    || BLOCKED_INTERNALS.has(value)
     || (value.window === value && objToString.call(value) === '[object Window]')
     || (value.nodeType !== undefined && isDomNode(value))
     || (value.getItem !== undefined && isStorage(value));

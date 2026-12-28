@@ -45,7 +45,23 @@ tape('loader should sanitize url', t => {
       testSanitize(t, '//h.com/a.txt', {defaultProtocol: 'https'}, 'https://h.com/a.txt'),
       testSanitize(t, undefined, {}, null),
       testSanitize(t, null, {}, null),
-      testSanitize(t, 'javascript:alert("hello")', {}, null)
+      testSanitize(t, 'javascript:alert("hello")', {}, null),
+      testSanitize(t, 'file://foo:bar', {mode: 'file'}, './foo:bar'),
+      testSanitize(t, 'file://f	oo:bar', {context: 'href'}, './f	oo:bar'),
+      testSanitize(t, 'file://f\roo:bar', {mode: 'file'}, './f\roo:bar'),
+      testSanitize(t, 'file://f\noo:bar', {mode: 'file'}, './f\noo:bar'),
+      testSanitize(t, 'file://', {mode: 'file'}, ''),
+      testSanitize(t, 'file://tel:5551234', {context: 'href'}, 'tel:5551234'),
+      testSanitize(t, '//foo:bar', {defaultProtocol: 'file'}, './foo:bar'),
+      testSanitize(t, 'file://q:note', {mode: 'file'}, './q:note'),
+      testSanitize(t, 'file:///abs/path/a.txt', {}, '/abs/path/a.txt'),
+      testSanitize(t, 'file://a.txt', {}, 'a.txt'),
+      testSanitize(t, 'file://my data file.json', {}, 'my data file.json'),
+      testSanitize(t, 'file://C:/win/a.txt', {}, 'C:/win/a.txt'),
+      testSanitize(t, 'file://c:/win/a.txt', {}, 'c:/win/a.txt'),
+      testSanitize(t, 'file://C:\\win\\a.txt', {}, 'C:\\win\\a.txt'),
+      testSanitize(t, '//server/share/a.txt', {defaultProtocol: 'file'}, 'server/share/a.txt'),
+      testSanitize(t, 'file://localhost/abs/a.txt', {}, 'localhost/abs/a.txt')
     ])
     .then(() => { t.end(); })
     .catch(() => { t.end(); });

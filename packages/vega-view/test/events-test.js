@@ -44,6 +44,17 @@ tape('View events only expose documented helpers and keep debounce and hover wor
       'event.vega only exposes documented helpers'
     );
 
+    const descriptor = Object.getOwnPropertyDescriptor(observed, 'vega');
+    t.equal(descriptor.writable, false, 'event.vega is not writable');
+    t.equal(descriptor.configurable, true, 'event.vega stays configurable');
+    t.equal(Object.isFrozen(observed.vega), true, 'event.vega helpers are frozen');
+    t.throws(() => { 'use strict'; observed.vega = {item: null}; }, TypeError, 'strict-mode replacement throws');
+    t.throws(() => { 'use strict'; observed.vega.item = null; }, TypeError, 'strict-mode helper mutation throws');
+    t.equal(typeof observed.vega.item(), 'object', 'helpers still callable after freeze');
+    const before = observed.vega;
+    const sloppyWrite = new Function('e', 'e.vega = {item: null}; return e.vega;');
+    t.equal(sloppyWrite(observed), before, 'sloppy-mode replacement is ignored');
+
     mock.timers.tick(20);
     t.ok(view.stamp() > stampBeforeDebounce, 'debounced click advanced view stamp');
     t.equal(view.signal('debounced'), 1, 'debounced clicks coalesced');

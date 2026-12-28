@@ -2,7 +2,7 @@ import tape from 'tape';
 import vm from 'node:vm';
 import {nodeLike, storageLike, windowLike} from '../../../test/fixtures/dom.js';
 import getter from '../build/getter.js';
-import {compare, field, isBlockedValue, key} from '../build/index.js';
+import {compare, field, isBlockedValue, key, registerBlockedInternal} from '../build/index.js';
 
 function assertOmitted(t, value, label, rootField = 'MARKER') {
   const cases = [
@@ -108,6 +108,35 @@ tape('getter permits data with DOM-like properties', t => {
   t.end();
 });
 
+tape('getter omits registered internal objects', t => {
+  const internal = registerBlockedInternal({state: 'live'});
+  assertOmitted(t, internal, 'registered internal');
+
+  // Controls: plain data with identically named fields holding data values stays readable.
+  const datum = {
+    dataflow: 'pipeline', fork: 'utensil', _locale: 'pt-BR',
+    _runtime: 'prod', scenegraph: 'chart', runAsync: 'sometimes', stamp: 1
+  };
+  t.equal(getter(['value'])({value: datum}), datum, 'plain datum with runtime-named fields as single-field result');
+  t.equal(getter(['nested', 'value'])({nested: {value: datum}}), datum, 'plain datum with runtime-named fields as nested result');
+  t.equal(getter(['fork'])(datum), 'utensil', 'plain datum fields read normally');
+  const plain = {state: 'plain'};
+  t.equal(getter(['value'])({value: plain}), plain, 'unregistered lookalike objects read normally');
+  t.end();
+});
+
+tape('blocked internal registry is shared across module copies', async t => {
+  const url = new URL('../build/internals.js', import.meta.url).href;
+  const [a, b] = await Promise.all([import(url), import(url + '?copy=2')]);
+
+  const internal = a.registerBlockedInternal({state: 'cross-copy'});
+  t.equal(b.isBlockedInternal(internal), true, 'second copy recognizes registered internals');
+
+  const plain = {state: 'plain'};
+  t.equal(b.isBlockedInternal(plain), false, 'second copy permits unregistered objects');
+  t.end();
+});
+
 tape('getter propagates inspection and property-read errors', t => {
   const inspectionError = {get window() { throw new Error('inspection failed'); }};
   const readError = {get value() { throw new Error('field read failed'); }};
@@ -166,7 +195,7 @@ tape('getter boxes primitives and preserves missing-field behavior', t => {
   t.end();
 });
 
-tape('isBlockedValue flags DOM, global, and function constructor objects while permitting ordinary functions', t => {
+tape('isBlockedValue flags DOM, global, registered internal, and function constructor objects while permitting ordinary functions', t => {
   class Plain {}
   class Sub1 extends Function {}
   class Sub2 extends Sub1 {}
@@ -176,7 +205,8 @@ tape('isBlockedValue flags DOM, global, and function constructor objects while p
     undefined, null, 0, 'x', {a: 1},
     () => 1, function plainFn() {}, Plain, Function.prototype,
     {nodeType: 2, nodeName: 'router-7'},
-    {[Symbol.toStringTag]: 'Storage', getItem: () => 'v'}
+    {[Symbol.toStringTag]: 'Storage', getItem: () => 'v'},
+    {dataflow: 'pipeline', fork: 'utensil', _runtime: 'prod'}
   ];
   for (const value of permitted) {
     t.equal(isBlockedValue(value), false, `permits ${typeof value}`);
@@ -184,6 +214,7 @@ tape('isBlockedValue flags DOM, global, and function constructor objects while p
 
   const flagged = [
     ['globalThis', globalThis],
+    ['registered internal', registerBlockedInternal({tag: 'internal'})],
     ['window', windowLike('win-marker')],
     ['element', nodeLike(1, 'el-marker')],
     ['shadowed form', shadowedForm],
