@@ -2,7 +2,7 @@ import {isLogarithmic, isTemporal} from './scales.js';
 import {Time, UTC} from './scales/types.js';
 import {tickStep} from 'd3-array';
 import {timeInterval, utcInterval} from 'vega-time';
-import {error, isArray, isNumber, isObject, isString, peek} from 'vega-util';
+import {error, hasOwnProperty, isAccessor, isArray, isFunction, isNumber, isObject, isString, peek} from 'vega-util';
 
 const defaultFormatter = value => isArray(value)
   ? value.map(v => String(v))
@@ -40,6 +40,14 @@ export function tickCount(scale, count, minStep) {
   }
 
   if (isObject(count)) {
+    if (isFunction(count)) {
+      if (!isAccessor(count)) error('Invalid tick count specifier.');
+      return undefined;
+    }
+    const nullInterval = count.interval == null && hasOwnProperty(count, 'interval');
+    if ((!nullInterval && !isString(count.interval)) || (count.step != null && !isNumber(count.step))) {
+      error('Invalid tick count specifier.');
+    }
     step = count.step;
     count = count.interval;
   }

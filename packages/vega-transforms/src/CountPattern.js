@@ -1,5 +1,5 @@
 import {Transform, ingest} from 'vega-dataflow';
-import {inherits} from 'vega-util';
+import {inherits, isString} from 'vega-util';
 
 /**
  * Count regexp-defined pattern occurrences in a text field.
@@ -20,13 +20,14 @@ CountPattern.Definition = {
   'params': [
     { 'name': 'field', 'type': 'field', 'required': true },
     { 'name': 'case', 'type': 'enum', 'values': ['upper', 'lower', 'mixed'], 'default': 'mixed' },
-    { 'name': 'pattern', 'type': 'string', 'default': '[\\w"]+' },
+    { 'name': 'pattern', 'type': 'string', 'altTypes': ['regexp'], 'default': '[\\w"]+' },
     { 'name': 'stopwords', 'type': 'string', 'default': '' },
     { 'name': 'as', 'type': 'string', 'array': true, 'length': 2, 'default': ['text', 'count'] }
   ]
 };
 
 function tokenize(text, tcase, match) {
+  if (!isString(text)) return null;
   switch (tcase) {
     case 'upper': text = text.toUpperCase(); break;
     case 'lower': text = text.toLowerCase(); break;

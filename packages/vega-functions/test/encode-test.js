@@ -1,5 +1,5 @@
 import tape from 'tape';
-import { Dataflow, ingest } from 'vega-dataflow';
+import { Dataflow, Operator, ingest } from 'vega-dataflow';
 import { encode } from '../index.js';
 
 async function context() {
@@ -28,5 +28,25 @@ tape('encode refuses items whose mark source is not an operator', async t => {
   t.throws(() => encode.call(ctx, () => {}, 'enter'), /scenegraph item/);
 
   await df.runAsync();
+  t.equal(calls, 0);
+});
+
+tape('encode refuses items whose mark source only inherits from Operator', async t => {
+  const ctx = await context();
+  let calls = 0;
+  const fake = Object.assign(Object.create(Operator.prototype), {
+    id: 'fake',
+    rank: 0,
+    stamp: -1,
+    _update() { ++calls; },
+    marshall: [].join,
+    length: 1,
+    0: 'bad'
+  });
+
+  t.ok(fake instanceof Operator);
+  t.throws(() => encode.call(ctx, {mark: {source: fake}}, 'enter'), /scenegraph item/);
+
+  await ctx.context.dataflow.runAsync();
   t.equal(calls, 0);
 });

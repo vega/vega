@@ -3,7 +3,7 @@ import {
   TIME_UNITS, detectTimeUnits, timeBin, timeFloor, timeInterval,
   timeUnits, utcFloor, utcInterval
 } from 'vega-time';
-import {accessorFields, extent, inherits, peek} from 'vega-util';
+import {accessor, accessorFields, extent, inherits, peek} from 'vega-util';
 
 /**
  * Discretize dates to specific time units.
@@ -23,7 +23,7 @@ TimeUnit.Definition = {
   'params': [
     { 'name': 'field', 'type': 'field', 'required': true },
     { 'name': 'interval', 'type': 'boolean', 'default': true },
-    { 'name': 'units', 'type': 'enum', 'values': TIME_UNITS, 'array': true },
+    { 'name': 'units', 'type': 'enum', 'values': TIME_UNITS, 'array': true, 'allowScalar': true },
     { 'name': 'step', 'type': 'number', 'default': 1 },
     { 'name': 'maxbins', 'type': 'number', 'default': 40 },
     { 'name': 'extent', 'type': 'date', 'array': true},
@@ -100,7 +100,7 @@ inherits(TimeUnit, Transform, {
     // check / standardize time units
     const tunits = timeUnits(units),
           prev = this.value || {},
-          floor = (utc ? utcFloor : timeFloor)(tunits, step);
+          floor = accessor((utc ? utcFloor : timeFloor)(tunits, step));
 
     floor.unit = peek(tunits);
     floor.units = tunits;

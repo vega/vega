@@ -47,12 +47,14 @@ import {
 } from 'vega-time';
 
 import {
+  ExpressionScopeNames,
   clampRange,
   extend,
   extent,
   flush,
   inrange,
   isArray,
+  isBlockedValue,
   isBoolean,
   isDate,
   isNumber,
@@ -317,7 +319,11 @@ export const functionContext = {
   ...easeFunctions
 };
 
-const eventFunctions = ['view', 'item', 'group', 'xy', 'x', 'y'], // event functions
+Object.defineProperty(functionContext, '_v', {
+  value: v => isBlockedValue(v) ? undefined : v
+});
+
+const eventFunctions = ['item', 'group', 'xy', 'x', 'y'], // event functions
       eventPrefix = 'event.vega.', // event function prefix
       thisPrefix = 'this.', // function context prefix
       astVisitors = {}; // AST visitors for dependency analysis
@@ -325,8 +331,9 @@ const eventFunctions = ['view', 'item', 'group', 'xy', 'x', 'y'], // event funct
 // export code generator parameters
 export const codegenParams = {
   forbidden:  ['_'],
-  allowed:    ['datum', 'event', 'item'],
+  allowed:    ExpressionScopeNames,
   fieldvar:   'datum',
+  guard:      'this._v',
   globalvar:  id => `_[${stringValue(SignalPrefix + id)}]`,
   functions:  buildFunctions,
   constants:  constants,

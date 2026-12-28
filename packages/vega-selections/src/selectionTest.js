@@ -95,7 +95,7 @@ export function selectionTest(name, datum, op) {
 
     if (unitIdx && intersect) {
       // multi selections union within the same unit and intersect across units.
-      miss = miss || {};
+      miss = miss || Object.create(null);
       count = miss[unit=entry.unit] || 0;
 
       // if we've already matched this unit, skip.

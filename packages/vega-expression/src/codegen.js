@@ -2,6 +2,8 @@ import Constants from './constants.js';
 import Functions from './functions.js';
 import {DisallowedObjectProperties, error, hasOwnProperty, isFunction, isString, toSet} from 'vega-util';
 
+const BuiltinFunctions = Functions();
+
 function stripQuotes(s) {
   const n = s && s.length - 1;
   return n && (
@@ -19,13 +21,13 @@ export default function(opt) {
         functions = (opt.functions || Functions)(visit),
         globalvar = opt.globalvar,
         fieldvar = opt.fieldvar,
+        guard = opt.guard,
         outputGlobal = isFunction(globalvar)
           ? globalvar
           : id => `${globalvar}["${id}"]`;
 
   let globals = {},
-      fields = {},
-      memberDepth = 0;
+      fields = {};
 
   function visit(ast) {
     if (isString(ast)) return ast;
@@ -34,14 +36,18 @@ export default function(opt) {
     return generator(ast);
   }
 
+  // Property names are not variables. Deciding per node instead of tracking
+  // a depth counter leaves no state behind when a visit throws halfway.
+  function propertyName(key) {
+    return key.type === 'Identifier' ? key.name : visit(key);
+  }
+
   const Generators = {
     Literal: n => n.raw,
 
     Identifier: n => {
       const id = n.name;
-      if (memberDepth > 0) {
-        return id;
-      } else if (hasOwnProperty(forbidden, id)) {
+      if (hasOwnProperty(forbidden, id)) {
         return error('Illegal identifier: ' + id);
       } else if (hasOwnProperty(constants, id)) {
         return constants[id];
@@ -55,15 +61,14 @@ export default function(opt) {
 
     MemberExpression: n => {
         const d = !n.computed,
-              o = visit(n.object);
-        if (d) memberDepth += 1;
-        const p = visit(n.property);
+              o = visit(n.object),
+              p = d ? propertyName(n.property) : visit(n.property);
         if (o === fieldvar) {
           // strip quotes to sanitize field name (#1653)
           fields[stripQuotes(p)] = 1;
         }
-        if (d) memberDepth -= 1;
-        return o + (d ? '.'+p : '['+p+']');
+        const expr = o + (d ? '.'+p : '['+p+']');
+        return guard ? `${guard}(${expr})` : expr;
       },
 
     CallExpression: n => {
@@ -74,9 +79,9 @@ export default function(opt) {
               args = n.arguments,
               fn = hasOwnProperty(functions, callee) && functions[callee];
         if (!fn) error('Unrecognized function: ' + callee);
-        return isFunction(fn)
-          ? fn(args)
-          : fn + '(' + args.map(visit).join(',') + ')';
+        if (isFunction(fn)) return fn(args);
+        const call = fn + '(' + args.map(visit).join(',') + ')';
+        return guard && fn !== BuiltinFunctions[callee] ? `${guard}(${call})` : call;
       },
 
     ArrayExpression: n =>
@@ -112,23 +117,17 @@ export default function(opt) {
       return '{' + n.properties.map(visit).join(',') + '}';
     },
 
-    Property: n => {
-        memberDepth += 1;
-        const k = visit(n.key);
-        memberDepth -= 1;
-        return k + ':' + visit(n.value);
-      }
+    Property: n => propertyName(n.key) + ':' + visit(n.value)
   };
 
   function codegen(ast) {
-    const result = {
+    globals = {};
+    fields = {};
+    return {
       code:    visit(ast),
       globals: Object.keys(globals),
       fields:  Object.keys(fields)
     };
-    globals = {};
-    fields = {};
-    return result;
   }
 
   codegen.functions = functions;

@@ -1,6 +1,6 @@
 import tape from 'tape';
 import { Dataflow, changeset } from 'vega-dataflow';
-import { extent, field } from 'vega-util';
+import { extent, field, isAccessor } from 'vega-util';
 import { collect as Collect, timeunit as TimeUnit } from '../index.js';
 
 const UNITS = [
@@ -384,6 +384,20 @@ tape('TimeUnit supports point output', t => {
   t.equal(s.pulse.mod.length, 0);
   t.ok(s.pulse.add[0].unit0);
   t.equal(s.pulse.add[0].unit1, undefined);
+
+  t.end();
+});
+
+tape('TimeUnit marks its floor function as an accessor', t => {
+  const data = [{date: new Date(2012, 0, 1)}],
+        df = new Dataflow(),
+        c = df.add(Collect),
+        tu = df.add(TimeUnit, {units: ['year', 'month'], field: field('date'), pulse: c});
+
+  df.pulse(c, changeset().insert(data)).run();
+  t.equal(isAccessor(tu.value), true);
+  t.equal(tu.value.unit, 'month');
+  t.deepEqual(tu.value.units, ['year', 'month']);
 
   t.end();
 });
