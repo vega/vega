@@ -27,6 +27,8 @@ export {
 
 export {isBlockedValue} from './getter.js';
 
+export {default as eventView, setEventExtension} from './eventView.js';
+
 export {
   default as logger,
   None,

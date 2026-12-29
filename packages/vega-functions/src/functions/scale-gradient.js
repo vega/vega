@@ -6,7 +6,7 @@ import {identity, peek} from 'vega-util';
 
 export default function(scale, p0, p1, count, group) {
 
-  scale = getScale(scale, (group || this).context);
+  scale = getScale(scale, group, this);
 
   const gradient = Gradient(p0, p1);
 

@@ -2,7 +2,10 @@ import {mock} from 'node:test';
 import tape from 'tape';
 import {JSDOM} from 'jsdom';
 import {Pulse, ingest, isChangeSet} from 'vega-dataflow';
+import {setMarkSource} from 'vega-scenegraph';
+import {eventView} from 'vega-util';
 import {View} from '../index.js';
+import eventExtend from '../src/events-extend.js';
 import {parse} from '../../vega-parser/index.js';
 
 tape('View events only expose documented helpers and keep debounce and hover working', async t => {
@@ -62,7 +65,9 @@ tape('View events only expose documented helpers and keep debounce and hover wor
 
     const encoded = [],
           source = view.add(null),
-          item = ingest({mark: {source, marktype: 'rect', interactive: true}});
+          mark = {marktype: 'rect', interactive: true};
+    setMarkSource(mark, source);
+    const item = ingest({mark});
     view.pulse = (op, cs) => {
       if (op === source && isChangeSet(cs)) {
         encoded.push(cs.pulse(new Pulse(view), [item]).encode);
@@ -85,5 +90,18 @@ tape('View events only expose documented helpers and keep debounce and hover wor
     else global.document = prevDoc;
   }
 
+  t.end();
+});
+
+tape('Charts that share an event keep their own item', t => {
+  const event = {type: 'click', clientX: 0, clientY: 0},
+        a = {}, b = {},
+        item = {datum: {a: 1}, mark: {marktype: 'rect'}};
+
+  eventExtend(a, event, item);
+  eventExtend(b, event, null);
+  t.equal(eventView(event, a).item, item);
+  t.equal(eventView(event, a).vega.item(), item);
+  t.equal(eventView(event, b).item, null);
   t.end();
 });

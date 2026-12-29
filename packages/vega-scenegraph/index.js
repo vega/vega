@@ -10,6 +10,13 @@ export {default as Gradient} from './src/Gradient.js';
 export {default as GroupItem} from './src/GroupItem.js';
 export {default as ResourceLoader} from './src/ResourceLoader.js';
 export {default as Item} from './src/Item.js';
+export {
+  SceneInternals,
+  copyLoadedImage,
+  setGroupContext,
+  setLoadedImage,
+  setMarkSource
+} from './src/internals.js';
 export {default as Scenegraph} from './src/Scenegraph.js';
 
 export {default as Handler} from './src/Handler.js';

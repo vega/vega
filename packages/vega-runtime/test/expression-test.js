@@ -1,5 +1,5 @@
 import tape from 'tape';
-import { field } from 'vega-util';
+import { field, setEventExtension } from 'vega-util';
 import { Dataflow } from 'vega-dataflow';
 import * as transforms from 'vega-transforms';
 import * as runtime from '../index.js';
@@ -182,9 +182,13 @@ tape('Compiled expressions shadow unbound argument names against globals', t => 
     t.equal(evtItem({}), undefined, 'event expr does not read global item');
     t.equal(handlerItem({}, {item: {datum: {v: 7}}}), undefined, 'handler does not read global item');
 
-    // Controls: bound parameters still resolve normally
+    // Controls: bound parameters still resolve normally. The item link must
+    // be registered for the chart before the view exposes it.
     const localEvt = {type: 'click', item: {datum: {v: 7}}};
-    t.equal(evtVal(localEvt), localEvt, 'event expr receives event argument');
+    t.equal(evtVal(localEvt).type, 'click', 'event expr receives a view of the event argument');
+    t.equal(evtVal(localEvt).item, undefined, 'unlinked events expose no item');
+    setEventExtension(localEvt, ctx.dataflow, localEvt.item);
+    t.equal(evtVal(localEvt).item, localEvt.item, 'event expr receives the linked item');
     t.deepEqual(handlerDatum({}, localEvt), {v: 7}, 'handler binds datum from event.item');
 
     const item = {tag: 'ok', datum: {v: 42}};
@@ -199,5 +203,21 @@ tape('Compiled expressions shadow unbound argument names against globals', t => 
     }
   }
 
+  t.end();
+});
+
+tape('Event expressions wrap events for host-supplied expression modules', t => {
+  // Passthrough module; runtime context must wrap events.
+  const passthrough = {
+    event: (ctx, expr) => new Function('event', 'return (' + expr.code + ');'),
+    handler: (ctx, expr) => new Function('_', 'event', 'return (' + expr.code + ');')
+  };
+  const ctx = runtime.context(new Dataflow(), transforms, null, passthrough);
+  const evt = ctx.eventExpression({code: 'event.other'});
+  const handler = ctx.handlerExpression({code: 'event.other'});
+  const e = {type: 'click', other: {a: 1}};
+  t.equal(evt(e), undefined, 'host-supplied event modules receive the event view');
+  t.equal(handler({}, e), undefined, 'host-supplied handler modules receive the event view');
+  t.deepEqual(e.other, {a: 1}, 'the native event itself is untouched');
   t.end();
 });

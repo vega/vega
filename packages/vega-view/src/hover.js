@@ -1,10 +1,12 @@
+import {SceneInternals} from 'vega-scenegraph';
+
 function itemFilter(event) {
   return event.item;
 }
 
 function markTarget(event) {
   // grab upstream collector feeding the mark operator
-  return event.item.mark.source;
+  return SceneInternals.markSource(event.item.mark);
 }
 
 function invoke(view, name) {

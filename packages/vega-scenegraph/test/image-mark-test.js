@@ -1,7 +1,7 @@
 import tape from 'tape';
 import jsdom from 'jsdom';
 import {canvas, createCanvasHandle} from 'vega-canvas';
-import {Bounds, Marks, SVGRenderer, SVGStringRenderer, sceneFromJSON} from '../index.js';
+import {Bounds, Marks, SVGRenderer, SVGStringRenderer, SceneInternals, sceneFromJSON, setLoadedImage} from '../index.js';
 import './__init__.js';
 
 function scene(image) {
@@ -79,5 +79,29 @@ tape('Image mark ignores non-canvas objects and renders canvas images', t => {
     }
   }
 
+  t.end();
+});
+
+tape('Image mark bounds use the current image', t => {
+  const width = (item, loaded) => {
+          const obj = {x: 0, y: 0, ...item};
+          if (loaded) setLoadedImage(obj, loaded);
+          return Marks.image.bound(new Bounds(), obj).width();
+        },
+        image = (width, url) => ({complete: true, width, height: 10, url});
+
+  t.equal(width({url: 'a'}, image(20, 'a')), 20, 'loaded image');
+  t.equal(width({image: image(30)}, image(20, 'a')), 30, 'encoded image');
+  t.equal(width({url: 'a', image: image(30, 'b')}, image(20, 'a')), 20, 'encoded image of another url');
+  t.end();
+});
+
+tape('Image mark keeps the loaded image off string-named properties', async t => {
+  const image = {complete: true, width: 4, height: 4},
+        item = {url: 'x'};
+  Marks.image.attr(() => {}, item, {loadImage: () => Promise.resolve(image)});
+  await null;
+  t.deepEqual(Object.keys(item), ['url']);
+  t.equal(SceneInternals.loadedImage(item), image);
   t.end();
 });

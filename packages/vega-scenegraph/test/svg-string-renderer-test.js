@@ -1,7 +1,7 @@
 import fs from 'fs';
 import tape from 'tape';
 import { loader } from 'vega-loader';
-import { Bounds, SVGStringRenderer as Renderer, markup, resetSVGDefIds, sceneFromJSON, sceneToJSON } from '../index.js';
+import {Bounds, SVGStringRenderer as Renderer, markup, resetSVGDefIds, sceneFromJSON, sceneToJSON, setGroupContext} from '../index.js';
 import GENERATE from './resources/generate-tests.js';
 import './__init__.js';
 
@@ -92,19 +92,20 @@ tape('SVGStringRenderer should provide a fallback for default graphics object ro
 
 function guideScene(role, datum, description) {
   const scale = {type: 'band', domain: () => ['a', 'b', 'c']};
+  const group = {
+    datum: datum,
+    orient: 'bottom',
+    items: []
+  };
+  setGroupContext(group, {
+    scales: {x: {value: scale}, color: {value: scale}},
+    dataflow: {locale: () => null}
+  });
   return {
     marktype: 'group',
     role: role,
     description: description,
-    items: [{
-      datum: datum,
-      orient: 'bottom',
-      context: {
-        scales: {x: {value: scale}, color: {value: scale}},
-        dataflow: {locale: () => null}
-      },
-      items: []
-    }]
+    items: [group]
   };
 }
 

@@ -52,7 +52,7 @@ The current input data object, available within data transform and event handler
 <a name="event" href="#event">#</a>
 <b>event</b>
 
-If the expression is being invoked in response to an event, an _event_ variable is defined. This variable consists of a standard JavaScript DOM event, providing access to bound properties of the event, such as `event.metaKey` or `event.keyCode`.
+When an expression runs in response to an event, _event_ is a read-only view of the DOM event providing primitive properties (such as `event.metaKey` or `event.keyCode`), `event.item`, touch lists, and plain data from `detail`, `data`, and `state`. Methods and other object properties (such as `event.target` or `event.preventDefault`) are `undefined`, including in custom [expression functions](../api/extensibility/#expressions). Use [view.addEventListener](../api/view/#view_addEventListener) when host code needs the native DOM event.
 
 <a name="signal" href="#signal">#</a>
 <i>signal names</i>

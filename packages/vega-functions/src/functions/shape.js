@@ -3,7 +3,7 @@ import {pathParse, pathRender, registerClip} from 'vega-scenegraph';
 import {isString} from 'vega-util';
 
 export function geoShape(projection, geojson, group) {
-  const p = getScale(projection, (group || this).context);
+  const p = getScale(projection, group, this);
   return registerClip(function(context) {
     return p ? p.path.context(context)(geojson) : '';
   });
