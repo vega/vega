@@ -308,3 +308,27 @@ tape('CanvasHandler should not pick empty marks', t => {
 
   t.end();
 });
+
+tape('CanvasHandler should remove its canvas listeners on finalize', t => {
+  const scene = loadScene('scenegraph-rect.json');
+  const handler = new Handler()
+    .initialize(render(scene, 400, 200))
+    .scene(scene);
+
+  const canvas = handler.canvas();
+  let count = 0;
+  handler.fire = function() { count++; };
+
+  canvas.dispatchEvent(event('pointermove', 50, 150));
+  canvas.dispatchEvent(event('pointerdown', 50, 150));
+  t.ok(count > 0, 'canvas listeners are active before finalize');
+
+  handler.finalize();
+  count = 0;
+  canvas.dispatchEvent(event('pointermove', 50, 151));
+  canvas.dispatchEvent(event('pointerdown', 50, 151));
+  canvas.dispatchEvent(event('click', 50, 151));
+  t.equal(count, 0, 'canvas listeners are removed after finalize');
+
+  t.end();
+});

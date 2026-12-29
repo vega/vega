@@ -39,6 +39,16 @@ export default class Renderer {
   }
 
   /**
+   * Release references from the rendered output back to the scenegraph.
+   * Called when the owning view is finalized.
+   * Subclasses that keep such references should override this method.
+   * @return {Renderer} - This renderer instance.
+   */
+  finalize() {
+    return this;
+  }
+
+  /**
    * Returns the scene element (e.g., canvas or SVG) of the visualization
    * Subclasses must override if the first child is not the scene element.
    * @return {DOMElement} - The scene (e.g., canvas or SVG) element.

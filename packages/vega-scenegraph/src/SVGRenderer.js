@@ -112,6 +112,18 @@ export default class SVGRenderer extends Renderer {
   }
 
   /**
+   * Remove the scenegraph items bound to the SVG nodes, so that a drawing
+   * left on the page no longer keeps the scenegraph and view reachable.
+   */
+  finalize() {
+    const svg = this._svg;
+    if (svg) {
+      svg.querySelectorAll('*').forEach(node => { delete node.__data__; });
+    }
+    return super.finalize();
+  }
+
+  /**
    * Returns an SVG text string for the rendered content,
    * or null if this renderer is currently headless.
    */

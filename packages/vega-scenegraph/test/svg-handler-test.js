@@ -161,3 +161,27 @@ tape('SVGHandler should handle input events', t => {
   t.equal(handler.handlers().length, 0);
   t.end();
 });
+
+tape('SVGHandler should remove its link and tooltip listeners on finalize', t => {
+  const scene = loadScene('scenegraph-rect.json');
+  const handler = new Handler()
+    .initialize(render(scene, 400, 200))
+    .scene(scene);
+
+  const svg = handler.canvas();
+  let tooltips = 0, hrefs = 0;
+  handler.handleTooltip = function() { tooltips++; };
+  handler.handleHref = function() { hrefs++; };
+
+  svg.dispatchEvent(event('pointermove', 50, 150));
+  t.equal(tooltips, 1, 'tooltip listener is active before finalize');
+
+  handler.finalize();
+  svg.dispatchEvent(event('pointermove', 50, 150));
+  svg.dispatchEvent(event('mouseout', 50, 150));
+  svg.dispatchEvent(event('click', 50, 150));
+  t.equal(tooltips, 1, 'tooltip listeners are removed after finalize');
+  t.equal(hrefs, 0, 'href listener is removed after finalize');
+
+  t.end();
+});

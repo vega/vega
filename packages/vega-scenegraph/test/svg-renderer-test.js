@@ -414,3 +414,25 @@ tape('SVGRenderer should render text mark', t => {
   t.equal(svg, file);
   t.end();
 });
+
+tape('SVGRenderer should remove item bindings on finalize', t => {
+  for (let i=doc.body.children.length; --i>=0;) {
+    doc.body.removeChild(doc.body.children[i]);
+  }
+
+  const scene = loadScene('scenegraph-rect.json');
+  const r = new Renderer()
+    .initialize(doc.body, 400, 200)
+    .render(scene);
+
+  const bound = () => [...r.canvas().querySelectorAll('*')]
+    .filter(node => node.__data__).length;
+  const markup = r.svg();
+
+  t.ok(bound() > 0, 'svg nodes are bound to scenegraph items');
+  r.finalize();
+  t.equal(bound(), 0, 'svg nodes are unbound after finalize');
+  t.equal(r.svg(), markup, 'rendered output is unchanged');
+
+  t.end();
+});
