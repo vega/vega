@@ -54,7 +54,7 @@ function smoothing(v, thresh) {
     if (v[b] - v[b-1] < thresh) {
       d = b + ((a + c - b - b) >> 1);
       while (d < b) v[d++] = v[b];
-      while (d > b) v[d--] = v[a];
+      while (d > b) v[--d] = v[b-1];
     }
 
     // update left stack indices
