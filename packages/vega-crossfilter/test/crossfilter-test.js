@@ -136,6 +136,32 @@ tape('Crossfilter consolidates after remove', t => {
   t.end();
 });
 
+tape('Crossfilter propagates removals with a single field', t => {
+  const data = [{a: 1}, {a: 2}, {a: 3}];
+
+  const df = new Dataflow(),
+        q = df.add([0, 10]),
+        c0 = df.add(Collect),
+        cf = df.add(CrossFilter, {fields: [field('a')], query: [q], pulse: c0}),
+        rf = df.add(ResolveFilter, {ignore: 0, filter: cf, pulse: cf}),
+        out = df.add(Collect, {pulse: rf});
+
+  df.pulse(c0, changeset().insert(data)).run();
+  t.deepEqual(out.value.map(d => d.a), [1, 2, 3]);
+
+  df.pulse(c0, changeset().remove([data[0]])).run();
+  t.deepEqual(out.value.map(d => d.a), [2, 3]);
+
+  const row = {a: 4};
+  df.pulse(c0, changeset().insert([row])).run();
+  t.deepEqual(out.value.map(d => d.a), [2, 3, 4]);
+
+  df.pulse(c0, changeset().remove([row])).run();
+  t.deepEqual(out.value.map(d => d.a), [2, 3]);
+
+  t.end();
+});
+
 tape('Crossfilter excludes null values without hiding in-range rows', t => {
   const data = [
     {day: 0, temp: -6}, {day: 1, temp: 4}, {day: 2, temp: null},

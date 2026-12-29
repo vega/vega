@@ -56,7 +56,10 @@ inherits(ResolveFilter, Transform, {
     if (!(mask & (mask-1))) { // only one filter changed
       output.filter(output.ADD, pass);
       output.filter(output.REM, k =>
-        (curr[k] & ignore) === mask ? data[k] : null);
+        (curr[k] & ignore) === mask
+          || (curr[k] === bitmap.all() && (prev[k] & ignore) === 0)
+          ? data[k]
+          : null);
 
     } else { // multiple filters changed
       output.filter(output.ADD, k => {
