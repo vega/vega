@@ -1,4 +1,4 @@
-import {textMetrics} from 'vega-scenegraph';
+import {Bounds, Marks, textMetrics} from 'vega-scenegraph';
 import {baseBitmaps, markBitmaps} from './util/markBitmaps.js';
 import scaler from './util/scaler.js';
 import placeAreaLabelNaive from './util/placeAreaLabel/placeNaive.js';
@@ -57,7 +57,7 @@ export default function(texts, size, compare, offset, anchor,
     const b = boundary(d),
           [, xc, , , yc] = b;
 
-    return {
+    const label = {
       datum: d,
       opacity: 0,
       // fallback anchor for labels that cannot be placed; overwritten on
@@ -68,13 +68,21 @@ export default function(texts, size, compare, offset, anchor,
       baseline: 'middle',
       boundary: b
     };
+
+    if (!isGroupArea && (d.lineBreak || Array.isArray(d.text))) {
+      // Use the scenegraph's unrotated bounds for line breaks and line spacing.
+      const bounds = Marks.text.bound(new Bounds(), d, 1);
+      label.textWidth = bounds.width();
+      label.textHeight = bounds.height();
+    }
+    return label;
   });
 
   if (infPadding) {
     let maxExtent = 0;
     for (const d of data) {
-      const rawWidth = textMetrics.width(d.datum, d.datum.text),
-            rawHeight = d.datum.fontSize,
+      const rawWidth = d.textWidth ?? textMetrics.width(d.datum, d.datum.text),
+            rawHeight = d.textHeight ?? d.datum.fontSize,
             angle = isGroupArea ? 0 : d.datum.angle % 360 || 0;
       d.textWidth = rawWidth;
       const [boxWidth, boxHeight] = angle
