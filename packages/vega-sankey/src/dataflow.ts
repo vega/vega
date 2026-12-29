@@ -15,8 +15,15 @@ export interface Pulse {
   modifies(fields: string | readonly string[]): Pulse;
 }
 
+export interface Operator {
+  value: unknown;
+  source?: Operator | Operator[] | null;
+  /** A subflow of a facet has the facet as its parent, and no source. */
+  parent?: Operator;
+}
+
 interface Dataflow {
-  Transform: new (init: unknown, params?: object) => {value: unknown};
+  Transform: new (init: unknown, params?: object) => Operator;
   derive(source: Tuple): Tuple;
   rederive(source: Tuple, derived: Tuple): Tuple;
   tupleid(tuple: Tuple): number;

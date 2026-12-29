@@ -1,5 +1,5 @@
 import type {Tuple} from './dataflow.js';
-import type {field} from 'vega-util';
+import type {compare, field} from 'vega-util';
 
 type Accessor = ReturnType<typeof field>;
 
@@ -54,7 +54,7 @@ export interface SankeyParams {
   nodePadding?: number;
   align?: SankeyAlign;
   iterations?: number;
-  sort?: (a: Tuple, b: Tuple) => number;
+  sort?: ReturnType<typeof compare>;
   as?: string[];
 }
 
