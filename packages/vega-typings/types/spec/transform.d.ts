@@ -624,11 +624,13 @@ export interface SampleTransform {
 
 export interface SankeyLinksTransform {
   type: 'sankeylinks';
+  layout: SignalRef;
   as?: Vector5<string | SignalRef> | SignalRef;
 }
 
 export interface SankeyTransform {
   type: 'sankey';
+  signal?: string;
   links: DataName;
   id: FieldRef;
   source?: FieldRef;

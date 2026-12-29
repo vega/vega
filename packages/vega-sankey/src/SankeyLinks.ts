@@ -1,13 +1,8 @@
-import {type Operator, type Pulse, Transform, type Tuple, derive, rederive, tupleid} from './dataflow.js';
+import {type Pulse, Transform, type Tuple, derive, rederive, tupleid} from './dataflow.js';
 import type {SankeyLinksParams} from './types.js';
-import {array, error} from 'vega-util';
-import Sankey from './Sankey.js';
+import {error} from 'vega-util';
 
 const Output = ['x0', 'y0', 'x1', 'y1', 'width'];
-
-/** The nearest Sankey transforms upstream. */
-const findLayouts = (op: Operator): Sankey[] =>
-  array(op.source || op.parent).flatMap(s => s instanceof Sankey ? s : findLayouts(s));
 
 /** Generates a copy of each link between the nodes of a Sankey layout, with the position of the link. */
 export default class SankeyLinks extends Transform {
@@ -15,6 +10,7 @@ export default class SankeyLinks extends Transform {
     'type': 'SankeyLinks',
     'metadata': {'generates': true, 'changes': true},
     'params': [
+      { 'name': 'layout', 'type': 'signal', 'required': true },
       { 'name': 'as', 'type': 'string', 'array': true, 'length': Output.length, 'default': Output }
     ]
   };
@@ -26,19 +22,16 @@ export default class SankeyLinks extends Transform {
   }
 
   transform(_: SankeyLinksParams, pulse: Pulse) {
-    const [layout, second] = new Set(findLayouts(this));
-    if (second) error('SankeyLinks transform requires the output of only one Sankey transform, use one SankeyLinks transform for each.');
+    if (typeof _.layout?.linksFor !== 'function') {
+      error('SankeyLinks requires a layout signal from Sankey.');
+    }
 
     const [x0, y0, x1, y1, width] = _.as || Output,
           out = pulse.fork(pulse.NO_SOURCE),
           previous = this.value,
-          current = new Map<number, Tuple>(),
-          nodes = new Set((pulse.source || []).map(
-            t => layout?.value.get(t) || error('SankeyLinks transform requires the output of a Sankey transform.')
-          )),
-          links = [...nodes].flatMap(n => n.out.filter(l => nodes.has(l.target)));
+          current = new Map<number, Tuple>();
 
-    for (const l of links.sort((a, b) => a.index - b.index)) {
+    for (const l of _.layout.linksFor(pulse.source || [])) {
       const id = tupleid(l.tuple),
             last = previous.get(id),
             link = last ? rederive(l.tuple, last) : derive(l.tuple);

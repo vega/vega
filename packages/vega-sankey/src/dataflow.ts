@@ -17,9 +17,6 @@ export interface Pulse {
 
 export interface Operator {
   value: unknown;
-  source?: Operator | Operator[] | null;
-  /** A subflow of a facet has the facet as its parent, and no source. */
-  parent?: Operator;
 }
 
 interface Dataflow {

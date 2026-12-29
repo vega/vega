@@ -54,6 +54,7 @@ export const spec: Spec = {
         },
         {
           type: 'sankey',
+          signal: 'flowLayout',
           links: 'flows',
           id: 'name',
           size: [{ signal: 'width' }, { signal: 'height' }],
@@ -67,7 +68,7 @@ export const spec: Spec = {
     {
       name: 'links',
       source: 'nodes',
-      transform: [{ type: 'sankeylinks' }]
+      transform: [{ type: 'sankeylinks', layout: { signal: 'flowLayout' } }]
     }
   ],
   scales: [

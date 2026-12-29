@@ -26,6 +26,7 @@ const spec = (values, padding) => ({
         {type: 'aggregate', groupby: ['name']},
         {
           type: 'sankey',
+          signal: 'flowLayout',
           links: 'flows',
           id: 'name',
           size: [{signal: 'width'}, {signal: 'height'}],
@@ -37,7 +38,7 @@ const spec = (values, padding) => ({
     {
       name: 'links',
       source: 'nodes',
-      transform: [{type: 'sankeylinks'}]
+      transform: [{type: 'sankeylinks', layout: {signal: 'flowLayout'}}]
     }
   ],
   marks: [
@@ -96,7 +97,7 @@ tape('Sankey updates a view as if it were new', async t => {
   t.end();
 });
 
-const split = ({before = [], nodes = [], after = []}) => new vega.View(vega.parse({
+const split = ({before = [], nodes = [], selection = [], after = []}) => new vega.View(vega.parse({
   width: 200,
   height: 100,
   signals: [{name: 'hidden', value: ''}],
@@ -109,6 +110,7 @@ const split = ({before = [], nodes = [], after = []}) => new vega.View(vega.pars
       transform: [
         {
           type: 'sankey',
+          signal: 'flowLayout',
           links: 'input',
           id: 'value',
           source: 'from',
@@ -120,7 +122,11 @@ const split = ({before = [], nodes = [], after = []}) => new vega.View(vega.pars
         ...nodes
       ]
     },
-    {name: 'links', source: 'nodes', transform: [{type: 'sankeylinks'}, ...after]}
+    {
+      name: 'links',
+      source: 'nodes',
+      transform: [...selection, {type: 'sankeylinks', layout: {signal: 'flowLayout'}}, ...after]
+    }
   ]
 }), {renderer: 'none'}).runAsync();
 
@@ -156,5 +162,19 @@ tape('Sankey hides the links of a hidden node', async t => {
   const view = await split({nodes: [{type: 'filter', expr: 'datum.value !== hidden'}]});
   await view.signal('hidden', 'b').runAsync();
   t.deepEqual(rows(view), [['c', 50, 75, 75]]);
+  t.end();
+});
+
+tape('SankeyLinks matches derived and filtered node copies by id', async t => {
+  const view = await split({selection: [
+    {type: 'formula', expr: 'datum.value', as: 'label'},
+    {type: 'filter', expr: 'datum.label !== hidden'}
+  ]});
+  t.deepEqual(rows(view), [['b', 50, 25, 25], ['c', 50, 75, 75]]);
+  t.notOk('label' in view.data('nodes')[0]);
+  await view.signal('hidden', 'b').runAsync();
+  t.deepEqual(rows(view), [['c', 50, 75, 75]]);
+  await view.height(200).runAsync();
+  t.deepEqual(rows(view), [['c', 100, 150, 150]]);
   t.end();
 });

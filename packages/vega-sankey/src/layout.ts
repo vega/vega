@@ -47,8 +47,10 @@ const byTarget = (a: SankeyLink, b: SankeyLink) => byTop(a.target, b.target) || 
 
 /** Sets the positions of the nodes and their links, and returns the number of links that close a cycle. */
 export default function layout(nodes: SankeyNode[], _: LayoutOptions) {
-  const cycles = markCycles(nodes),
-        columns = assignColumns(nodes, _),
+  // Choose back edges in input order, before sorting rows within columns.
+  const cycles = markCycles(nodes);
+  if (_.sort) nodes.sort(_.sort);
+  const columns = assignColumns(nodes, _),
         rows = Math.max(...columns.map(c => c.length)),
         gap = Math.min(_.nodePadding, rows > 1 ? _.height / (rows - 1) : Infinity);
 
@@ -77,7 +79,7 @@ export default function layout(nodes: SankeyNode[], _: LayoutOptions) {
         n.out.forEach(l => l.target.in.sort(bySource));
       }
     }
-    if (!_.sorted) column.sort(byTop);
+    if (!_.sort) column.sort(byTop);
     separate(column, gap, _.height, beta);
   }
 }
@@ -229,7 +231,7 @@ function placeLinks(nodes: SankeyNode[]) {
   for (const n of nodes) {
     let y = n.y0;
     for (const l of n.out) {
-      l.width = n.value && l.value * (n.y1 - n.y0) / n.value;
+      l.width = n.value && (l.value / n.value) * (n.y1 - n.y0);
       l.x0 = n.x1;
       l.y0 = y + l.width / 2;
       y += l.width;

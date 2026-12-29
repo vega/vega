@@ -52,6 +52,7 @@
         },
         {
           "type": "sankey",
+          "signal": "flowLayout",
           "links": "flows",
           "id": "name",
           "size": [{"signal": "width"}, {"signal": "height"}],
@@ -65,7 +66,7 @@
     {
       "name": "links",
       "source": "nodes",
-      "transform": [{"type": "sankeylinks"}]
+      "transform": [{"type": "sankeylinks", "layout": {"signal": "flowLayout"}}]
     }
   ],
   "scales": [

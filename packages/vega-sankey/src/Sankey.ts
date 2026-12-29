@@ -1,5 +1,5 @@
-import {type Pulse, Transform, type Tuple} from './dataflow.js';
-import type {SankeyNode, SankeyParams} from './types.js';
+import {type Pulse, Transform} from './dataflow.js';
+import type {LayoutResult, SankeyParams} from './types.js';
 import {accessorFields, error, splitAccessPath} from 'vega-util';
 import createGraph from './graph.js';
 import layout from './layout.js';
@@ -37,10 +37,10 @@ export default class Sankey extends Transform {
   };
 
   /** The layout, for the SankeyLinks transform. */
-  declare value: Map<Tuple, SankeyNode>;
+  declare value: LayoutResult | null;
 
   constructor(params?: object) {
-    super(new Map(), params);
+    super(null, params);
   }
 
   transform(_: SankeyParams, pulse: Pulse) {
@@ -52,13 +52,12 @@ export default class Sankey extends Transform {
           replaced = inputs.find(f => as.includes(f) || as.includes(firstPart(f)));
     if (replaced) error(`Sankey output replaces the input field "${replaced}", use the "as" parameter.`);
 
-    const {nodes, links} = createGraph(pulse.source || [], _.links || [], _);
+    const {nodes, links, result} = createGraph(pulse.source || [], _.links || [], _);
     if (links.length && !links.some(l => l.value)) {
       pulse.dataflow.warn('Sankey links without a positive value, check the "value" parameter.');
     }
 
     nodes.forEach(n => n.tuple[total] = n.value);
-    if (sort) nodes.sort((a, b) => sort(a.tuple, b.tuple));
 
     if (nodes.length) {
       const cycles = layout(nodes, {
@@ -68,7 +67,7 @@ export default class Sankey extends Transform {
         nodePadding: _.nodePadding ?? 10,
         align: _.align || 'justify',
         iterations: _.iterations ?? 6,
-        sorted: !!sort
+        sort: sort ? (a, b) => sort(a.tuple, b.tuple) : undefined
       });
       if (cycles) pulse.dataflow.warn(`Sankey links that close a cycle: ${cycles}`);
     }
@@ -76,7 +75,7 @@ export default class Sankey extends Transform {
     for (const n of nodes) {
       Object.assign(n.tuple, {[x0]: n.x0, [y0]: n.y0, [x1]: n.x1, [y1]: n.y1});
     }
-    this.value = new Map(nodes.map(n => [n.tuple, n]));
+    this.value = result;
     return pulse.reflow(true).modifies(as);
   }
 }

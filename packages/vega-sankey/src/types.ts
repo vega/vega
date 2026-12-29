@@ -40,7 +40,7 @@ export interface LayoutOptions {
   nodePadding: number;
   align: SankeyAlign;
   iterations: number;
-  sorted: boolean;
+  sort?: (a: SankeyNode, b: SankeyNode) => number;
 }
 
 export interface SankeyParams {
@@ -58,6 +58,13 @@ export interface SankeyParams {
   as?: string[];
 }
 
+type PositionedLink = Pick<SankeyLink, 'tuple' | 'x0' | 'y0' | 'x1' | 'y1' | 'width'>;
+
+export interface LayoutResult {
+  linksFor(rows: Tuple[]): PositionedLink[];
+}
+
 export interface SankeyLinksParams {
+  layout: LayoutResult;
   as?: string[];
 }
