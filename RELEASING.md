@@ -83,30 +83,36 @@
 
    - Run `npm run release:schema -- X.Y.Z` and confirm the new schema in `vega/schema`. If npm hasn't indexed the version yet or the push fails, retry with the same version. Prereleases leave the stable schema aliases in place.
    - Run `npm view vega dist-tags` to check which version each tag points to. Run `npm run release:smoke -- X.Y.Z` to install the published version, load its schema, and render a chart as SVG.
-8. Purge jsDelivr caches so CDN ESM users get the release right away:
+8. For releases published to `latest`, [purge jsDelivr caches](https://www.jsdelivr.com/tools/purge) with this helper:
 
    ```sh
-   curl https://purge.jsdelivr.net/npm/vega@<major>/+esm
-   curl https://purge.jsdelivr.net/npm/vega@<version>/+esm
+   purge_jsdelivr_latest() (
+     set -eu
+     package=$1
+     bundle=${2#/}
+     version=$(npm view "${package}@latest" version)
+     for alias in "" "@${version%%.*}" "@latest" "@${version}"; do
+       for entry in "" "/${bundle}" "/+esm"; do
+         curl --fail-with-body --silent --show-error \
+           "https://purge.jsdelivr.net/npm/${package}${alias}${entry}"
+         printf '\n'
+       done
+     done
+   )
+
+   purge_jsdelivr_latest vega build/vega.min.js
    ```
+
+   Each purge affects only the specified URL. Check for `status: finished` and successful providers; poll `https://purge.jsdelivr.net/status/<id>` if pending. Verify the CDN URLs serve the new package version. CDN purges do not clear browser caches.
 
 9. Create the GitHub release on `vX.Y.Z` with the changelog (`gh release create vX.Y.Z --verify-tag --latest`). The docs site updates on the next Pages deploy via `docs/_data/versions.yml`.
 10. Update `vega` in [vega/vega-embed](https://github.com/vega/vega-embed) (`devDependencies` in `package.json` and `package-lock.json`).
 
-    After publishing Embed to `latest`, [purge jsDelivr caches](https://www.jsdelivr.com/tools/purge). Each purge affects only the specified URL:
+    After publishing Embed to `latest`, use the same helper:
 
     ```sh
-    embed_major=8 # Set to the Embed release's major version, not Vega's.
-    for alias in "" "@${embed_major}" "@latest"; do
-      for entry in "" "/build/vega-embed.min.js" "/+esm"; do
-        curl --fail-with-body --silent --show-error \
-          "https://purge.jsdelivr.net/npm/vega-embed${alias}${entry}"
-        printf '\n'
-      done
-    done
+    purge_jsdelivr_latest vega-embed build/vega-embed.min.js
     ```
-
-    Check for `status: finished` and successful providers; poll `https://purge.jsdelivr.net/status/<id>` if pending. Verify the CDN URLs serve the new Embed version. CDN purges do not clear browser caches.
 11. Bump `vega-cli` and `vega-embed` in [vega/editor](https://github.com/vega/editor) (`package.json` and `package-lock.json`).
 12. Optional follow-ups: close the GitHub milestone for the release and post an announcement in Vega Slack (`#announcements`) or Bluesky.
 
