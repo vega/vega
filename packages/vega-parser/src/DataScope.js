@@ -61,7 +61,8 @@ function addSortField(scope, p, sort) {
   }
   if (sort.op) {
     p.ops.push((s=sort.op.signal) ? scope.signalRef(s) : sort.op);
-    p.fields.push(scope.fieldRef(sort.field));
+    // Aggregate groups measures by accessor name. Keep escaped paths distinct.
+    p.fields.push(scope.fieldRef(sort.field, fieldKey(sort.field)));
     p.as.push(as);
   }
 }

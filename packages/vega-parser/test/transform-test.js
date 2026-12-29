@@ -1,5 +1,5 @@
 import tape from 'tape';
-import {extend} from 'vega-util';
+import {extend, splitAccessPath} from 'vega-util';
 import * as vega from 'vega-dataflow';
 import { parse } from '../index.js';
 import { aggrField } from '../src/util.js';
@@ -54,17 +54,19 @@ tape('Parser parses Vega specs with data transforms', t => {
   t.end();
 });
 
-tape('Parser replaces non-alphanumeric characters with underscores in aggregated fields', t => {
-  // example data: [{ a: { b: 1 }, 'c.d': 1, 'e.f': { g: 1, 'h.i': 1} }]
-  t.deepEqual(aggrField('sum', 'a.b'), 'sum_a_b');
-  t.deepEqual(aggrField('mean', 'c\\.d'), 'mean_c_d');
-  t.deepEqual(aggrField('max', '[c.d]'), 'max_c_d');
-  t.deepEqual(aggrField('min', 'e\\.f.g'), 'min_e_f_g'); 
-  t.deepEqual(aggrField('min', "e\\.f['g']"), 'min_e_f_g'); 
-  t.deepEqual(aggrField('min', "[e.f]['g']"), 'min_e_f_g'); 
-  t.deepEqual(aggrField('min', '[e.f][h.i]'), 'min_e_f_h_i'); 
-  t.deepEqual(aggrField('min', 'e\\.f.h\\.i'), 'min_e_f_h_i'); 
-  t.deepEqual(aggrField('min', 'e\\.f[h.i]'), 'min_e_f_h_i'); 
+tape('Parser keeps distinct aggregate sort fields accessible as single properties', t => {
+  const fields = ['a.b', 'a\\.b', 'a_b', 'a%46%b', 'a b', '收入', '支出'];
+  const names = fields.map(f => aggrField('sum', f));
+  t.equal(new Set(names).size, fields.length);
+
+  const paths = [
+    ...fields, 'c\\.d', '[c.d]', 'e\\.f.g', "e\\.f['g']", "[e.f]['g']",
+    '[e.f][h.i]', 'e\\.f.h\\.i', 'e\\.f[h.i]'
+  ];
+  for (const path of paths) {
+    const name = aggrField('sum', path);
+    t.deepEqual(splitAccessPath(name), [name], path);
+  }
   t.end();
 });
 
