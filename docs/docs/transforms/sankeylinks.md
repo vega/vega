@@ -4,7 +4,7 @@ title: SankeyLinks Transform
 permalink: /docs/transforms/sankeylinks/index.html
 ---
 
-The **sankeylinks** transform {% include tag ver="6.5" %} generates a new stream of data objects for the links of a [Sankey diagram](https://en.wikipedia.org/wiki/Sankey_diagram). This transform must occur downstream of the [sankey](../sankey) transform, which includes an example of both transforms. Each generated object has all the fields of its input link, the position and the width of the link.
+The **sankeylinks** transform {% include tag ver="6.5" %} generates a new stream of data objects for the links of a [Sankey diagram](https://en.wikipedia.org/wiki/Sankey_diagram). This transform must occur downstream of the [sankey](../sankey) transform, which includes an example of both transforms. It reads the output of only one `sankey` transform. For two layouts, use one `sankeylinks` transform for each, and merge the links after that. Each generated object has all the fields of its input link, the position and the width of the link.
 
 ## Transform Parameters
 

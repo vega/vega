@@ -27,7 +27,7 @@ The layout is a port of the [d3-sankey library](https://github.com/d3/d3-sankey)
 | align               | {% include type t="String" %}  | The method that selects the column of a node. One of `justify` (the default), `left`, `right`, or `center`.|
 | iterations          | {% include type t="Number" %}  | The number of relaxation passes that move the nodes closer to their neighbors (default `6`).|
 | sort                | {% include type t="Compare" %} | A comparator that sets the order of the nodes in a column. If unspecified, the layout selects the order.|
-| as                  | {% include type t="String[]" %}| The output fields for the positions and the total flow of the node. The default is `["x0", "y0", "x1", "y1", "total"]`. The names must be different from the `id` field.|
+| as                  | {% include type t="String[]" %}| The output fields for the positions and the total flow of the node. The default is `["x0", "y0", "x1", "y1", "total"]`. The names must be different from the `id` field and from the `sort` fields, but `sort` can use the total. If the field is nested, such as `total.key`, or has a dot in its name, the part before the dot must also be different.|
 
 ## Usage
 
