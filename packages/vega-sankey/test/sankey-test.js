@@ -38,7 +38,7 @@ function setup(ids, links, params, fields) {
   const output = df.add(Collect, {pulse: df.add(SankeyLinks, {pulse: layout})});
   df.pulse(source, changeset().insert(links));
   df.pulse(target, changeset().insert(nodes)).run();
-  return {df, flows: links, links: output.value, messages, nodes, output, size, source};
+  return {df, flows: links, layout, links: output.value, messages, nodes, output, size, source};
 }
 
 const round = (data, fields) => data.map(d => fields.map(f => +d[f].toFixed(6) + 0));
@@ -89,6 +89,20 @@ tape('Sankey reads other fields of the links', t => {
     round(setup(ids, links, {}, fields).links, output),
     round(setup(ids, flows()).links, output)
   );
+  t.end();
+});
+
+tape('A layout selects visible flows in input order and keeps their original geometry', t => {
+  const {layout, nodes, flows} = setup(['a', 'b', 'c'], [
+    {source: 'a', target: 'c', value: 1},
+    {source: 'a', target: 'b', value: 1}
+  ], {nodePadding: 0, sort: compare('id')});
+  const [a, b, c] = nodes;
+  const visible = layout.value.linksFor([c, a]);
+  t.deepEqual(round(visible, ['x0', 'y0', 'x1', 'y1', 'width']), [[20, 75, 280, 75, 50]]);
+  t.equal(visible[0].tuple, flows[0], 'the flow keeps its identity');
+  t.deepEqual(layout.value.linksFor([c, b, a, a]).map(link => link.tuple), flows);
+  t.throws(() => layout.value.linksFor([{...a}, c]), /original node tuples/);
   t.end();
 });
 
@@ -340,6 +354,8 @@ tape('SankeyLinks needs the output of Sankey', t => {
   const df = new Dataflow(), nodes = df.add(Collect), messages = [];
   df.error = e => messages.push(e.message);
   df.add(SankeyLinks, {pulse: nodes});
+  df.run();
+  t.deepEqual(messages, [], 'an empty input has no links to resolve');
   df.pulse(nodes, changeset().insert([{id: 'a'}])).run();
   t.deepEqual(messages, ['SankeyLinks transform requires the output of a Sankey transform.']);
   t.end();

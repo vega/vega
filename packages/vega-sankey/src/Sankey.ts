@@ -1,10 +1,10 @@
-import {type Pulse, Transform, type Tuple} from './dataflow.js';
-import type {SankeyNode, SankeyParams} from './types.js';
-import {accessorFields, error, splitAccessPath} from 'vega-util';
-import createGraph from './graph.js';
+import {type Pulse, type PulseSource, Transform, type Tuple} from './dataflow.js';
+import type {NodeOutputFields, SankeyLayout, SankeyParams} from './types.js';
+import {accessorFields, array, error, splitAccessPath} from 'vega-util';
+import createGraph, {completedLayout} from './graph.js';
 import layout from './layout.js';
 
-const Output = ['x0', 'y0', 'x1', 'y1', 'total'];
+const Output: NodeOutputFields = ['x0', 'y0', 'x1', 'y1', 'total'];
 
 /** The first part of a field path. A name such as "a]" is not a path. */
 const firstPart = (field: string) => {
@@ -36,11 +36,10 @@ export default class Sankey extends Transform {
     ]
   };
 
-  /** The layout, for the SankeyLinks transform. */
-  declare value: Map<Tuple, SankeyNode>;
+  declare value: SankeyLayout;
 
   constructor(params?: object) {
-    super(new Map(), params);
+    super(completedLayout([]), params);
   }
 
   transform(_: SankeyParams, pulse: Pulse) {
@@ -52,7 +51,7 @@ export default class Sankey extends Transform {
           replaced = inputs.find(f => as.includes(f) || as.includes(firstPart(f)));
     if (replaced) error(`Sankey output replaces the input field "${replaced}", use the "as" parameter.`);
 
-    const {nodes, links} = createGraph(pulse.source || [], _.links || [], _);
+    const {nodes, links} = createGraph(pulse.source || [], _);
     if (links.length && !links.some(l => l.value)) {
       pulse.dataflow.warn('Sankey links without a positive value, check the "value" parameter.');
     }
@@ -76,7 +75,26 @@ export default class Sankey extends Transform {
     for (const n of nodes) {
       Object.assign(n.tuple, {[x0]: n.x0, [y0]: n.y0, [x1]: n.x1, [y1]: n.y1});
     }
-    this.value = new Map(nodes.map(n => [n.tuple, n]));
+    this.value = completedLayout(nodes);
     return pulse.reflow(true).modifies(as);
   }
+}
+
+/** Follow each path to its nearest layout. Two filtered branches may share the same producer. */
+export function upstreamLinks(op: PulseSource, nodes: readonly Tuple[]) {
+  const pending = new Set([op]);
+  let producer: Sankey | undefined;
+  for (const input of pending) {
+    if (input instanceof Sankey) {
+      if (producer && producer !== input) {
+        error('SankeyLinks transform requires the output of only one Sankey transform, use one SankeyLinks transform for each.');
+      }
+      producer = input;
+    } else {
+      for (const source of array(input.source || input.parent)) pending.add(source);
+    }
+  }
+  if (producer) return producer.value.linksFor(nodes);
+  if (nodes.length) error('SankeyLinks transform requires the output of a Sankey transform.');
+  return [];
 }

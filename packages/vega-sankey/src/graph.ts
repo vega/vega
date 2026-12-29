@@ -1,11 +1,11 @@
 import {error, field} from 'vega-util';
-import type {SankeyLink, SankeyNode, SankeyParams} from './types.js';
+import type {GraphInputs, SankeyLayout, SankeyLink, SankeyNode} from './types.js';
 import type {Tuple} from './dataflow.js';
 
 const position = {x0: 0, y0: 0, x1: 0, y1: 0};
 const total = (links: SankeyLink[]) => links.reduce((sum, l) => sum + l.value, 0);
 
-export default function createGraph(nodeData: Tuple[], linkData: Tuple[], _: SankeyParams) {
+export default function createGraph(nodeData: readonly Tuple[], _: GraphInputs) {
   const source = _.source || field('source'),
         target = _.target || field('target'),
         value = _.value || field('value'),
@@ -15,7 +15,7 @@ export default function createGraph(nodeData: Tuple[], linkData: Tuple[], _: San
         lookup = new Map(nodes.map(n => [_.id(n.tuple), n])),
         find = (id: unknown) => lookup.get(id) || error('Sankey link to a missing node: ' + id);
 
-  const links = linkData.map((tuple, index) => {
+  const links = (_.links || []).map((tuple, index) => {
     const link: SankeyLink = {
       tuple,
       index,
@@ -33,4 +33,25 @@ export default function createGraph(nodeData: Tuple[], linkData: Tuple[], _: San
 
   nodes.forEach(n => n.value = Math.max(total(n.in), total(n.out)));
   return {nodes, links};
+}
+
+/** Keep the index local to one layout. Separate layouts can share node tuples. */
+export function completedLayout(nodes: readonly SankeyNode[]): SankeyLayout {
+  const byTuple = new Map(nodes.map(node => [node.tuple, node]));
+
+  return {
+    linksFor(tuples) {
+      const visible = new Set<SankeyNode>();
+      for (const tuple of tuples) {
+        const node = byTuple.get(tuple);
+        if (!node) error('SankeyLinks requires the original node tuples. Move transforms that copy nodes to the node data set.');
+        visible.add(node);
+      }
+
+      // Visit only outgoing links of visible nodes, even for a small facet.
+      const links = [...visible].flatMap(node => node.out.filter(link => visible.has(link.target)));
+      return links.sort((a, b) => a.index - b.index)
+        .map(({tuple, x0, y0, x1, y1, width}) => ({tuple, x0, y0, x1, y1, width}));
+    }
+  };
 }

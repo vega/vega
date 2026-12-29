@@ -31,12 +31,13 @@
     "prebuild": "del-cli build",
     "build": "tsc -p tsconfig.json",
     "pretest": "npm run build",
-    "test": "tape 'test/**/*-test.js'",
+    "test": "tsc -p test/tsconfig.json && tape 'test/**/*-test.js'",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "prepublishOnly": "npm test && npm run build"
   },
   "dependencies": {
     "vega-dataflow": "^6.1.8",
+    "vega-typings": "^2.3.5",
     "vega-util": "^2.1.7"
   },
   "devDependencies": {
