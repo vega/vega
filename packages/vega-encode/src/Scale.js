@@ -36,6 +36,7 @@ import {
 } from 'vega-scale';
 
 import {range as sequence} from 'd3-array';
+import {color} from 'd3-color';
 
 import {
   interpolate,
@@ -319,6 +320,13 @@ function configureRange(scale, _, count) {
         error(`Scale type ${type} does not support interpolating color schemes.`);
       }
     }
+  }
+
+  // Sample explicit color stops once per bin, leaving discrete ranges alone.
+  else if (type === BinOrdinal && _.interpolate && count > 1
+      && isArray(range) && range.length > 1
+      && range.every(v => isString(v) && color(v))) {
+    range = configureScheme(type, {..._, scheme: range}, count);
   }
 
   // given a range array for an interpolating scale, convert to interpolator
