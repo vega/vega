@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {test} from 'node:test';
 import {parse} from 'yaml';
+import {formatPurgeResult, purge, purgeUrls} from './purge.js';
 import {markdownChangelog} from './report.js';
 
 function fixture(t, config = {}) {
@@ -103,4 +104,67 @@ test('changelog credits human authors compactly and lists each author once', () 
   assert.match(draft, /- chore: update dependencies \(#4\)\n/);
   assert.match(draft, /## Authors: 2\n\n- @alex\n- @zoe\n\n## Package versions/);
   assert.doesNotMatch(markdownChangelog(report, [bot]), /## Authors:/);
+});
+
+test('purgeUrls builds all 12 jsDelivr alias and entry-point URLs', () => {
+  assert.deepEqual(purgeUrls('vega', '/build/vega.min.js', '6.4.5'), [
+    'https://purge.jsdelivr.net/npm/vega',
+    'https://purge.jsdelivr.net/npm/vega/build/vega.min.js',
+    'https://purge.jsdelivr.net/npm/vega/+esm',
+    'https://purge.jsdelivr.net/npm/vega@6',
+    'https://purge.jsdelivr.net/npm/vega@6/build/vega.min.js',
+    'https://purge.jsdelivr.net/npm/vega@6/+esm',
+    'https://purge.jsdelivr.net/npm/vega@latest',
+    'https://purge.jsdelivr.net/npm/vega@latest/build/vega.min.js',
+    'https://purge.jsdelivr.net/npm/vega@latest/+esm',
+    'https://purge.jsdelivr.net/npm/vega@6.4.5',
+    'https://purge.jsdelivr.net/npm/vega@6.4.5/build/vega.min.js',
+    'https://purge.jsdelivr.net/npm/vega@6.4.5/+esm'
+  ]);
+});
+
+test('purge validates arguments, version resolution, and HTTP responses', async () => {
+  for (const badArgs of [[], ['vega'], ['vega', ''], ['vega', '/'], ['vega', 'a', 'b']]) {
+    await assert.rejects(() => purge(badArgs), /Usage: npm run release:purge/);
+  }
+  await assert.rejects(
+    () => purge(['vega', 'build/vega.min.js'], {resolveVersion: () => ''}),
+    /Could not resolve the latest version of vega/
+  );
+
+  const requested = [];
+  const lines = [];
+  await purge(['vega', 'build/vega.min.js'], {
+    resolveVersion: () => '6.4.5',
+    fetchImpl: async url => {
+      requested.push(url);
+      return new Response(JSON.stringify({status: 'finished'}), {status: 200});
+    },
+    log: line => lines.push(line)
+  });
+  assert.equal(requested.length, 12);
+  assert.equal(lines[0], 'https://purge.jsdelivr.net/npm/vega: finished');
+
+  await assert.rejects(
+    () => purge(['vega', 'build/vega.min.js'], {
+      resolveVersion: () => '6.4.5',
+      fetchImpl: async () => new Response('rate limited', {status: 429})
+    }),
+    /failed \(429\): rate limited/
+  );
+});
+
+test('formatPurgeResult highlights pending status URLs and failed providers', () => {
+  const url = 'https://purge.jsdelivr.net/npm/vega';
+  assert.equal(
+    formatPurgeResult(url, {id: 'abc123', status: 'pending'}),
+    `${url}: pending (poll https://purge.jsdelivr.net/status/abc123)`
+  );
+  assert.equal(
+    formatPurgeResult(url, {
+      status: 'finished',
+      paths: {'/npm/vega': {providers: {fastly: true, cloudflare: false}}}
+    }),
+    `${url}: finished (failed providers: cloudflare)`
+  );
 });

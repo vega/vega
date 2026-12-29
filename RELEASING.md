@@ -51,7 +51,7 @@
 
 ### Steps
 
-1. Squash-merge the release PR and wait for CI to pass on the merge commit on `main`. If the `xmllint` `apt-get` step flakes, rerun failed jobs with `gh run rerun <id> --failed`.
+1. Squash-merge the release PR and wait for CI to pass on the merge commit on `main`.
 2. Tag the merge commit SHA directly with a lightweight unsigned tag and push it (`scripts/publish.js` refuses to publish `vega` unless `HEAD` is tagged `v<vega version>`):
 
    ```sh
@@ -83,28 +83,23 @@
 
    - Run `npm run release:schema -- X.Y.Z` and confirm the new schema in `vega/schema`. If npm hasn't indexed the version yet or the push fails, retry with the same version. Prereleases leave the stable schema aliases in place.
    - Run `npm view vega dist-tags` to check which version each tag points to. Run `npm run release:smoke -- X.Y.Z` to install the published version, load its schema, and render a chart as SVG.
-8. For releases published to `latest`, [purge jsDelivr caches](https://www.jsdelivr.com/tools/purge):
+8. For releases published to `latest`, purge jsDelivr caches:
 
    ```sh
    npm run release:purge -- vega build/vega.min.js
    ```
-
-   Each purge affects only the specified URL. Check for `status: finished` and successful providers; poll `https://purge.jsdelivr.net/status/<id>` if pending. Verify the CDN URLs serve the new package version. CDN purges do not clear browser caches.
-
 9. Create the GitHub release on `vX.Y.Z` with the changelog (`gh release create vX.Y.Z --verify-tag --latest`). The docs site updates on the next Pages deploy via `docs/_data/versions.yml`.
-10. Update `vega` in [vega/vega-embed](https://github.com/vega/vega-embed) (`devDependencies` in `package.json` and `package-lock.json`).
-
-    After publishing Embed to `latest`, run:
+10. Update `vega` in [vega/vega-embed](https://github.com/vega/vega-embed) (`devDependencies`). If you publish a new `vega-embed` release to `latest`, purge its CDN caches too:
 
     ```sh
     npm run release:purge -- vega-embed build/vega-embed.min.js
     ```
-11. Bump `vega-cli` and `vega-embed` in [vega/editor](https://github.com/vega/editor) (`package.json` and `package-lock.json`).
+11. Bump `vega-cli` and `vega-embed` in [vega/editor](https://github.com/vega/editor).
 12. Optional follow-ups: close the GitHub milestone for the release and post an announcement in Vega Slack (`#announcements`) or Bluesky.
 
 ## Maintenance branches and recovery
 
-- Legacy v5 releases on `long-term-support/vega-5`: publish with `--tag v5-maintenance` so `latest` stays on v6 (`npm run release -- --tag v5-maintenance`).
+- Legacy v5 releases on `long-term-support/vega-5` (deprecated since Jan 2025; this v5 section may be removed soon): publish with `--tag v5-maintenance` to keep `latest` on v6 (`npm run release -- --tag v5-maintenance`).
 - Fixing a wrong `latest` dist-tag:
 
   ```sh
