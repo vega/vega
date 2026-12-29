@@ -52,6 +52,9 @@ export default function(spec, scope) {
     index:       scope.markpath(),
     pulse:       ref(op)
   }));
+  if (isSignal(spec.zindex)) {
+    op.params.zindex = scope.signalRef(spec.zindex.signal);
+  }
   const markRef = ref(op);
 
   // add visual encoders

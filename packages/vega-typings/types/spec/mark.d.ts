@@ -55,7 +55,7 @@ export interface BaseMark {
   interactive?: boolean | SignalRef;
   from?: From;
   transform?: Transforms[];
-  zindex?: number;
+  zindex?: number | SignalRef;
   on?: OnMarkTrigger[];
   style?: string | string[];
 }

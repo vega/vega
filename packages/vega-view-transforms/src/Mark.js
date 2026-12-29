@@ -42,6 +42,16 @@ inherits(Mark, Transform, {
       pulse.reflow();
     }
 
+    if ('zindex' in _) {
+      const zindex = +_.zindex || 0;
+      if (mark.zindex !== zindex) {
+        mark.zindex = zindex;
+        mark.group.zdirty = true; // reorder sibling marks
+        mark.zdirty = true; // revisit the SVG mark container
+        mark.items.forEach(item => pulse.dataflow.dirty(item));
+      }
+    }
+
     // bind items array to scenegraph mark
     mark.items = pulse.source;
     return pulse;
