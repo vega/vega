@@ -310,6 +310,7 @@ export interface ForceTransform {
   alphaTarget?: number | SignalRef;
   velocityDecay?: number | SignalRef;
   forces?: (Force | SignalRef)[] | SignalRef;
+  as?: Vector4<string | SignalRef> | SignalRef;
   signal?: SignalName;
 }
 export interface ForceCenter {

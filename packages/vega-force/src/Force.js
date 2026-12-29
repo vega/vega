@@ -112,7 +112,11 @@ inherits(Force, Transform, {
         iters = _.iterations || 300;
 
     // configure simulation
-    if (!sim) {
+    if (!sim || _.modified('as')) {
+      if (sim) {
+        sim.stop();
+        change = true;
+      }
       this.value = sim = simulation(pulse.source, _);
       sim.on('tick', rerun(pulse.dataflow, this));
       if (!_.static) {
@@ -123,7 +127,9 @@ inherits(Force, Transform, {
     } else {
       if (change) {
         pulse.modifies('index');
-        sim.nodes(pulse.source);
+        sim.nodes(sim.binding ? pulse.source.map(sim.binding.node) : pulse.source);
+      } else if (sim.binding && pulse.changed(pulse.MOD)) {
+        pulse.visit(pulse.MOD, sim.binding.read);
       }
       if (params || pulse.changed(pulse.MOD)) {
         setup(sim, _, 0, pulse);
@@ -149,7 +155,10 @@ inherits(Force, Transform, {
   },
 
   finish(_, pulse) {
-    const dataflow = pulse.dataflow;
+    const dataflow = pulse.dataflow,
+          sim = this.value;
+
+    if (sim.binding) sim.nodes().forEach(sim.binding.write);
 
     // inspect dependencies, touch link source data
     for (let args=this._argops, j=0, m=args.length, arg; j<m; ++j) {
@@ -166,7 +175,7 @@ inherits(Force, Transform, {
     }
 
     // reflow all nodes
-    return pulse.reflow(_.modified()).modifies(ForceOutput);
+    return pulse.reflow(_.modified()).modifies(sim.binding?.fields || ForceOutput);
   }
 });
 
@@ -175,11 +184,15 @@ function rerun(df, op) {
 }
 
 function simulation(nodes, _) {
-  const sim = forceSimulation(nodes),
+  const fields = _.as ? ForceOutput.map((key, i) => _.as[i] ?? key) : ForceOutput,
+        binding = fields.some((key, i) => key !== ForceOutput[i])
+          ? bindFields(fields) : null,
+        sim = forceSimulation(binding ? nodes.map(binding.node) : nodes),
         stop = sim.stop,
         restart = sim.restart;
   let stopped = false;
 
+  if (binding) sim.binding = binding;
   sim.stopped = () => stopped;
   sim.restart = () => (stopped = false, restart());
   sim.stop = () => (stopped = true, stop());
@@ -187,17 +200,71 @@ function simulation(nodes, _) {
   return setup(sim, _, true).on('end', () => stopped = true);
 }
 
+// D3 reads and writes fixed property names. Only for custom outputs, keep
+// separate simulation nodes and copy coordinates at dataflow boundaries.
+function bindFields(fields) {
+  const [x, y, vx, vy] = fields,
+        nodes = new WeakMap(),
+        link = {};
+
+  function read(tuple) {
+    const node = nodes.get(tuple);
+    node.x = tuple[x];
+    node.y = tuple[y];
+    node.vx = tuple[vx];
+    node.vy = tuple[vy];
+    node.fx = tuple.fx;
+    node.fy = tuple.fy;
+    return node;
+  }
+
+  // D3 replaces endpoint ids with nodes. Keep the original tuples on the
+  // link data and expose the corresponding nodes only to the simulation.
+  for (const key of ['source', 'target']) {
+    Object.defineProperty(link, key, {
+      get() {
+        const value = this.tuple[key];
+        return nodes.get(value) || value;
+      },
+      set(value) { this.tuple[key] = value.tuple; }
+    });
+  }
+
+  return {
+    fields,
+    read,
+    write(node) {
+      const tuple = node.tuple;
+      tuple[x] = node.x;
+      tuple[y] = node.y;
+      tuple[vx] = node.vx;
+      tuple[vy] = node.vy;
+    },
+    node(tuple, index) {
+      tuple.index = index;
+      nodes.set(tuple, {tuple});
+      return read(tuple);
+    },
+    link(tuple, index) {
+      tuple.index = index;
+      const view = Object.create(link);
+      view.tuple = tuple;
+      return view;
+    }
+  };
+}
+
 function setup(sim, _, init, pulse) {
   var f = array(_.forces), i, n, p, name;
 
   for (i=0, n=ForceParams.length; i<n; ++i) {
     p = ForceParams[i];
-    if (p !== Forces && _.modified(p)) sim[p](_[p]);
+    if (p !== Forces && (init ? _[p] != null : _.modified(p))) sim[p](_[p]);
   }
 
   for (i=0, n=f.length; i<n; ++i) {
     name = Forces + i;
-    p = init || _.modified(Forces, i) ? getForce(f[i])
+    p = init || _.modified(Forces, i) ? getForce(f[i], sim.binding)
       : pulse && modified(f[i], pulse) ? sim.force(name)
       : null;
     if (p) sim.force(name, p);
@@ -220,7 +287,7 @@ function modified(f, pulse) {
   return 0;
 }
 
-function getForce(_) {
+function getForce(_, binding) {
   var f, p;
 
   if (!hasOwnProperty(ForceMap, _.force)) {
@@ -229,12 +296,13 @@ function getForce(_) {
   f = ForceMap[_.force]();
 
   for (p in _) {
-    if (isFunction(f[p])) setForceParam(f[p], _[p], _);
+    if (binding && p === 'links') f.links(_[p].map(binding.link));
+    else if (isFunction(f[p])) setForceParam(f[p], _[p], _, binding);
   }
 
   return f;
 }
 
-function setForceParam(f, v, _) {
-  f(isFunction(v) ? d => v(d, _) : v);
+function setForceParam(f, v, _, binding) {
+  f(isFunction(v) ? d => v(binding ? d.tuple : d, _) : v);
 }
