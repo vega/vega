@@ -173,4 +173,4 @@ jobs:
 
       - name: Lint
         if: ${{ !inputs.node_versions }}
-        run: npm run lint -- --cache --cache-strategy content --cache-location "$RUNNER_TEMP/.eslintcache"
+        run: npm run lint -- --cache-location "$RUNNER_TEMP/.eslintcache"
