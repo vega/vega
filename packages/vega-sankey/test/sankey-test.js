@@ -1,7 +1,7 @@
 import tape from 'tape';
 import {compare, field} from 'vega-util';
 import {Dataflow, changeset} from 'vega-dataflow';
-import {collect as Collect, facet as Facet} from 'vega-transforms';
+import {collect as Collect, facet as Facet, filter as Filter} from 'vega-transforms';
 import {sankey as Sankey, sankeylinks as SankeyLinks} from '../build/index.js';
 
 const flows = () => [
@@ -146,9 +146,16 @@ tape('Sankey does not replace the fields that it reads', t => {
   t.equal(run([{id: 'a', x0: 1}], {sort: compare('x0')}), replaced('x0'));
   t.equal(run([{id: 'a', total: {rank: 1}}], {sort: compare('total.rank')}), replaced('total.rank'));
 
-  t.equal(run([{total: {key: 'a'}}], {id: field('total.key'), as: ['x0', 'y0', 'x1', 'y1', 'flow']}), '');
-  t.equal(run([{'total.key': 'a'}], {id: field('total\\.key')}), '');
-  t.equal(run([{id: 'a'}, {id: 'b', 'total.rank': 1}], {sort: compare('total\\.rank')}), '');
+  t.equal(run([{'total.key': 'a'}], {id: field('total\\.key')}), replaced('total.key'));
+
+  const mixed = [{total: {key: 'a'}, 'total.key': 'label'}, {total: {key: 'b'}}];
+  t.equal(run(mixed, {id: field('total.key')}), replaced('total.key'));
+  t.deepEqual(mixed, [{total: {key: 'a'}, 'total.key': 'label'}, {total: {key: 'b'}}]);
+
+  const as = ['x0', 'y0', 'x1', 'y1', 'flow'];
+  t.equal(run([{total: {key: 'a'}}], {id: field('total.key'), as}), '');
+  t.equal(run([{'total.key': 'a'}], {id: field('total\\.key'), as}), '');
+  t.equal(run([{'a]': 'a'}], {id: field('a\\]')}), '');
   t.end();
 });
 
@@ -213,32 +220,94 @@ tape('Sankey handles missing nodes and empty data', t => {
   t.end();
 });
 
-tape('SankeyLinks reads the layout that it is connected to', t => {
+function branches() {
   const df = new Dataflow(),
         links = df.add(Collect),
         nodes = df.add(Collect),
         low = df.add([300, 100]),
-        layout = (size, prefix, pulse) => df.add(Sankey, {
-          links,
-          id: field('id'),
-          size,
-          as: ['x0', 'y0', 'x1', 'y1', 'total'].map(name => prefix + name),
-          pulse
-        }),
-        first = layout(low, 'a', nodes),
-        second = layout([300, 200], 'b', nodes),
+        messages = [];
+  df.error = e => messages.push(e.message);
+  return {
+    df, links, low, messages, nodes,
+    layout: (size, prefix, pulse = nodes) => df.add(Sankey, {
+      links,
+      id: field('id'),
+      size,
+      nodePadding: 0,
+      as: ['x0', 'y0', 'x1', 'y1', 'total'].map(name => prefix + name),
+      pulse
+    }),
+    read: pulse => df.add(Collect, {pulse: df.add(SankeyLinks, {pulse})}),
+    load() {
+      df.pulse(links, changeset().insert([
+        {source: 'a', target: 'b', value: 3},
+        {source: 'c', target: 'd', value: 1}
+      ]));
+      df.pulse(nodes, changeset().insert(['a', 'b', 'c', 'd'].map(id => ({id})))).run();
+    }
+  };
+}
+
+const widths = output => output.value.map(l => l.width);
+
+tape('SankeyLinks reads the layout that it is connected to', t => {
+  const {df, layout, load, low, read} = branches(),
+        first = layout(low, 'a'),
+        second = layout([300, 200], 'b'),
         third = layout([300, 400], 'c', second),
-        outputs = [first, second, third].map(
-          pulse => df.add(Collect, {pulse: df.add(SankeyLinks, {pulse})})
-        ),
-        widths = () => outputs.map(output => output.value.map(l => l.width));
+        outputs = [first, second, third].map(read);
 
-  df.pulse(links, changeset().insert([{source: 'a', target: 'b', value: 1}]));
-  df.pulse(nodes, changeset().insert([{id: 'a'}, {id: 'b'}])).run();
-  t.deepEqual(widths(), [[100], [200], [400]]);
-
+  load();
+  t.deepEqual(outputs.map(widths), [[75, 25], [150, 50], [300, 100]]);
   df.update(low, [300, 50]).run();
-  t.deepEqual(widths(), [[50], [200], [400]]);
+  t.deepEqual(outputs.map(widths), [[37.5, 12.5], [150, 50], [300, 100]]);
+  t.end();
+});
+
+tape('SankeyLinks refuses the output of two layouts', t => {
+  const {df, layout, load, low, messages, read} = branches(),
+        output = read(df.add(Collect, {pulse: [layout(low, 'a'), layout([300, 200], 'b')]})),
+        message = 'SankeyLinks transform requires the output of only one Sankey transform, use one SankeyLinks transform for each.';
+
+  df.run();
+  t.deepEqual(messages, [message]);
+  load();
+  t.deepEqual(messages, [message, message]);
+  t.notOk(output.value?.length);
+  t.end();
+});
+
+tape('SankeyLinks reads the merged parts of one layout', t => {
+  const {df, layout, links, load, low, messages, read} = branches(),
+        pulse = layout(low, ''),
+        part = ids => df.add(Collect, {pulse: df.add(Filter, {expr: d => ids.includes(d.id), pulse})}),
+        output = read(df.add(Collect, {pulse: [part('ab'), part('bcd')]}));
+
+  df.run();
+  load();
+  t.deepEqual(widths(output), [75, 25]);
+  df.update(low, [300, 50]).run();
+  t.deepEqual(widths(output), [37.5, 12.5]);
+  df.pulse(links, changeset().remove(l => l.source === 'a')).run();
+  t.deepEqual(widths(output), [50]);
+  t.deepEqual(messages, []);
+  t.end();
+});
+
+tape('The links of two layouts can be merged', t => {
+  const {df, layout, links, load, low, messages, read} = branches(),
+        output = df.add(Collect, {pulse: [read(layout(low, 'a')), read(layout([300, 200], 'b'))]});
+
+  df.run();
+  load();
+  t.deepEqual(widths(output), [75, 25, 150, 50]);
+  df.update(low, [300, 50]).run();
+  t.deepEqual(widths(output), [37.5, 12.5, 150, 50]);
+  df.pulse(links, changeset().remove(l => l.source === 'a')).run();
+  t.deepEqual(widths(output), [50, 200]);
+  df.pulse(links, changeset().remove(() => true)).run();
+  t.deepEqual(widths(output), []);
+  t.deepEqual(messages, []);
   t.end();
 });
 

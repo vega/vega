@@ -5,9 +5,9 @@ import Sankey from './Sankey.js';
 
 const Output = ['x0', 'y0', 'x1', 'y1', 'width'];
 
-/** The layouts of the nearest Sankey transforms upstream. */
-const findLayouts = (op: Operator): Sankey['value'][] =>
-  array(op.source || op.parent).flatMap(s => s instanceof Sankey ? s.value : findLayouts(s));
+/** The nearest Sankey transforms upstream. */
+const findLayouts = (op: Operator): Sankey[] =>
+  array(op.source || op.parent).flatMap(s => s instanceof Sankey ? s : findLayouts(s));
 
 /** Generates a copy of each link between the nodes of a Sankey layout, with the position of the link. */
 export default class SankeyLinks extends Transform {
@@ -26,13 +26,15 @@ export default class SankeyLinks extends Transform {
   }
 
   transform(_: SankeyLinksParams, pulse: Pulse) {
+    const [layout, second] = new Set(findLayouts(this));
+    if (second) error('SankeyLinks transform requires the output of only one Sankey transform, use one SankeyLinks transform for each.');
+
     const [x0, y0, x1, y1, width] = _.as || Output,
           out = pulse.fork(pulse.NO_SOURCE),
           previous = this.value,
           current = new Map<number, Tuple>(),
-          layouts = findLayouts(this),
           nodes = new Set((pulse.source || []).map(
-            t => layouts.find(l => l.has(t))?.get(t) || error('SankeyLinks transform requires the output of a Sankey transform.')
+            t => layout?.value.get(t) || error('SankeyLinks transform requires the output of a Sankey transform.')
           )),
           links = [...nodes].flatMap(n => n.out.filter(l => nodes.has(l.target)));
 
