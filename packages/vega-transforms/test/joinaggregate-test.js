@@ -227,3 +227,21 @@ tape('JoinAggregate handles distinct aggregates', t => {
 
   t.end();
 });
+
+tape('JoinAggregate keeps group names away from built-in properties', t => {
+  const data = [{k: 'a'}, {k: 'a'}],
+        df = new Dataflow(),
+        col = df.add(Collect);
+  df.add(JoinAggregate, {groupby: [field('k')], pulse: col});
+
+  try {
+    df.pulse(col, changeset().insert(data)).run();
+    df.pulse(col, changeset().modify(data[0], 'k', '__proto__')).run();
+
+    t.deepEqual(data.map(d => d.count), [1, 1]);
+    t.notOk(Object.hasOwn(Object.prototype, 'num'));
+  } finally {
+    delete Object.prototype.num;
+  }
+  t.end();
+});

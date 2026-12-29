@@ -961,7 +961,7 @@ Returns the current CSS box size (`[el.clientWidth, el.clientHeight]`) of the pa
 
 <a name="screen" href="#screen">#</a>
 <b>screen</b>()<br/>
-Returns the [`window.screen`](https://developer.mozilla.org/en-US/docs/Web/API/Window/screen) object, or `{}` if Vega is not running in a browser environment.
+Returns a copy of the size, color depth and orientation (`type` and `angle`) properties of the [`window.screen`](https://developer.mozilla.org/en-US/docs/Web/API/Window/screen) object, or `{}` if Vega is not running in a browser environment.
 
 <a name="windowSize" href="#windowSize">#</a>
 <b>windowSize</b>()<br/>

@@ -1,6 +1,7 @@
-import {error, zero} from 'vega-util';
+import {error, hasOwnProperty, zero} from 'vega-util';
 
 export function WindowOp(op, field, param, as) {
+  if (!hasOwnProperty(WindowOps, op)) error('Unrecognized window op: ' + op);
   const fn = WindowOps[op](field, param);
   return {
     init:   fn.init || zero,

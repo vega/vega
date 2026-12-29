@@ -56,6 +56,7 @@ function Subcontext(ctx) {
 }
 
 Context.prototype = Subcontext.prototype = {
+  constructor: Context,
   fork() {
     const ctx = new Subcontext(this);
     (this.subcontext || (this.subcontext = [])).push(ctx);

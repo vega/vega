@@ -113,3 +113,20 @@ tape('Nest empty data', t => {
 
   t.end();
 });
+
+tape('Nest handles Object.prototype property names as keys', t => {
+  const data = [
+    {id: 1, job: '__proto__'},
+    {id: 2, job: 'constructor'},
+    {id: 3, job: 'toString'}
+  ];
+  const df = new Dataflow(),
+        collect = df.add(Collect),
+        nest = df.add(Nest, {keys: [field('job')], generate: true, pulse: collect}),
+        out = df.add(Collect, {pulse: nest});
+
+  df.pulse(collect, changeset().insert(data)).run();
+  const keys = out.value.root.children.map(n => n.data.key).sort();
+  t.deepEqual(keys, ['__proto__', 'constructor', 'toString']);
+  t.end();
+});

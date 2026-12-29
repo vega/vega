@@ -1,5 +1,5 @@
 import tape from 'tape';
-import { field, setEventExtension } from 'vega-util';
+import { field, isPrototypeOrBuiltin, setEventExtension } from 'vega-util';
 import { Dataflow } from 'vega-dataflow';
 import * as transforms from 'vega-transforms';
 import * as runtime from '../index.js';
@@ -219,5 +219,6 @@ tape('Event expressions wrap events for host-supplied expression modules', t => 
   t.equal(evt(e), undefined, 'host-supplied event modules receive the event view');
   t.equal(handler({}, e), undefined, 'host-supplied handler modules receive the event view');
   t.deepEqual(e.other, {a: 1}, 'the native event itself is untouched');
+  t.true(isPrototypeOrBuiltin(Object.getPrototypeOf(ctx)), 'Context.prototype is recognized as a prototype');
   t.end();
 });

@@ -2,7 +2,7 @@ import {SCENEGRAPH_ITEM, isTuple} from 'vega-dataflow';
 import {
   DisallowedObjectProperties,
   error, hasOwnProperty, isArray, isFunction, isObject,
-  isReservedItemProperty, truthy
+  isPlainData, isPrototypeOrBuiltin, isReservedItemProperty, truthy
 } from 'vega-util';
 
 function isScenegraphItem(v) {
@@ -11,32 +11,6 @@ function isScenegraphItem(v) {
 
 function hasScenegraphItem(v) {
   return isArray(v) ? v.some(isScenegraphItem) : isScenegraphItem(v);
-}
-
-const BUILTIN_PROTOTYPES = new Set([
-  Object.prototype, Array.prototype, Function.prototype,
-  Map.prototype, Set.prototype, WeakMap.prototype, WeakSet.prototype,
-  RegExp.prototype, Date.prototype, Error.prototype, Promise.prototype
-]);
-
-function isPrototypeOrBuiltin(v) {
-  if (!v || typeof v !== 'object') return false;
-  if (BUILTIN_PROTOTYPES.has(v)) return true;
-  // Built-in namespaces like Math, JSON, and Reflect inherit directly from Object.prototype.
-  if (hasOwnProperty(v, Symbol.toStringTag)) return true;
-  return hasOwnProperty(v, 'constructor') && isFunction(v.constructor) && v.constructor.prototype === v;
-}
-
-function isPlainData(v) {
-  if (v == null || typeof v !== 'object') return true;
-  const proto = Object.getPrototypeOf(v);
-  if (proto === Object.prototype || proto === null) return true;
-  if (proto === Array.prototype) return isArray(v);
-  if (isArray(v)) {
-    const base = Object.getPrototypeOf(proto);
-    return base !== null && Object.getPrototypeOf(base) === null;
-  }
-  return Object.getPrototypeOf(proto) === null;
 }
 
 function equal(a, b) {

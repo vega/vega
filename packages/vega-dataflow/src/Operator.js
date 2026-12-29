@@ -61,6 +61,7 @@ function flag(bit) {
 }
 
 Operator.prototype = {
+  constructor: Operator,
 
   /**
    * Returns a list of target operators dependent on this operator.

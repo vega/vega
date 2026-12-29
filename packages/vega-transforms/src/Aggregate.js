@@ -2,7 +2,7 @@ import {groupkey} from './util/AggregateKeys.js';
 import {ValidAggregateOps, compileMeasures, createMeasure, measureName} from './util/AggregateOps.js';
 import TupleStore from './util/TupleStore.js';
 import {Transform, ingest, replace} from 'vega-dataflow';
-import {accessorFields, accessorName, array, error, inherits} from 'vega-util';
+import {accessorFields, accessorName, array, error, inherits, setProperty} from 'vega-util';
 
 /**
  * Group-by aggregation operator.
@@ -97,7 +97,7 @@ inherits(Aggregate, Transform, {
     const aggr = this,
           curr = aggr.value,
           dims = aggr._dnames,
-          vals = dims.map(() => ({})),
+          vals = dims.map(() => Object.create(null)),
           n = dims.length;
 
     // collect all group-by domain values
@@ -132,7 +132,7 @@ inherits(Aggregate, Transform, {
     // initialize input and output fields
     const inputs = (this._inputs = []),
           outputs = (this._outputs = []),
-          inputMap = {};
+          inputMap = Object.create(null);
 
     function inputVisit(get) {
       const fields = array(accessorFields(get)),
@@ -166,7 +166,7 @@ inherits(Aggregate, Transform, {
           aggregate_params = _.aggregate_params || [null],
           as = _.as || [],
           n = fields.length,
-          map = {};
+          map = Object.create(null);
     let field, op, aggregate_param, m, mname, outname, i;
 
     if (n !== ops.length) {
@@ -260,7 +260,7 @@ inherits(Aggregate, Transform, {
           x = {};
 
     for (let i=0; i<n; ++i) {
-      x[names[i]] = dims[i](t);
+      setProperty(x, names[i], dims[i](t));
     }
 
     return p ? replace(p.tuple, x) : ingest(x);
@@ -318,7 +318,7 @@ inherits(Aggregate, Transform, {
 
     // update tuple properties
     for (let i=0, n=counts.length; i<n; ++i) {
-      tuple[counts[i]] = cell.num;
+      setProperty(tuple, counts[i], cell.num);
     }
     if (!this._countOnly) {
       const agg = cell.agg;
