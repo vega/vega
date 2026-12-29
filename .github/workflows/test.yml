@@ -71,7 +71,9 @@ jobs:
         run: npm ci --prefer-offline
 
       - name: Test release tooling
-        run: npm run test:release
+        run: |
+          node --test scripts/release/release.test.js
+          bash -n scripts/release/purge.sh
 
       - name: Check release versions
         if: startsWith(github.head_ref, 'release-v')
