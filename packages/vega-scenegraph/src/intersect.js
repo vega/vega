@@ -58,13 +58,13 @@ function intersectGroup(group, box, filter, hits) {
         n = marks && marks.length;
 
   if (n) {
-    const x = group.x || 0,
-          y = group.y || 0;
-    box.translate(-x, -y);
+    const {x1, y1, x2, y2} = box;
+    box.translate(-(group.x || 0), -(group.y || 0));
     for (let i=0; i<n; ++i) {
       intersectMark(marks[i], box, filter, hits);
     }
-    box.translate(x, y);
+    // An inverse translation can round away a hit on a sibling's edge.
+    box.set(x1, y1, x2, y2);
   }
 
   return hits;

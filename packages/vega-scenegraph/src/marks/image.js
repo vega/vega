@@ -1,11 +1,14 @@
+import Bounds from '../Bounds.js';
+import {DegToRad, Epsilon} from '../util/constants.js';
+import {TOLERANCE as SceneTolerance} from '../util/equal.js';
 import {LoadedImage} from '../internals.js';
 import {visit} from '../util/visit.js';
 import blend from '../util/canvas/blend.js';
 import {pick} from '../util/canvas/pick.js';
 import metadata from '../util/svg/metadata.js';
-import {translate} from '../util/svg/transform.js';
+import {rotate, translate, translateItem} from '../util/svg/transform.js';
 import {canvas, resolveCanvas} from 'vega-canvas';
-import {isNumber, isString, truthy} from 'vega-util';
+import {isNumber, isString} from 'vega-util';
 
 let NodeCanvas;
 
@@ -73,46 +76,100 @@ function imageYOffset(baseline, h) {
   return baseline === 'middle' ? h / 2 : baseline === 'bottom' ? h : 0;
 }
 
+function imageAngle(item) {
+  const angle = (item.angle || 0) % 360;
+  return angle < 0 ? angle + 360 : angle;
+}
+
 function attr(emit, item, renderer) {
   const img = getImage(item, renderer),
         w = imageWidth(item, img),
         h = imageHeight(item, img),
-        x = (item.x || 0) - imageXOffset(item.align, w),
-        y = (item.y || 0) - imageYOffset(item.baseline, h),
+        angle = imageAngle(item),
+        dx = imageXOffset(item.align, w),
+        dy = imageYOffset(item.baseline, h),
         i = !img.src && isCanvas(img)
           ? img.toDataURL()
           : isString(img.src) ? img.src : '';
 
   emit('href', i, metadata['xmlns:xlink'], 'xlink:href');
-  emit('transform', translate(x, y));
+  emit('transform', angle
+    ? translateItem(item) + ' ' + rotate(angle) + ' ' + translate(-dx, -dy)
+    : translate((item.x || 0) - dx, (item.y || 0) - dy));
   emit('width', w);
   emit('height', h);
   emit('preserveAspectRatio', item.aspect === false ? 'none' : 'xMidYMid');
 }
 
-function bound(bounds, item) {
+function imageBounds(bounds, item, x = 0, y = 0) {
   const image = currentImage(item),
         img = resolveCanvas(image) || image,
         w = imageWidth(item, img),
-        h = imageHeight(item, img),
-        x = (item.x || 0) - imageXOffset(item.align, w),
-        y = (item.y || 0) - imageYOffset(item.baseline, h);
+        h = imageHeight(item, img);
 
+  x -= imageXOffset(item.align, w);
+  y -= imageYOffset(item.baseline, h);
   return bounds.set(x, y, x + w, y + h);
+}
+
+function tolerance(bounds, item) {
+  // Moving a group does not recompute its children's local bounds. Allow
+  // the scene comparison tolerance for mapping queries into group space.
+  const local = Math.abs(item.x || 0) + Math.abs(item.y || 0)
+    + bounds.width() + bounds.height();
+  return Math.max(item.mark?.group ? SceneTolerance : 0, Epsilon * Math.max(1, local));
+}
+
+function bound(bounds, item) {
+  const angle = imageAngle(item),
+        x = item.x || 0,
+        y = item.y || 0;
+  if (!angle) return imageBounds(bounds, item, x, y);
+
+  imageBounds(bounds, item);
+  const pad = tolerance(bounds, item);
+  return bounds.rotate(angle * DegToRad, 0, 0).translate(x, y).expand(pad);
+}
+
+const viewport = new Bounds(),
+      query = new Bounds();
+
+function overlaps(item, x1, y1, x2, y2) {
+  const angle = imageAngle(item);
+  if (!angle) return true;
+
+  // The caller already checked the scene axes. Test the two image axes
+  // by mapping the selection into the image's local coordinate system.
+  const x = item.x || 0, y = item.y || 0;
+  query.set(x1, y1, x2, y2)
+    .translate(-x, -y)
+    .rotate(-angle * DegToRad, 0, 0);
+
+  imageBounds(viewport, item);
+  return viewport.expand(tolerance(viewport, item)).intersects(query);
+}
+
+function hit(context, item, x, y, gx, gy) {
+  return overlaps(item, gx, gy, gx, gy);
+}
+
+function intersectImage(item, box) {
+  return overlaps(item, box.x1, box.y1, box.x2, box.y2);
 }
 
 function draw(context, scene, bounds) {
   visit(scene, item => {
     if (bounds && !bounds.intersects(item.bounds)) return; // bounds check
 
-    const img = getImage(item, this);
+    const img = getImage(item, this),
+          angle = imageAngle(item);
 
     let w = imageWidth(item, img);
     let h = imageHeight(item, img);
     if (w === 0 || h === 0) return; // early exit
 
-    let x = (item.x || 0) - imageXOffset(item.align, w),
-        y = (item.y || 0) - imageYOffset(item.baseline, h),
+    let x = (angle ? 0 : item.x || 0) - imageXOffset(item.align, w),
+        y = (angle ? 0 : item.y || 0) - imageYOffset(item.baseline, h),
         opacity, ar0, ar1, t;
 
     const imgWidth = dimension(img.width),
@@ -135,10 +192,16 @@ function draw(context, scene, bounds) {
 
     const isValidImage = img.complete === true && (dimension(img.naturalWidth) || imgWidth);
     if (isValidImage || isCanvas(img)) {
+      if (angle) {
+        context.save();
+        context.translate(item.x || 0, item.y || 0);
+        context.rotate(angle * DegToRad);
+      }
       blend(context, item);
       context.globalAlpha = (opacity = item.opacity) != null ? opacity : 1;
       context.imageSmoothingEnabled = item.smooth !== false;
       context.drawImage(img, x, y, w, h);
+      if (angle) context.restore();
     }
   });
 }
@@ -150,8 +213,8 @@ export default {
   attr:     attr,
   bound:    bound,
   draw:     draw,
-  pick:     pick(),
-  isect:    truthy, // bounds check is sufficient
+  pick:     pick(hit),
+  isect:    intersectImage,
   get:      getImage,
   xOffset:  imageXOffset,
   yOffset:  imageYOffset

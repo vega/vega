@@ -1,7 +1,7 @@
 import pathParse from '../path/parse.js';
 import {isNumber, isObject} from 'vega-util';
 
-const TOLERANCE = 1e-9;
+export const TOLERANCE = 1e-9;
 
 export function sceneEqual(a, b, key) {
   return (a === b) ? true

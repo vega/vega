@@ -317,6 +317,7 @@ const MARKS = {
   'image': {
     'properties': {
       'url': { 'type': 'string', 'format': 'uri-reference' },
+      'angle': { 'type': 'number', 'default': 0 },
       'aspect': { 'type': 'boolean', 'default': true },
       'smooth': { 'type': 'boolean', 'default': true },
       'align': {
