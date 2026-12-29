@@ -3,15 +3,16 @@ import {scaleVisitor} from './visitors.js';
 import {Literal} from 'vega-expression';
 import {isFunction, isString, stringValue} from 'vega-util';
 import {isRegisteredScale} from 'vega-scale';
+import {SceneInternals} from 'vega-scenegraph';
 
 /**
- * nameOrFunction must be a string or function that was registered.
- * Return undefined if scale is not recognized.
+ * Resolve a registered scale function by name (in `group`'s context or `fns.context`)
+ * or validate an already-resolved scale function. Returns undefined if unrecognized.
  */
-export function getScale(nameOrFunction, ctx) {
-
+export function getScale(nameOrFunction, group, fns) {
   if (isString(nameOrFunction)) {
-    const maybeScale = ctx.scales[nameOrFunction];
+    const ctx = group ? SceneInternals.groupContext(group) : fns.context;
+    const maybeScale = ctx && ctx.scales[nameOrFunction];
     return (maybeScale && isRegisteredScale(maybeScale.value)) ? maybeScale.value : undefined;
   } else if (isFunction(nameOrFunction)) {
     return isRegisteredScale(nameOrFunction) ? nameOrFunction : undefined;

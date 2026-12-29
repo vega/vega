@@ -8,7 +8,7 @@ import parseParameters from './parameters.js';
 import parseStream from './stream.js';
 import parseUpdate from './update.js';
 
-import {hasOwnProperty, isObject, registerBlockedInternal} from 'vega-util';
+import {eventView, hasOwnProperty, isObject, registerBlockedInternal} from 'vega-util';
 import {getState, setState} from './state.js';
 import {canonicalType, isCollect} from './util.js';
 
@@ -56,6 +56,7 @@ function Subcontext(ctx) {
 }
 
 Context.prototype = Subcontext.prototype = {
+  constructor: Context,
   fork() {
     const ctx = new Subcontext(this);
     (this.subcontext || (this.subcontext = [])).push(ctx);
@@ -154,10 +155,13 @@ Context.prototype = Subcontext.prototype = {
     return this.expr.parameter(this, expr);
   },
   eventExpression(expr) {
-    return this.expr.event(this, expr);
+    // Wrap events once here for any expression evaluator (default codegen or options.expr).
+    const fn = this.expr.event(this, expr);
+    return event => fn(eventView(event, this.dataflow));
   },
   handlerExpression(expr) {
-    return this.expr.handler(this, expr);
+    const fn = this.expr.handler(this, expr);
+    return (_, event) => fn(_, eventView(event, this.dataflow));
   },
   encodeExpression(encode) {
     return this.expr.encode(this, encode);

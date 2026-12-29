@@ -7,7 +7,7 @@ import {test} from 'node:test';
 import {parse} from 'yaml';
 import {markdownChangelog} from './report.js';
 
-function fixture(t) {
+function fixture(t, config = {}) {
   const cwd = mkdtempSync(path.join(tmpdir(), 'vega-release-'));
   t.after(() => rmSync(cwd, {recursive: true, force: true}));
   const docs = 'docs/_data/versions.yml';
@@ -24,14 +24,15 @@ function fixture(t) {
   write(docs, {vega__latest: '6.4.4', vega: '6', schema: '6'});
   const git = (...args) => execFileSync('git', args, {cwd, encoding: 'utf8'}).trim();
   git('init', '-q');
+  for (const [key, value] of Object.entries(config)) git('config', '--local', key, value);
   git('add', '.');
-  // Create the tag without relying on Git identity or signing settings.
+  // Create fixture refs without relying on Git identity or signing settings.
   const tree = git('write-tree');
   const identity = 'Fixture <fixture@example.com> 1000000000 +0000';
   const input = `tree ${tree}\nauthor ${identity}\ncommitter ${identity}\n\nbaseline\n`;
-  const commit = execFileSync('git', ['hash-object', '-w', '-t', 'commit', '--stdin'], {cwd, input});
-  git('update-ref', 'HEAD', commit.toString().trim());
-  git('tag', 'v6.4.4');
+  const commit = execFileSync('git', ['hash-object', '-w', '-t', 'commit', '--stdin'], {cwd, input}).toString().trim();
+  git('update-ref', 'HEAD', commit);
+  git('update-ref', 'refs/tags/v6.4.4', commit);
 
   function run(script, args, errors = []) {
     const file = path.join(import.meta.dirname, script);
@@ -40,6 +41,7 @@ function fixture(t) {
     for (const error of errors) assert.match(stderr, error);
   }
   return {
+    git,
     write,
     check: (args = [], ...errors) => run('check.js', args, errors),
     plan(version) {
@@ -48,6 +50,18 @@ function fixture(t) {
     }
   };
 }
+
+test('fixtures create lightweight tags without signing', t => {
+  const {git, check} = fixture(t, {
+    'commit.gpgSign': 'true',
+    'tag.gpgSign': 'true',
+    'gpg.format': 'openpgp',
+    'gpg.program': 'false',
+    'core.editor': 'false'
+  });
+  assert.equal(git('cat-file', '-t', 'refs/tags/v6.4.4'), 'commit');
+  check();
+});
 
 for (const version of ['1.0.0', '2.0.0', '2.0.0-rc.1']) {
   test(`rejects ${version} for a package last released at 2.0.0`, t => {

@@ -22,3 +22,17 @@ tape('CountPattern counts string tokens and ignores non-string tuple values', t 
   t.deepEqual(counts, {alpha: 2, beta: 1});
   t.end();
 });
+
+tape('CountPattern counts words that are names of built-in properties', t => {
+  const df = new Dataflow(),
+        c0 = df.add(Collect),
+        cp = df.add(CountPattern, {field: field('text'), as: ['text', 'vega_test'], pulse: c0}),
+        out = df.add(Collect, {pulse: cp});
+
+  df.pulse(c0, changeset().insert([{text: 'constructor hasOwnProperty constructor'}])).run();
+
+  t.deepEqual(out.value.map(d => [d.text, d.vega_test]), [['constructor', 2], ['hasOwnProperty', 1]]);
+  t.notOk(Object.hasOwn(Object, 'vega_test'));
+  t.notOk(Object.hasOwn(Object.prototype.hasOwnProperty, 'vega_test'));
+  t.end();
+});
