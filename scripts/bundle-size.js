@@ -1,18 +1,10 @@
 /* eslint-disable no-console */
-// Measure the minified + gzipped size of the published vega browser bundles.
-// Run from the repository root after building vega:
-//
-//   npm run size [-- options]
-//
-// Options:
-//   --measures-file <file>  Write the sizes as Datadog CI measures (bytes).
-//   --summary               Add a size table to the GitHub Actions job summary.
+// Usage: npm run size -- [--summary] [--measures-file <path>]
 import {appendFileSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {gzipSync} from 'node:zlib';
 import {parseArgs} from 'node:util';
 
-// The browser bundles published by the vega package (see packages/vega/package.json).
 const bundles = [
   {name: 'vega', file: 'packages/vega/build/vega.min.js'},
   {name: 'vega_core', file: 'packages/vega/build/vega-core.min.js'}
@@ -37,7 +29,6 @@ export function measure({root = '.', measuresFile, summaryFile} = {}) {
   }
 
   if (measuresFile) {
-    // Datadog measure names: bundle.<name>.gzip_size and bundle.<name>.min_size.
     const measures = Object.fromEntries(Object.entries(sizes).flatMap(([name, {gzip, min}]) => [
       [`bundle.${name}.gzip_size`, gzip],
       [`bundle.${name}.min_size`, min]
