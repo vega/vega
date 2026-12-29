@@ -54,6 +54,16 @@ prototype.values = function() {
   return (this._add = x);
 };
 
+prototype.computeExtent = function(get) {
+  const v = this.values(),
+        i = extentIndex(v, get);
+  return [v[i[0]], v[i[1]]];
+};
+
+prototype.computeQuartiles = function(get) {
+  return quartiles(this.values(), get);
+};
+
 // memoizing statistics methods
 
 prototype.distinct = function(get) {
@@ -76,9 +86,7 @@ prototype.distinct = function(get) {
 
 prototype.extent = function(get) {
   if (this._get !== get || !this._ext) {
-    const v = this.values(),
-          i = extentIndex(v, get);
-    this._ext = [v[i[0]], v[i[1]]];
+    this._ext = this.computeExtent(get);
     this._get = get;
   }
   return this._ext;
@@ -104,7 +112,7 @@ prototype.max = function(get) {
 
 prototype.quartile = function(get) {
   if (this._get !== get || !this._q) {
-    this._q = quartiles(this.values(), get);
+    this._q = this.computeQuartiles(get);
     this._get = get;
   }
   return this._q;

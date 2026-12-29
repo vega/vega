@@ -1,6 +1,6 @@
 import {compileMeasures, createMeasure, measureName} from './AggregateOps.js';
-import TupleStore from './TupleStore.js';
 import {WindowOp, WindowOps} from './WindowOps.js';
+import WindowStore from './WindowStore.js';
 import {accessorFields, accessorName, array, error, hasOwnProperty} from 'vega-util';
 
 export default function WindowState(_) {
@@ -60,7 +60,7 @@ export default function WindowState(_) {
   });
 
   if (counts.length || measures.length) {
-    this.cell = cell(measures, counts, countOnly);
+    this.cell = cell(measures, counts, countOnly, !overwrites(measures, outputs));
   }
 
   this.inputs = Object.keys(inputs);
@@ -81,6 +81,11 @@ prototype.update = function(w, t) {
   let j;
 
   if (cell) {
+    // incremental updates require a frame that only slides forward,
+    // removing tuples that were added in an earlier step
+    if (cell.data && (w.i0 < w.p0 || w.i1 < w.p1 || w.i0 > (w.index ? w.p1 : w.i1))) {
+      cell.data.stop();
+    }
     for (j = w.p0; j < w.i0; ++j) cell.rem(data[j]);
     for (j = w.p1; j < w.i1; ++j) cell.add(data[j]);
     cell.set(t);
@@ -88,7 +93,19 @@ prototype.update = function(w, t) {
   for (j = 0; j < m; ++j) wind[j].update(w, t);
 };
 
-function cell(measures, counts, countOnly) {
+// Check if window outputs may overwrite an aggregated value
+function overwrites(measures, outputs) {
+  const path = s => s.split(/[\\.[\]'"]+/);
+
+  return measures.some(m => {
+    const f = array(accessorFields(m.field));
+    return !f.length || f.map(path).some(
+      p => outputs.some(o => path(o).every(k => p.includes(k)))
+    );
+  });
+}
+
+function cell(measures, counts, countOnly, incremental) {
   measures = measures.map(m => compileMeasures(m, m.field));
 
   const cell = {
@@ -106,7 +123,7 @@ function cell(measures, counts, countOnly) {
   }
 
   if (cell.store) {
-    var store = cell.data = new TupleStore();
+    var store = cell.data = new WindowStore(incremental);
   }
 
   cell.add = function(t) {
@@ -130,8 +147,8 @@ function cell(measures, counts, countOnly) {
   cell.set = function(t) {
     let i, n;
 
-    // consolidate stored values
-    if (store) store.values();
+    // prepare stored values
+    if (store) store.next();
 
     // update tuple properties
     for (i=0, n=counts.length; i<n; ++i) t[counts[i]] = cell.num;
