@@ -622,6 +622,7 @@ nav > .dropdown:hover a:hover {
   .lead-buttons a {
     width: inherit;
   }
+  .example .view,
   .highlight {
     overflow-x: auto;
   }
