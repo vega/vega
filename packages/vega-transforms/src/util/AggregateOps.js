@@ -132,7 +132,8 @@ export const AggregateOps = {
     init: (m, r) => { m.exp = 0; m.exp_r = r; },
     value: m => m.valid ? (m.exp * (1 - m.exp_r) / (1 - m.exp_r ** m.valid)) : undefined,
     add:  (m, v) => m.exp = m.exp_r * m.exp + v,
-    rem:  (m, v) => m.exp = (m.exp - v / m.exp_r ** (m.valid - 1)) / m.exp_r
+    // The oldest value has one decay factor per remaining valid value.
+    rem:  (m, v) => m.exp = m.valid ? m.exp - v * m.exp_r ** m.valid : 0
   },
   exponentialb: {
     value: m => m.valid ? (m.exp * (1 - m.exp_r)) : undefined,
@@ -169,7 +170,7 @@ function resolve(agg) {
   const getreqs = a => {
     if (!a.req) return;
     a.req.forEach(key => {
-      if (!map[key]) getreqs(map[key] = AggregateOps[key]());
+      if (!map[key]) getreqs(map[key] = AggregateOps[key](undefined, a.aggregate_param));
     });
   };
   agg.forEach(getreqs);
