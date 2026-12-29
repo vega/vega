@@ -150,6 +150,93 @@ tape('SVGRenderer should support axes, legends and sub-groups', t => {
   t.end();
 });
 
+tape('SVGRenderer should update guide aria-labels during a spot redraw', t => {
+  const scale = {type: 'band', domain: () => ['a', 'b']},
+        context = {
+          scales: {x: {value: scale}, color: {value: scale}},
+          dataflow: {locale: () => null}
+        },
+        guide = (role, datum, description, aria) => ({
+          marktype: 'group', role, aria,
+          items: [{datum, description, context, orient: 'bottom', items: []}]
+        }),
+        axis = guide('axis', {scale: 'x'}, 'Original axis'),
+        legend = guide('legend', {type: 'symbol', scales: {fill: 'color'}}, 'Original legend'),
+        hidden = guide('axis', {scale: 'x'}, 'Hidden axis', false),
+        rect = {marktype: 'rect', items: [{width: 10, height: 10, fill: 'red'}]},
+        scene = sceneFromJSON({
+          marktype: 'group',
+          role: 'frame',
+          items: [{items: [axis, legend, hidden, rect]}]
+        }),
+        r = new Renderer().initialize(doc.createElement('div'), 400, 200);
+
+  r.render(scene);
+
+  const containers = [axis, legend, hidden, rect].map(mark => mark._svg),
+        contents = [axis, legend].map(mark => mark.items[0]._svg),
+        label = mark => mark._svg.getAttribute('aria-label'),
+        update = (mark, description) => {
+          const item = mark.items[0];
+          item.description = description;
+          r.dirty(item);
+          r.render(scene);
+        };
+
+  t.equal(label(axis), 'Original axis');
+  t.equal(label(legend), 'Original legend');
+
+  const observer = new doc.defaultView.MutationObserver(() => {}),
+        changedAttributes = () => observer.takeRecords().map(record => record.attributeName);
+  [axis, legend].forEach(mark => observer.observe(mark._svg, {
+    attributes: true,
+    attributeFilter: ['aria-hidden', 'aria-label', 'aria-roledescription', 'role']
+  }));
+
+  [axis, legend].forEach(mark => {
+    const item = mark.items[0],
+          transform = item._svg.getAttribute('transform');
+    item.x = 10;
+    r.dirty(item);
+    r.render(scene);
+    t.notEqual(item._svg.getAttribute('transform'), transform, mark.role + ' moved');
+    t.deepEqual(changedAttributes(), [], mark.role + ' ARIA attributes were not rewritten');
+  });
+
+  update(axis, 'New axis');
+  t.equal(label(axis), 'New axis');
+  t.equal(contents[0].getAttribute('aria-label'), 'New axis');
+  t.equal(label(legend), 'Original legend');
+  t.deepEqual(changedAttributes(), ['aria-label']);
+
+  update(legend, 'New legend');
+  t.equal(label(legend), 'New legend');
+  t.equal(contents[1].getAttribute('aria-label'), 'New legend');
+  t.equal(label(axis), 'New axis');
+  t.deepEqual(changedAttributes(), ['aria-label']);
+  observer.disconnect();
+
+  update(axis, null);
+  update(legend, null);
+  t.equal(label(axis), 'X-axis for a discrete scale with 2 values: a, b');
+  t.equal(label(legend), 'Symbol legend for fill color with 2 values: a, b');
+  t.equal(contents[0].getAttribute('aria-label'), null);
+  t.equal(contents[1].getAttribute('aria-label'), null);
+
+  update(hidden, 'New hidden axis');
+  t.equal(hidden._svg.getAttribute('aria-hidden'), 'true');
+  t.equal(label(hidden), null);
+
+  [axis, legend, hidden, rect].forEach((mark, i) => {
+    t.equal(mark._svg, containers[i]);
+    t.equal(containers[i].parentNode.children[i], containers[i]);
+  });
+  t.equal(axis.items[0]._svg, contents[0]);
+  t.equal(legend.items[0]._svg, contents[1]);
+  t.equal(rect.items[0]._svg.getAttribute('fill'), 'red');
+  t.end();
+});
+
 tape('SVGRenderer should support full redraw', t => {
   resetSVGDefIds();
 
