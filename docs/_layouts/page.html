@@ -3,7 +3,7 @@ layout: base
 base: /
 ---
 {% assign url = page.url | remove:'index.html' %}
-<div class="page-centered page-main">
+<div class="page-centered page-main{% if page.layout == 'example' %} example-page{% endif %}">
   {% if layout.sidebar %}
   <aside class="page-sidebar">
     <ul class="sidebar-nav">{% for entry in layout.sidebar %}
