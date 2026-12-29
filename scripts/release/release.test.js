@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {test} from 'node:test';
 import {parse} from 'yaml';
+import {formatPurgeResult, purgeUrls} from './purge.js';
 import {markdownChangelog} from './report.js';
 
 function fixture(t, config = {}) {
@@ -103,4 +104,38 @@ test('changelog credits human authors compactly and lists each author once', () 
   assert.match(draft, /- chore: update dependencies \(#4\)\n/);
   assert.match(draft, /## Authors: 2\n\n- @alex\n- @zoe\n\n## Package versions/);
   assert.doesNotMatch(markdownChangelog(report, [bot]), /## Authors:/);
+});
+
+test('CDN purge covers every jsDelivr alias and entry point', () => {
+  assert.deepEqual(purgeUrls('vega', '/build/vega.min.js', '6.4.5'), [
+    'https://purge.jsdelivr.net/npm/vega',
+    'https://purge.jsdelivr.net/npm/vega/build/vega.min.js',
+    'https://purge.jsdelivr.net/npm/vega/+esm',
+    'https://purge.jsdelivr.net/npm/vega@6',
+    'https://purge.jsdelivr.net/npm/vega@6/build/vega.min.js',
+    'https://purge.jsdelivr.net/npm/vega@6/+esm',
+    'https://purge.jsdelivr.net/npm/vega@latest',
+    'https://purge.jsdelivr.net/npm/vega@latest/build/vega.min.js',
+    'https://purge.jsdelivr.net/npm/vega@latest/+esm',
+    'https://purge.jsdelivr.net/npm/vega@6.4.5',
+    'https://purge.jsdelivr.net/npm/vega@6.4.5/build/vega.min.js',
+    'https://purge.jsdelivr.net/npm/vega@6.4.5/+esm'
+  ]);
+  assert.throws(() => purgeUrls('vega', 'build/vega.min.js', ''), /Could not resolve/);
+});
+
+test('CDN purge output surfaces pending status URLs and failed providers', () => {
+  const url = 'https://purge.jsdelivr.net/npm/vega';
+  assert.equal(formatPurgeResult(url, {status: 'finished'}), `${url}: finished`);
+  assert.equal(
+    formatPurgeResult(url, {id: 'abc123', status: 'pending'}),
+    `${url}: pending (poll https://purge.jsdelivr.net/status/abc123)`
+  );
+  assert.equal(
+    formatPurgeResult(url, {
+      status: 'finished',
+      paths: {'/npm/vega': {providers: {fastly: true, cloudflare: false}}}
+    }),
+    `${url}: finished (failed providers: cloudflare)`
+  );
 });

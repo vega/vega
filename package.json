@@ -20,6 +20,7 @@
     "release:check": "node scripts/release/check.js",
     "release:lerna": "npm run license && lerna publish from-package",
     "release:plan": "node scripts/release/plan.js",
+    "release:purge": "node scripts/release/purge.js",
     "release:schema": "node scripts/publish-schema.js",
     "release:smoke": "node scripts/release/smoke.js",
     "serve": "serve packages/vega/ -l 8080",
