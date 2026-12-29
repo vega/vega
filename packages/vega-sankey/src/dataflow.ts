@@ -1,4 +1,5 @@
-// @ts-ignore vega-dataflow has no types yet
+import type {Transform as VegaTransform} from 'vega-typings';
+// @ts-ignore vega-dataflow ships JavaScript without declarations.
 import * as dataflow from 'vega-dataflow';
 
 export type Tuple = Record<string, unknown>;
@@ -15,12 +16,9 @@ export interface Pulse {
   modifies(fields: string | readonly string[]): Pulse;
 }
 
-export interface Operator {
-  value: unknown;
-}
-
 interface Dataflow {
-  Transform: new (init: unknown, params?: object) => Operator;
+  // The base class is part of both emitted transform declarations.
+  Transform: typeof VegaTransform;
   derive(source: Tuple): Tuple;
   rederive(source: Tuple, derived: Tuple): Tuple;
   tupleid(tuple: Tuple): number;

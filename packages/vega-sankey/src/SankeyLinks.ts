@@ -1,8 +1,8 @@
 import {type Pulse, Transform, type Tuple, derive, rederive, tupleid} from './dataflow.js';
-import type {SankeyLinksParams} from './types.js';
-import {error} from 'vega-util';
+import type {LinkOutputFields, SankeyLinksParams} from './types.js';
+import {linksFor} from './result.js';
 
-const Output = ['x0', 'y0', 'x1', 'y1', 'width'];
+const Output: LinkOutputFields = ['x0', 'y0', 'x1', 'y1', 'width'];
 
 /** Generates a copy of each link between the nodes of a Sankey layout, with the position of the link. */
 export default class SankeyLinks extends Transform {
@@ -15,36 +15,37 @@ export default class SankeyLinks extends Transform {
     ]
   };
 
-  declare value: Map<number, Tuple>;
+  // Merging overlapping flow branches can repeat the very same input tuple.
+  // Each occurrence has its own attachment points and its own output lifetime.
+  #previous = new Map<number, Tuple[]>();
 
   constructor(params?: object) {
-    super(new Map(), params);
+    super(null, params);
   }
 
   transform(_: SankeyLinksParams, pulse: Pulse) {
-    if (typeof _.layout?.linksFor !== 'function') {
-      error('SankeyLinks requires a layout signal from Sankey.');
-    }
-
     const [x0, y0, x1, y1, width] = _.as || Output,
           out = pulse.fork(pulse.NO_SOURCE),
-          previous = this.value,
-          current = new Map<number, Tuple>();
+          previous = this.#previous,
+          current = new Map<number, Tuple[]>();
 
-    for (const l of _.layout.linksFor(pulse.source || [])) {
+    for (const l of linksFor(_.layout, pulse.source || [])) {
       const id = tupleid(l.tuple),
-            last = previous.get(id),
+            occurrences = current.get(id) || [],
+            last = previous.get(id)?.[occurrences.length],
             link = last ? rederive(l.tuple, last) : derive(l.tuple);
       Object.assign(link, {[x0]: l.x0, [y0]: l.y0, [x1]: l.x1, [y1]: l.y1, [width]: l.width});
       (last ? out.mod : out.add).push(link);
       out.modifies(Object.keys(link));
-      current.set(id, link);
+      occurrences.push(link);
+      current.set(id, occurrences);
     }
 
-    previous.forEach((link, id) => {
-      if (!current.has(id)) out.rem.push(link);
+    previous.forEach((links, id) => {
+      const kept = current.get(id)?.length ?? 0;
+      for (let i = kept; i < links.length; ++i) out.rem.push(links[i]);
     });
-    this.value = current;
+    this.#previous = current;
     return out;
   }
 }

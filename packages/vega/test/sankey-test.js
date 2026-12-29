@@ -178,3 +178,44 @@ tape('SankeyLinks matches derived and filtered node copies by id', async t => {
   t.deepEqual(rows(view), [['c', 100, 150, 150]]);
   t.end();
 });
+
+tape('Sankey updates and removes repeated flows from overlapping branches', async t => {
+  const chart = height => new vega.View(vega.parse({
+    height,
+    data: [
+      {name: 'raw', values: [
+        {source: 'a', target: 'b', value: 3},
+        {source: 'a', target: 'c', value: 1}
+      ]},
+      {name: 'first', source: 'raw', transform: [{type: 'filter', expr: 'datum.value > 0'}]},
+      {name: 'second', source: 'raw', transform: [{type: 'filter', expr: 'datum.value > 1'}]},
+      {name: 'flows', source: ['first', 'second']},
+      {name: 'nodes', values: [{id: 'a'}, {id: 'b'}, {id: 'c'}], transform: [
+        {type: 'sankey', links: 'flows', signal: 'layout', id: 'id', size: [300, {signal: 'height'}], nodePadding: 0}
+      ]},
+      {name: 'edges', source: 'nodes', transform: [{type: 'sankeylinks', layout: {signal: 'layout'}}]}
+    ]
+  }), {renderer: 'none'}).runAsync();
+
+  const view = await chart(100),
+        token = view.signal('layout'),
+        before = view.data('edges').slice();
+  t.equal(view.data('flows')[0], view.data('flows')[2], 'same input tuple twice');
+  t.equal(before.length, 3);
+  t.notEqual(before[0], before[2]);
+  t.deepEqual(Reflect.ownKeys(token), []);
+  t.notOk('layout' in view.getState().signals, 'transform handles are excluded from default state');
+
+  await view.height(200).runAsync();
+  t.notEqual(view.signal('layout'), token);
+  const fresh = await chart(200);
+  for (const [i, edge] of view.data('edges').entries()) {
+    t.equal(edge, before[i], 'retains each derived tuple on resize');
+    t.deepEqual([edge.width, edge.y0, edge.y1], ['width', 'y0', 'y1'].map(k => fresh.data('edges')[i][k]));
+  }
+
+  await view.change('raw', vega.changeset().remove(() => true)).runAsync();
+  t.deepEqual(view.data('flows'), []);
+  t.deepEqual(view.data('edges'), []);
+  t.end();
+});

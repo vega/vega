@@ -4,7 +4,9 @@ import type {compare, field} from 'vega-util';
 type Accessor = ReturnType<typeof field>;
 
 export interface SankeyNode {
+  key: unknown;
   tuple: Tuple;
+  total: number;
   value: number;
   in: SankeyLink[];
   out: SankeyLink[];
@@ -43,28 +45,32 @@ export interface LayoutOptions {
   sort?: (a: SankeyNode, b: SankeyNode) => number;
 }
 
-export interface SankeyParams {
-  links?: Tuple[];
+export type NodeOutputFields = readonly [x0: string, y0: string, x1: string, y1: string, total: string];
+export type LinkOutputFields = readonly [x0: string, y0: string, x1: string, y1: string, width: string];
+
+export interface GraphInputs {
+  links: readonly Tuple[];
   id: Accessor;
   source?: Accessor;
   target?: Accessor;
   value?: Accessor;
-  size: [number, number];
+}
+
+export interface SankeyParams extends GraphInputs {
+  size: readonly [width: number, height: number];
   nodeWidth?: number;
   nodePadding?: number;
   align?: SankeyAlign;
   iterations?: number;
   sort?: ReturnType<typeof compare>;
-  as?: string[];
+  as?: NodeOutputFields;
 }
 
-type PositionedLink = Pick<SankeyLink, 'tuple' | 'x0' | 'y0' | 'x1' | 'y1' | 'width'>;
-
-export interface LayoutResult {
-  linksFor(rows: Tuple[]): PositionedLink[];
-}
+// The brand is type-only. At runtime only the issuing module can resolve a token.
+declare const layoutBrand: unique symbol;
+export type LayoutToken = {readonly [layoutBrand]: true};
 
 export interface SankeyLinksParams {
-  layout: LayoutResult;
-  as?: string[];
+  layout: LayoutToken;
+  as?: LinkOutputFields;
 }

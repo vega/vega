@@ -1,6 +1,6 @@
 import tape from 'tape';
 import {compare, field} from 'vega-util';
-import {Dataflow, changeset} from 'vega-dataflow';
+import {Dataflow, changeset, ingest} from 'vega-dataflow';
 import {collect as Collect, facet as Facet, filter as Filter} from 'vega-transforms';
 import {sankey as Sankey, sankeylinks as SankeyLinks} from '../build/index.js';
 
@@ -38,7 +38,7 @@ function setup(ids, links, params, fields) {
   const output = df.add(Collect, {pulse: df.add(SankeyLinks, {pulse: layout, layout})});
   df.pulse(source, changeset().insert(links));
   df.pulse(target, changeset().insert(nodes)).run();
-  return {df, flows: links, links: output.value, messages, nodes, output, size, source};
+  return {df, flows: links, layout, links: output.value, messages, nodes, output, size, source};
 }
 
 const round = (data, fields) => data.map(d => fields.map(f => +d[f].toFixed(6) + 0));
@@ -343,7 +343,8 @@ tape('SankeyLinks needs the output of Sankey', t => {
   df.error = e => messages.push(e.message);
   df.add(SankeyLinks, {pulse: nodes});
   df.pulse(nodes, changeset().insert([{id: 'a'}])).run();
-  t.deepEqual(messages, ['SankeyLinks requires a layout signal from Sankey.']);
+  t.equal(messages.length, 1);
+  t.match(messages[0], /original Sankey layout signal/);
   t.end();
 });
 
@@ -368,12 +369,6 @@ tape('Sankey chooses cycle edges independently of row sorting', t => {
   t.end();
 });
 
-tape('Sankey preserves finite widths for large flows', t => {
-  const {links} = setup(['a', 'b'], [{source: 'a', target: 'b', value: 1e307}]);
-  t.equal(links[0].width, 100);
-  t.end();
-});
-
 tape('SankeyLinks updates an independent selection when only the layout changes', t => {
   const {df, layout, low, load, messages, read} = branches(),
         selection = df.add(Collect),
@@ -385,5 +380,114 @@ tape('SankeyLinks updates an independent selection when only the layout changes'
   t.deepEqual(widths(output), [150]);
   df.pulse(selection, changeset().insert({id: 'unknown'})).run();
   t.deepEqual(messages, ['Unknown Sankey node id: unknown']);
+  t.end();
+});
+
+tape('Sankey exposes a fresh opaque layout signal and rejects foreign tokens', async t => {
+  const {df, layout, nodes, size} = setup(['a', 'b'], [{source: 'a', target: 'b', value: 1}]),
+        token = layout.value,
+        // A second evaluation of the result module has its own registry.
+        other = await import('../build/result.js?other-instance');
+
+  t.deepEqual(Reflect.ownKeys(token), []);
+  t.ok(Object.isFrozen(token));
+  t.throws(() => other.linksFor(token, nodes), /same instance of vega-sankey/);
+  df.update(size, [300, 200]).run();
+  t.notEqual(layout.value, token);
+
+  for (const invalid of [structuredClone(token), {linksFor: () => []}]) {
+    const flow = new Dataflow(), messages = [];
+    flow.error = e => messages.push(e.message);
+    flow.add(SankeyLinks, {pulse: flow.add(Collect), layout: invalid});
+    flow.run();
+    t.equal(messages.length, 1);
+    t.match(messages[0], /original Sankey layout signal/);
+  }
+  t.end();
+});
+
+tape('SankeyLinks tracks each occurrence separately from parallel flow tuples', t => {
+  const df = new Dataflow(),
+        a = ingest({source: 'a', target: 'b', value: 1}),
+        b = ingest({source: 'a', target: 'b', value: 2}),
+        links = df.add([a, b, a]),
+        nodes = df.add(Collect),
+        layout = df.add(Sankey, {pulse: nodes, links, id: field('id'), size: [300, 100]}),
+        output = df.add(Collect, {pulse: df.add(SankeyLinks, {pulse: layout, layout})});
+  df.pulse(nodes, changeset().insert([{id: 'a'}, {id: 'b'}])).run();
+  const [first, parallel, last] = output.value;
+  t.notEqual(first, last);
+  t.deepEqual(round(output.value, ['width']), [[25], [50], [25]]);
+  t.deepEqual(round(output.value, ['y0']), [[12.5], [50], [87.5]]);
+
+  df.update(links, [a, b]).run();
+  t.equal(output.value.length, 2);
+  t.equal(output.value[0], first);
+  t.equal(output.value[1], parallel);
+  df.update(links, [a, b, a]).run();
+  t.deepEqual(round(output.value, ['width']), [[25], [50], [25]]);
+  df.update(links, []).run();
+  t.deepEqual(output.value, []);
+  t.end();
+});
+
+const finiteGeometry = ({nodes, links}) => {
+  const finite = d => [d.x0, d.y0, d.x1, d.y1].every(Number.isFinite);
+  return nodes.every(finite) && links.every(l => finite(l) && Number.isFinite(l.width) && l.width >= 0);
+};
+
+tape('Sankey scales subnormal and near-maximum flow weights before positioning', t => {
+  for (const value of [Number.MIN_VALUE, 1e-310, 1e307, Number.MAX_VALUE]) {
+    const graph = setup(['a', 'b'], [{source: 'a', target: 'b', value}]);
+    t.deepEqual(graph.messages, []);
+    t.ok(finiteGeometry(graph), String(value));
+    t.equal(graph.nodes[0].total, value);
+    t.deepEqual(round(graph.links, ['width', 'y0', 'y1']), [[100, 50, 50]]);
+  }
+  for (const value of [Infinity, -Infinity]) {
+    const graph = setup(['a', 'b'], [{source: 'a', target: 'b', value}]);
+    t.deepEqual(graph.messages, ['Non-finite Sankey flow value at index 0']);
+  }
+  t.end();
+});
+
+tape('Sankey geometry stays finite when a node or column sum overflows', t => {
+  const star = setup(['a', 'b', 'c'], [
+    {source: 'a', target: 'b', value: 1e308},
+    {source: 'a', target: 'c', value: 1e308}
+  ], {nodePadding: 0});
+  t.ok(finiteGeometry(star));
+  t.deepEqual(round(star.links, ['width']), [[50], [50]]);
+  t.match(star.messages[0], /node total exceeds/);
+  t.equal(star.nodes[0].total, Infinity);
+  t.equal(star.nodes[1].total, 1e308);
+
+  const pairs = setup(['a', 'b', 'c', 'd'], [
+    {source: 'a', target: 'c', value: 1e308},
+    {source: 'b', target: 'd', value: 1e308}
+  ], {nodePadding: 0});
+  t.deepEqual(pairs.messages, []);
+  t.ok(finiteGeometry(pairs));
+  t.deepEqual(round(pairs.links, ['width']), [[50], [50]]);
+  t.end();
+});
+
+tape('Sankey relaxation handles extreme weights without prescribing automatic row order', t => {
+  for (const scale of [1e-310, 1e307]) {
+    const input = flows().map(d => ({...d, value: d.value * scale})),
+          graph = setup(['a', 'b', 'c', 'x', 's', 'p'], input);
+    t.deepEqual(graph.messages, []);
+    t.ok(finiteGeometry(graph));
+    t.deepEqual(round(graph.links, ['width']), [[32], [16], [24], [40], [8]]);
+    const sorted = setup(['a', 'b', 'c', 'x', 's', 'p'], input, {sort: compare('id')});
+    const [a, b, c] = sorted.nodes;
+    t.ok(a.y0 < b.y0 && b.y0 < c.y0, 'explicit row order');
+  }
+  const mixed = setup(['a', 'b', 'c'], [
+    {source: 'a', target: 'b', value: Number.MIN_VALUE},
+    {source: 'a', target: 'c', value: Number.MAX_VALUE}
+  ]);
+  t.ok(finiteGeometry(mixed));
+  t.equal(mixed.nodes[1].total, Number.MIN_VALUE, 'input units survive subpixel rounding');
   t.end();
 });

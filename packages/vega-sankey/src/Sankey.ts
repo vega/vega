@@ -1,10 +1,11 @@
 import {type Pulse, Transform} from './dataflow.js';
-import type {LayoutResult, SankeyParams} from './types.js';
+import type {LayoutToken, NodeOutputFields, SankeyParams} from './types.js';
 import {accessorFields, error, splitAccessPath} from 'vega-util';
 import createGraph from './graph.js';
 import layout from './layout.js';
+import {completedLayout} from './result.js';
 
-const Output = ['x0', 'y0', 'x1', 'y1', 'total'];
+const Output: NodeOutputFields = ['x0', 'y0', 'x1', 'y1', 'total'];
 
 /** The first part of a field path. A name such as "a]" is not a path. */
 const firstPart = (field: string) => {
@@ -37,7 +38,7 @@ export default class Sankey extends Transform {
   };
 
   /** The layout, for the SankeyLinks transform. */
-  declare value: LayoutResult | null;
+  declare value: LayoutToken | null;
 
   constructor(params?: object) {
     super(null, params);
@@ -52,12 +53,15 @@ export default class Sankey extends Transform {
           replaced = inputs.find(f => as.includes(f) || as.includes(firstPart(f)));
     if (replaced) error(`Sankey output replaces the input field "${replaced}", use the "as" parameter.`);
 
-    const {nodes, links, result} = createGraph(pulse.source || [], _.links || [], _);
+    const {nodes, links} = createGraph(pulse.source || [], _);
     if (links.length && !links.some(l => l.value)) {
       pulse.dataflow.warn('Sankey links without a positive value, check the "value" parameter.');
     }
 
-    nodes.forEach(n => n.tuple[total] = n.value);
+    if (nodes.some(n => !Number.isFinite(n.total))) {
+      pulse.dataflow.warn('Sankey node total exceeds the numeric range. Rescale the input values for finite totals.');
+    }
+    nodes.forEach(n => n.tuple[total] = n.total);
 
     if (nodes.length) {
       const cycles = layout(nodes, {
@@ -75,7 +79,7 @@ export default class Sankey extends Transform {
     for (const n of nodes) {
       Object.assign(n.tuple, {[x0]: n.x0, [y0]: n.y0, [x1]: n.x1, [y1]: n.y1});
     }
-    this.value = result;
+    this.value = completedLayout(_.id, nodes);
     return pulse.reflow(true).modifies(as);
   }
 }

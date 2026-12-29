@@ -1,32 +1,38 @@
 import {error, field} from 'vega-util';
-import type {LayoutResult, SankeyLink, SankeyNode, SankeyParams} from './types.js';
+import type {GraphInputs, SankeyLink, SankeyNode} from './types.js';
 import type {Tuple} from './dataflow.js';
 
 const position = {x0: 0, y0: 0, x1: 0, y1: 0};
 const total = (links: SankeyLink[]) => links.reduce((sum, l) => sum + l.value, 0);
+const nodeValue = (n: SankeyNode) => Math.max(total(n.in), total(n.out));
 
-export default function createGraph(nodeData: Tuple[], linkData: Tuple[], _: SankeyParams) {
+export default function createGraph(nodeData: readonly Tuple[], _: GraphInputs) {
   const source = _.source || field('source'),
         target = _.target || field('target'),
         value = _.value || field('value'),
-        nodes = nodeData.map((tuple): SankeyNode => ({
-          tuple, value: 0, in: [], out: [], depth: 0, height: 0, column: 0, ...position
-        })),
         lookup = new Map<unknown, SankeyNode>(),
         find = (id: unknown) => lookup.get(id) || error('Sankey link to a missing node: ' + id);
 
-  for (const node of nodes) {
-    const key = _.id(node.tuple);
+  const nodes = nodeData.map(tuple => {
+    const key = _.id(tuple);
     if (key == null) error('Sankey node is missing an id.');
     if (lookup.has(key)) error('Duplicate Sankey node id: ' + key);
+    const node: SankeyNode = {
+      key, tuple, total: 0, value: 0, in: [], out: [], depth: 0, height: 0, column: 0, ...position
+    };
     lookup.set(key, node);
-  }
+    return node;
+  });
 
-  const links = linkData.map((tuple, index) => {
+  let max = 0;
+  const links = (_.links || []).map((tuple, index) => {
+    const weight = Number(value(tuple)) || 0;
+    if (!Number.isFinite(weight)) error('Non-finite Sankey flow value at index ' + index);
+    max = Math.max(max, weight);
     const link: SankeyLink = {
       tuple,
       index,
-      value: Math.max(0, Number(value(tuple)) || 0),
+      value: Math.max(0, weight),
       source: find(source(tuple)),
       target: find(target(tuple)),
       cyclic: false,
@@ -38,21 +44,12 @@ export default function createGraph(nodeData: Tuple[], linkData: Tuple[], _: San
     return link;
   });
 
-  nodes.forEach(n => n.value = Math.max(total(n.in), total(n.out)));
-  return {nodes, links, result: layoutResult(_.id, lookup)};
-}
-
-/** A selection is a set of node keys. Relays may copy rows and branches may overlap. */
-function layoutResult(id: SankeyParams['id'], lookup: Map<unknown, SankeyNode>): LayoutResult {
-  return {
-    linksFor(rows) {
-      const nodes = new Set(rows.map(row => {
-        const key = id(row);
-        return lookup.get(key) || error('Unknown Sankey node id: ' + key);
-      }));
-      // Visit only selected adjacency lists, then restore the input flow order.
-      return [...nodes].flatMap(n => n.out.filter(l => nodes.has(l.target)))
-        .sort((a, b) => a.index - b.index);
-    }
-  };
+  // Preserve totals in input units. Scale before summing for geometry so even
+  // overflowing totals and subnormal weights have a usable pixels-per-unit ratio.
+  // A power of two preserves ordinary binary rounding. log2(MAX_VALUE) rounds to 1024.
+  for (const node of nodes) node.total = nodeValue(node);
+  const unit = 2 ** Math.min(1023, Math.floor(Math.log2(max || 1)));
+  for (const link of links) link.value /= unit;
+  for (const node of nodes) node.value = nodeValue(node);
+  return {nodes, links};
 }
