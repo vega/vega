@@ -27,6 +27,35 @@ var view = new vega.View(vega.parse(spec), {
   renderer: '{{ include.renderer | default: "svg" }}'
 }).initialize('#{{id}}').hover().run();
 
+(() => {
+  const chart = document.getElementById('{{id}}');
+  if (!chart.closest('.example')) return;
+  // The renderer supplies the chart role and accessible name. Preserve them.
+  if (chart.hasAttribute('tabindex')) return;
+  let ownsTabIndex = false;
+  const updateScrollFocus = () => {
+    const scrollable = getComputedStyle(chart).overflowX === 'auto' && chart.scrollWidth > chart.clientWidth;
+    if (scrollable && !chart.hasAttribute('tabindex')) {
+      chart.tabIndex = 0;
+      ownsTabIndex = true;
+    } else if (!scrollable && ownsTabIndex && document.activeElement !== chart) {
+      if (chart.getAttribute('tabindex') === '0') chart.removeAttribute('tabindex');
+      ownsTabIndex = false;
+    }
+  };
+  // Keep the current focus during a resize; remove its extra tab stop after leaving.
+  chart.addEventListener('blur', updateScrollFocus);
+  updateScrollFocus();
+  if (typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(updateScrollFocus);
+    observer.observe(chart);
+    const rendered = chart.querySelector('svg, canvas');
+    if (rendered) observer.observe(rendered);
+  } else {
+    window.addEventListener('resize', updateScrollFocus);
+  }
+})();
+
 document.querySelector('#{{id}}-png').addEventListener('click', image(view, 'png'));
 document.querySelector('#{{id}}-svg').addEventListener('click', image(view, 'svg'));
 </script>

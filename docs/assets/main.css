@@ -630,3 +630,8 @@ nav > .dropdown:hover a:hover {
     padding-right: 51px;
   }
 }
+
+.example .view[tabindex="0"]:focus-visible {
+  outline: 2px solid #285a90;
+  outline-offset: -2px;
+}
