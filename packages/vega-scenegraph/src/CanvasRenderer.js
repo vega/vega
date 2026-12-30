@@ -138,13 +138,16 @@ function clipToBounds(g, b, origin) {
   // expand bounds by 1 pixel, then round to pixel boundaries
   b.expand(1).round();
 
-  // align to base pixel grid in case of non-integer scaling (#2425)
   if (g.pixelRatio % 1) {
-    b.scale(g.pixelRatio).round().scale(1 / g.pixelRatio);
+    // align to base pixel grid in case of non-integer scaling (#2425)
+    // include the origin, which can lie between base pixels
+    b.translate(origin[0], origin[1])
+      .scale(g.pixelRatio).round().scale(1 / g.pixelRatio)
+      .translate(-origin[0], -origin[1]);
+  } else {
+    // to avoid artifacts translate if origin has fractional pixels
+    b.translate(-(origin[0] % 1), -(origin[1] % 1));
   }
-
-  // to avoid artifacts translate if origin has fractional pixels
-  b.translate(-(origin[0] % 1), -(origin[1] % 1));
 
   // set clip path
   g.beginPath();

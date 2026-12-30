@@ -241,6 +241,23 @@ tape('CanvasRenderer should support single-item redraw', t => {
   t.end();
 });
 
+tape('CanvasRenderer should redraw part of an item without seams', t => {
+  for (const origin of [[1, 3], [1.5, 3.25]]) {
+    for (const scale of [1, 1.25, 1.5, 2]) {
+      const scene = loadScene('scenegraph-rect.json');
+      const r = new Renderer().initialize(null, 400, 200, origin, scale).render(scene);
+      const image = r.canvas().toBuffer();
+
+      // paint over a region inside the second bar, then redraw it
+      r.context().fillRect(130, 120, 30, 30);
+      r.dirty({mark: scene.items[0].items[0], bounds: new Bounds().set(130, 120, 160, 150)});
+      r.render(scene);
+      t.equal(comparePNGs(r.canvas().toBuffer(), image), 0, `origin ${origin}, scale factor ${scale}`);
+    }
+  }
+  t.end();
+});
+
 tape('CanvasRenderer should support multi-item redraw', t => {
   const scene = sceneFromJSON(sceneToJSON(marks['line-1']));
   const r = new Renderer()
