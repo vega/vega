@@ -47,7 +47,7 @@ tape('JSON schema recognizes invalid specifications', t => {
 });
 
 tape('A null projection clipAngle enables antimeridian cutting', async t => {
-  for (const config of [{}, {projection: {clipAngle: 90}}]) {
+  for (const config of [{}, {projection: {clipAngle: 45}}]) {
     const spec = {
       config,
       projections: [{name: 'globe', type: 'orthographic', clipAngle: null}],
@@ -72,11 +72,11 @@ tape('A null projection clipAngle enables antimeridian cutting', async t => {
 
 tape('Omitting projection clipAngle preserves config.projection.clipAngle', async t => {
   const spec = {
-    config: {projection: {clipAngle: 90}},
+    config: {projection: {clipAngle: 45}},
     projections: [{name: 'globe', type: 'orthographic'}],
     data: [{
       name: 'points',
-      values: [{type: 'Point', coordinates: [120, 0]}],
+      values: [{type: 'Point', coordinates: [60, 0]}],
       transform: [{type: 'geopath', projection: 'globe'}]
     }]
   };
