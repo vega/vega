@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 
+// Job Voyager creates 510 facet groups. Use a similar count here, with just
+// two symbols per group to keep subflow initialization visible in the timing.
 const facetCount = 500;
 const rowsPerFacet = 2;
 
