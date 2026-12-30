@@ -28,3 +28,9 @@ This example computes the base-10 logarithm of `x` and stores the result as the 
 ```
 
 This example extracts the hour of the `date` field, and stores the result as the `hr` field.
+
+If `as` names an existing field, the result replaces that field’s value. For example, this transform changes `{"city": " Oslo "}` to `{"city": "Oslo"}`. To keep the original `city` value, use a different output field such as `cleanCity`.
+
+```json
+{"type": "formula", "as": "city", "expr": "trim(datum.city)"}
+```
