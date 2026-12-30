@@ -9,7 +9,6 @@
     "forceConsistentCasingInFileNames": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "baseUrl": ".",
     "paths": { "vega": ["."] }
   },
   "include": ["types/**/*", "tests/**/*"]
