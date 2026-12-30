@@ -36,11 +36,13 @@ inherits(PreFacet, Facet, {
       pulse.visit(pulse.ADD, t => {
         const sf = subflow(t);
         field(t).forEach(_ => sf.add(ingest(_)));
+        ++sf.count; // count the group itself, its array can be empty
       });
 
       pulse.visit(pulse.REM, t => {
         const sf = subflow(t);
         field(t).forEach(_ => sf.rem(_));
+        --sf.count;
       });
     } else {
       pulse.visit(pulse.MOD, t => subflow(t).mod(t));

@@ -55,7 +55,8 @@ inherits(Facet, Transform, {
     const flows = this.value;
     let detached = 0;
     for (const key in flows) {
-      if (flows[key].count === 0) {
+      // keep groups shown without tuples, unless this facet is itself detached
+      if (flows[key].count === 0 && !(this._targets && this._group && this._group[key])) {
         const detach = flows[key].detachSubflow;
         if (detach) detach();
         delete flows[key];
