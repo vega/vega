@@ -22,16 +22,15 @@ const specs = specsValid.filter(spec => {
   return true;
 });
 
-// Plug-in a seeded random number generator for testing.
-vega.setRandom(vega.randomLCG(123456789));
-
 // Standardize font metrics to suppress cross-platform variance.
 vega.textMetrics.canvas(false);
 
-tape('Vega generates scenegraphs for specifications', t => {
-  let count = specs.length;
+tape('Vega generates scenegraphs for specifications', async t => {
+  // Render specs one at a time and reseed the random number generator before
+  // each one, so a spec's random draws don't depend on the other specs.
+  for (const [index, name] of specs.entries()) {
+    vega.setRandom(vega.randomLCG(123456789));
 
-  specs.forEach(async function(name, index) {
     try {
       const path = testdir + name + '.json',
             spec = JSON.parse(fs.readFileSync(specdir + name + '.vg.json')),
@@ -64,8 +63,6 @@ tape('Vega generates scenegraphs for specifications', t => {
       // eslint-disable-next-line no-console
       console.error('ERROR', err);
       t.fail(name);
-    } finally {
-      if (--count === 0) t.end();
     }
-  });
+  }
 });
