@@ -117,20 +117,13 @@ h6 {
   color: #777;
   font-size: 1.1em;
 }
-.anchor {
-  display: inline-block;
-  margin-left: -22px;
-  width: 22px;
-  color: black;
-  outline: 0;
+.heading-link {
+  margin-left: 0.35em;
+  font-size: 0.8em;
+  color: #595959;
 }
-h2 .octicon-link, h3 .octicon-link, h4 .octicon-link, h5 .octicon-link, h6 .octicon-link {
-  color: #000;
-  vertical-align: middle;
-  visibility: hidden;
-}
-h2:hover .anchor .octicon-link, h3:hover .anchor .octicon-link, h4:hover .anchor .octicon-link, h5:hover .anchor .octicon-link, h6:hover .anchor .octicon-link {
-  visibility: visible;
+.heading-link:hover, .heading-link:focus-visible {
+  text-decoration: underline;
 }
 
 /* Code */
