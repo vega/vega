@@ -1,13 +1,9 @@
 // -- Transforms -----
 
-// This file is the main entry point, for users who want all of Vega "batteries
-// included": it registers every transform, then re-exports the API from base.js.
-// base.js is the leaner `vega/base` entry point, which exports the same API but
-// registers no transforms, so apps that embed Vega can register only the
-// transforms they need and save bundle size.
-//
-// When adding a transform package, register it here. When adding any other
-// export to the public API, add it to base.js so that both entry points get it.
+// Importing `vega` registers all built-in transforms. For a smaller bundle,
+// import the same API from `vega/base`, then import and register just the
+// transforms your app needs.
+// Register new transform packages here. Add other public exports to base.js.
 
 import {extend} from 'vega-util';
 import {transforms} from 'vega-dataflow';
