@@ -31,6 +31,9 @@ permissions:
 jobs:
   deploy:
     name: Deploy preview to Cloudflare Pages
+    concurrency:
+      group: cloudflare-pr-preview-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: false
     # Only run when the build succeeded and the PR came from a fork (not same repo).
     if: |
       github.event.workflow_run.event == 'pull_request' &&
@@ -80,6 +83,10 @@ jobs:
             const pr = prs[0];
             if (!pr) {
               core.notice('No open PR found for the build branch. Skip deploy.');
+              return;
+            }
+            if (pr.labels.some(l => l.name === 'docs-preview')) {
+              core.notice('The docs preview workflow publishes the combined preview.');
               return;
             }
             if (!pr.labels.some(l => l.name === 'preview')) {
