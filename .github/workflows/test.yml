@@ -167,7 +167,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/.eslintcache
-          # GitHub caches are immutable. Use a new key per commit and restore the latest compatible cache.
+          # Save per commit and restore the latest compatible cache.
           key: eslint-${{ runner.os }}-${{ matrix.node }}-${{ hashFiles('eslint.config.js', 'package.json', 'package-lock.json') }}-${{ github.sha }}
           restore-keys: eslint-${{ runner.os }}-${{ matrix.node }}-${{ hashFiles('eslint.config.js', 'package.json', 'package-lock.json') }}-
 
