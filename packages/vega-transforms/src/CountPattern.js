@@ -1,5 +1,5 @@
 import {Transform, ingest} from 'vega-dataflow';
-import {inherits} from 'vega-util';
+import {inherits, isString} from 'vega-util';
 
 /**
  * Count regexp-defined pattern occurrences in a text field.
@@ -20,13 +20,14 @@ CountPattern.Definition = {
   'params': [
     { 'name': 'field', 'type': 'field', 'required': true },
     { 'name': 'case', 'type': 'enum', 'values': ['upper', 'lower', 'mixed'], 'default': 'mixed' },
-    { 'name': 'pattern', 'type': 'string', 'default': '[\\w"]+' },
+    { 'name': 'pattern', 'type': 'string', 'altTypes': ['regexp'], 'default': '[\\w"]+' },
     { 'name': 'stopwords', 'type': 'string', 'default': '' },
     { 'name': 'as', 'type': 'string', 'array': true, 'length': 2, 'default': ['text', 'count'] }
   ]
 };
 
 function tokenize(text, tcase, match) {
+  if (!isString(text)) return null;
   switch (tcase) {
     case 'upper': text = text.toUpperCase(); break;
     case 'lower': text = text.toLowerCase(); break;
@@ -83,7 +84,7 @@ inherits(CountPattern, Transform, {
       // Keep previously counted words at zero so _finish can remove any
       // that no longer occur after the recount.
       const prev = this._counts;
-      this._counts = {};
+      this._counts = Object.create(null); // keyed by words from the data
       for (const word in prev) {
         if (prev[word]) this._counts[word] = 0;
       }
@@ -93,7 +94,7 @@ inherits(CountPattern, Transform, {
 
   _finish(pulse, as) {
     const counts = this._counts,
-          tuples = this._tuples || (this._tuples = {}),
+          tuples = this._tuples || (this._tuples = Object.create(null)),
           text = as[0],
           count = as[1],
           out = pulse.fork(pulse.NO_SOURCE | pulse.NO_FIELDS);

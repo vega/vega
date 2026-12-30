@@ -1,3 +1,5 @@
+import {isString} from 'vega-util';
+
 let gradient_id = 0;
 
 export function resetSVGGradientId() {
@@ -17,7 +19,7 @@ export function gradientRef(g, defs, base) {
       prefix = type === 'radial' ? patternPrefix : '';
 
   // check id, assign default values as needed
-  if (!id) {
+  if (!id || !isString(id)) {
     id = g.id = 'gradient_' + (gradient_id++);
     if (type === 'radial') {
       g.x1 = get(g.x1, 0.5);

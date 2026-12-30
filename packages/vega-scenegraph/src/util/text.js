@@ -1,5 +1,7 @@
 import {context} from './canvas/context.js';
-import {isArray, lruCache} from 'vega-util';
+import {
+  isArray, isBoolean, isDate, isNumber, isString, lruCache
+} from 'vega-util';
 
 // memoize text width measurement
 const widthCache = lruCache();
@@ -56,12 +58,26 @@ function lineArray(_) {
   return isArray(_) ? _.length > 1 ? _ : _[0] : _;
 }
 
+const regexpSource = Object.getOwnPropertyDescriptor(RegExp.prototype, 'source').get;
+
+// verify RegExp internal slot and clone to ignore own properties
+function toRegExp(v) {
+  if (!v || typeof v !== 'object' || v === RegExp.prototype) return null;
+  try {
+    regexpSource.call(v);
+    return new RegExp(v);
+  } catch {
+    return null;
+  }
+}
+
 export function textLines(item) {
-  return lineArray(
-    item.lineBreak && item.text && !isArray(item.text)
-      ? item.text.split(item.lineBreak)
-      : item.text
-  );
+  const text = item.text, lb = item.lineBreak;
+  if (text && isString(text) && lb) {
+    const sep = isString(lb) ? lb : toRegExp(lb);
+    if (sep) return lineArray(text.split(sep));
+  }
+  return lineArray(text);
 }
 
 export function multiLineOffset(item) {
@@ -69,8 +85,19 @@ export function multiLineOffset(item) {
   return (isArray(tl) ? (tl.length - 1) : 0) * lineHeight(item);
 }
 
+function dateString(value) {
+  try {
+    return Date.prototype.toString.call(value).trim();
+  } catch {
+    return '';
+  }
+}
+
 export function textValue(item, line) {
-  const text = line == null ? '' : (line + '').trim();
+  const text = isString(line) ? line.trim()
+    : (isNumber(line) || isBoolean(line)) ? (line + '').trim()
+    : isDate(line) ? dateString(line)
+    : '';
   return item.limit > 0 && text.length ? truncate(item, text) : text;
 }
 
@@ -95,7 +122,7 @@ function truncate(item, text) {
 
   if (width(text) < limit) return text;
 
-  var ellipsis = item.ellipsis || '\u2026',
+  var ellipsis = isString(item.ellipsis) && item.ellipsis || '\u2026',
       rtl = item.dir === 'rtl',
       lo = 0,
       hi = text.length, mid;
@@ -120,17 +147,20 @@ function truncate(item, text) {
 }
 
 export function fontFamily(item, quote) {
-  var font = item.font;
+  var font = isString(item.font) ? item.font : null;
   return (quote && font
-    ? String(font).replace(/"/g, '\'')
+    ? font.replace(/"/g, '\'')
     : font) || 'sans-serif';
 }
 
 export function font(item, quote) {
+  const style = isString(item.fontStyle) && item.fontStyle,
+        variant = isString(item.fontVariant) && item.fontVariant,
+        weight = (isString(item.fontWeight) || isNumber(item.fontWeight)) && item.fontWeight;
   return '' +
-    (item.fontStyle ? item.fontStyle + ' ' : '') +
-    (item.fontVariant ? item.fontVariant + ' ' : '') +
-    (item.fontWeight ? item.fontWeight + ' ' : '') +
+    (style ? style + ' ' : '') +
+    (variant ? variant + ' ' : '') +
+    (weight ? weight + ' ' : '') +
     fontSize(item) + 'px ' +
     fontFamily(item, quote);
 }

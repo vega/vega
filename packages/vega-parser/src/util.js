@@ -1,4 +1,4 @@
-import {isObject} from 'vega-util';
+import {error, hasOwnProperty, isObject, isString, stringValue} from 'vega-util';
 
 export function Entry(type, value, params, parent) {
   this.id = -1;
@@ -18,33 +18,9 @@ export function operator(value, params) {
 
 // -----
 
-export function ref(op) {
-  const ref = {$ref: op.id};
-  // if operator not yet registered, cache ref to resolve later
-  if (op.id < 0) (op.refs = op.refs || []).push(ref);
-  return ref;
-}
-
-export const tupleidRef = {
-  $tupleid: 1,
-  toString: function() { return ':_tupleid_:'; }
-};
-
-export function fieldRef(field, name) {
-  return name ? {$field: field, $name: name} : {$field: field};
-}
-
-export const keyFieldRef = fieldRef('key');
-
-export function compareRef(fields, orders) {
-  return {$compare: fields, $order: orders};
-}
-
-export function keyRef(fields, flat) {
-  const ref = {$key: fields};
-  if (flat) ref.$flat = true;
-  return ref;
-}
+export {
+  ref, tupleidRef, fieldRef, keyFieldRef, compareRef, keyRef
+} from './directives.js';
 
 // -----
 
@@ -59,6 +35,9 @@ export function sortKey(sort) {
 }
 
 export function aggrField(op, field) {
+  if (field && !field.signal && !isString(field)) {
+    error('Unsupported field: ' + stringValue(field));
+  }
   return (op && op.signal ? '$' + op.signal : op || '')
     + (op && field ? '_' : '')
     + (field && field.signal
@@ -88,7 +67,7 @@ export function isExpr(_) {
 export function hasSignal(_) {
   if (isSignal(_)) return true;
   if (isObject(_)) for (const key in _) {
-    if (hasSignal(_[key])) return true;
+    if (hasOwnProperty(_, key) && hasSignal(_[key])) return true;
   }
   return false;
 }

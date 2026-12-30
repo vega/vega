@@ -679,3 +679,50 @@ tape('Window computes sorted lag with a following frame', t => {
   ], 'lag uses the sorted partition independently of the frame');
   t.end();
 });
+
+tape('Window computes cume_dist and ntile for peers of the first row', t => {
+  const data = [
+    {v: 1}, {v: 1}, {v: 2}, {v: 3}
+  ];
+
+  var df = new Dataflow(),
+      col = df.add(Collect),
+      win = df.add(Window, {
+        sort: compare('v'),
+        ops: ['cume_dist', 'ntile'],
+        params: [null, 4],
+        as: ['cume_dist', 'ntile'],
+        pulse: col
+      }),
+      out = df.add(Collect, {pulse: win});
+
+  df.pulse(col, changeset().insert(data)).run();
+  const d = out.value;
+  t.deepEqual(d.map(_ => _.cume_dist), [0.5, 0.5, 0.75, 1]);
+  t.deepEqual(d.map(_ => _.ntile), [2, 2, 3, 4]);
+  t.end();
+});
+
+tape('Window handles built-in property names as group values and fields', t => {
+  const data = [
+    {k: '__proto__', toString: 2},
+    {k: '__proto__', toString: 3},
+    {k: 'constructor', toString: 5},
+    {k: 'toString', toString: 7}
+  ];
+
+  const df = new Dataflow(),
+        col = df.add(Collect),
+        win = df.add(Window, {
+          groupby: [field('k')],
+          fields: [field('toString')],
+          ops: ['sum'],
+          as: ['total'],
+          pulse: col
+        }),
+        out = df.add(Collect, {pulse: win});
+
+  df.pulse(col, changeset().insert(data)).run();
+  t.deepEqual(out.value.map(d => d.total), [2, 5, 5, 7]);
+  t.end();
+});

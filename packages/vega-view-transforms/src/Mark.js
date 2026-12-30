@@ -1,6 +1,6 @@
 import {Group} from './constants.js';
 import {Transform} from 'vega-dataflow';
-import {GroupItem, Item} from 'vega-scenegraph';
+import {GroupItem, Item, setGroupContext, setMarkSource} from 'vega-scenegraph';
 import {inherits} from 'vega-util';
 
 /**
@@ -22,9 +22,9 @@ inherits(Mark, Transform, {
     // acquire mark on first invocation, bind context and group
     if (!mark) {
       mark = pulse.dataflow.scenegraph().mark(_.markdef, lookup(_), _.index);
-      mark.group.context = _.context;
+      setGroupContext(mark.group, _.context);
       if (!_.context.group) _.context.group = mark.group;
-      mark.source = this.source; // point to upstream collector
+      setMarkSource(mark, this.source); // point to upstream collector
       mark.clip = _.clip;
       mark.interactive = _.interactive;
       this.value = mark;

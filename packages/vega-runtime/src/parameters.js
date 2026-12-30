@@ -1,3 +1,4 @@
+import {cloneLiteral} from './util.js';
 import {tupleid} from 'vega-dataflow';
 import {
   accessor, array, compare, error, field,
@@ -12,6 +13,7 @@ export default function parseParameters(spec, params) {
   const ctx = this;
 
   for (const key in spec) {
+    if (!hasOwnProperty(spec, key)) continue;
     const value = spec[key];
     params[key] = isArray(value)
       ? value.map(v => parseParameter(v, ctx, params))
@@ -34,11 +36,12 @@ function parseParameter(spec, ctx, params) {
     }
   }
 
-  return spec;
+  return cloneLiteral(spec);
 }
 
 /** Reference parsers. */
 var PARSERS = [
+  {key: '$value',    parse: getValue},
   {key: '$ref',      parse: getOperator},
   {key: '$key',      parse: getKey},
   {key: '$expr',     parse: getExpression},
@@ -51,6 +54,13 @@ var PARSERS = [
 ];
 
 /**
+ * Unwrap an explicit literal value.
+ */
+function getValue(_) {
+  return cloneLiteral(_.$value);
+}
+
+/**
  * Resolve an operator reference.
  */
 function getOperator(_, ctx) {
@@ -61,7 +71,7 @@ function getOperator(_, ctx) {
  * Resolve an expression reference.
  */
 function getExpression(_, ctx, params) {
-  if (_.$params) { // parse expression parameters
+  if (hasOwnProperty(_, '$params') && _.$params) { // parse expression parameters
     ctx.parseParameters(_.$params, params);
   }
   const k = 'e:' + _.$expr.code;
@@ -76,7 +86,7 @@ function getExpression(_, ctx, params) {
  */
 function getKey(_, ctx) {
   const k = 'k:' + _.$key + '_' + (!!_.$flat);
-  return ctx.fn[k] || (ctx.fn[k] = key(_.$key, _.$flat, ctx.expr.codegen));
+  return ctx.fn[k] || (ctx.fn[k] = key(_.$key, _.$flat));
 }
 
 /**
@@ -85,7 +95,7 @@ function getKey(_, ctx) {
 function getField(_, ctx) {
   if (!_.$field) return null;
   const k = 'f:' + _.$field + '_' + _.$name;
-  return ctx.fn[k] || (ctx.fn[k] = field(_.$field, _.$name, ctx.expr.codegen));
+  return ctx.fn[k] || (ctx.fn[k] = field(_.$field, _.$name));
 }
 
 /**
@@ -95,8 +105,8 @@ function getCompare(_, ctx) {
   // As of Vega 5.5.3, $tupleid sort is no longer used.
   // Keep here for now for backwards compatibility.
   const k = 'c:' + _.$compare + '_' + _.$order,
-        c = array(_.$compare).map(_ => (_ && _.$tupleid) ? tupleid : _);
-  return ctx.fn[k] || (ctx.fn[k] = compare(c, _.$order, ctx.expr.codegen));
+        c = array(_.$compare).map(_ => (isObject(_) && hasOwnProperty(_, '$tupleid') && _.$tupleid) ? tupleid : _);
+  return ctx.fn[k] || (ctx.fn[k] = compare(c, _.$order));
 }
 
 /**
@@ -107,6 +117,7 @@ function getEncode(_, ctx) {
         encode = {};
 
   for (const name in spec) {
+    if (!hasOwnProperty(spec, name)) continue;
     const enc = spec[name];
     encode[name] = accessor(ctx.encodeExpression(enc.$expr), enc.$fields);
     encode[name].output = enc.$output;

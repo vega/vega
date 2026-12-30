@@ -23,10 +23,10 @@ import watchPixelRatio from './watchPixelRatio.js';
 import {Dataflow, asyncCallback} from 'vega-dataflow';
 import {locale} from 'vega-format';
 import {
-  CanvasHandler, RenderType, Scenegraph, renderModule
+  CanvasHandler, RenderType, Scenegraph, renderModule, setMarkSource
 } from 'vega-scenegraph';
 import {
-  error, extend, hasOwnProperty, inherits, stringValue
+  error, extend, hasOwnProperty, inherits, registerBlockedInternal, stringValue
 } from 'vega-util';
 
 /**
@@ -44,6 +44,7 @@ export default function View(spec, options) {
   options = options || {};
 
   Dataflow.call(view);
+  registerBlockedInternal(view);
   if (options.loader) view.loader(options.loader);
   if (options.logger) view.logger(options.logger);
   if (options.logLevel != null) view.logLevel(options.logLevel);
@@ -86,7 +87,7 @@ export default function View(spec, options) {
 
   // initialize scenegraph
   if (ctx.root) ctx.root.set(root);
-  root.source = ctx.data.root.input;
+  setMarkSource(root, ctx.data.root.input);
   view.pulse(
     ctx.data.root.input,
     view.changeset().insert(root.items)

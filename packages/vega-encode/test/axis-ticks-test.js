@@ -1,7 +1,7 @@
 import tape from 'tape';
 import { Dataflow } from 'vega-dataflow';
 import * as vs from 'vega-scale';
-import { axisticks, scale } from '../index.js';
+import { axisticks, legendentries, scale } from '../index.js';
 
 /**
  * Build a linear scale node and an axisticks node backed by it, then run the
@@ -66,6 +66,38 @@ tape('AxisTicks single tick avoids division-by-zero', t => {
   t.equal(ticks.length, 1);
   t.equal(ticks[0].index,     0, 'single tick index is 0 (not NaN)');
   t.equal(ticks[0].tickIndex, 0, 'single tick tickIndex is 0');
+
+  t.end();
+});
+
+tape('AxisTicks and LegendEntries reject non-array values parameters', t => {
+  let calls = 0;
+  const bad = {
+    length: 1,
+    map: () => (++calls, []),
+    slice: () => (++calls, [])
+  };
+
+  for (const [name, ctor, pattern] of [
+    ['AxisTicks', axisticks, /Axis values must be an array/],
+    ['LegendEntries', legendentries, /Legend values must be an array/]
+  ]) {
+    const errors = [];
+    const df = new Dataflow();
+    df.error = e => errors.push(String(e));
+    const s = df.add(scale, { type: vs.Linear, domain: [0, 10], range: [0, 100] });
+    df.add(ctor, { scale: s, values: bad });
+    df.run();
+
+    t.equal(calls, 0, `${name} does not invoke methods on non-array values`);
+    t.ok(errors.some(e => pattern.test(e)), `${name} logs array validation error`);
+  }
+
+  const df = new Dataflow();
+  const s = df.add(scale, { type: vs.Linear, domain: [0, 10], range: [0, 100] });
+  const le = df.add(legendentries, { scale: s, values: [0, 5, 10] });
+  df.run();
+  t.equal(le.value.length, 3);
 
   t.end();
 });

@@ -58,8 +58,8 @@ Label.Definition = {
   params: [
     { name: 'size', type: 'number', array: true, length: 2, required: true },
     { name: 'sort', type: 'compare' },
-    { name: 'anchor', type: 'string', array: true, default: Anchors },
-    { name: 'offset', type: 'number', array: true, default: [1] },
+    { name: 'anchor', type: 'string', array: true, allowScalar: true, default: Anchors },
+    { name: 'offset', type: 'number', array: true, allowScalar: true, default: [1] },
     { name: 'padding', type: 'number', default: 0, null: true },
     { name: 'lineAnchor', type: 'string', values: ['start', 'end'], default: 'end' },
     { name: 'markIndex', type: 'number', default: 0 },
