@@ -39,6 +39,10 @@ For a basic setup allowing you to build Vega and run examples:
 
 This repository includes the Vega website and documentation in the `docs` folder. To launch the website locally, first run `bundle install` in the `docs` folder to install the necessary Jekyll libraries. Afterwards, use `npm run docs` to build the documentation and launch a local webserver. After launching, you can open [`http://127.0.0.1:4000/vega/`](http://127.0.0.1:4000/vega/) to see the website.
 
+## Linting
+
+Run `npm run lint` to check the repository with ESLint. To clear the local cache, run `npm exec -- del-cli .cache/eslint/.eslintcache` from the repository root. The next `npm run lint` runs a full check and rebuilds the cache.
+
 ## GitHub Actions workflows
 
 Pin external actions to a full commit SHA and include the exact release tag in a comment (`uses: owner/action@<sha> # vX.Y.Z`).
