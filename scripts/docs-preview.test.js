@@ -18,8 +18,6 @@ function script(step) {
 const select = script(deploy.jobs.deploy.steps.find(step => step.id === 'pr'));
 const pr = {
   number: 4629,
-  state: 'open',
-  base: {ref: 'main'},
   head: {repo: {id: 99}, ref: 'docs/heading-links-2760', sha: 'current'},
   labels: [{name: 'docs-preview'}]
 };
@@ -33,12 +31,12 @@ const run = {
 async function selection(prs, source = run) {
   const outputs = {};
   const github = {
-    rest: {pulls: {list: 'pulls.list'}},
-    paginate: async (method, options) => {
-      assert.equal(method, 'pulls.list');
+    rest: {pulls: {list: async options => {
       assert.equal(options.head, `${source.head_repository.owner.login}:${source.head_branch}`);
-      return prs;
-    }
+      assert.equal(options.base, 'main');
+      assert.equal(options.state, 'open');
+      return {data: prs};
+    }}}
   };
   await select(github, {setOutput: (key, value) => { outputs[key] = value; }}, {
     repo: {owner: 'vega', repo: 'vega'}, payload: {workflow_run: source}
@@ -47,19 +45,16 @@ async function selection(prs, source = run) {
 }
 
 test('publishes the matching fork or same-repository PR without workflow_run PR metadata', async () => {
-  assert.deepEqual(await selection([pr]), {number: 4629, publish: 'true'});
+  assert.deepEqual(await selection([pr]), {number: 4629});
   const sameRepo = {...pr, head: {...pr.head, repo: {id: 1}}};
   const sameRun = {...run, head_repository: {id: 1, owner: {login: 'vega'}}};
-  assert.deepEqual(await selection([sameRepo], sameRun), {number: 4629, publish: 'true'});
+  assert.deepEqual(await selection([sameRepo], sameRun), {number: 4629});
 });
 
-test('ignores closed, unlabelled, retargeted, stale, and unrelated PRs', async () => {
+test('ignores unlabelled, stale, and unrelated PRs', async () => {
   for (const candidate of [
-    {...pr, state: 'closed'},
     {...pr, labels: [{name: 'preview'}]},
-    {...pr, base: {ref: 'other'}},
     {...pr, head: {...pr.head, sha: 'newer'}},
-    {...pr, head: {...pr.head, ref: 'other'}},
     {...pr, head: {...pr.head, repo: {id: 100}}},
     {...pr, head: {...pr.head, repo: null}}
   ]) {
