@@ -2,6 +2,7 @@
 // Expressions and field paths only address string properties.
 export const MarkSource = Symbol.for('vega.markSource'),
              GroupContext = Symbol.for('vega.groupContext'),
+             CanvasSize = Symbol.for('vega.canvasSize'),
              SVGNode = Symbol.for('vega.svgNode'),
              LoadedImage = Symbol.for('vega.loadedImage');
 

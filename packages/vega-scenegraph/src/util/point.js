@@ -1,3 +1,5 @@
+import {CanvasSize} from '../internals.js';
+
 export default function(event, el) {
   if (el.getScreenCTM) {
     const p = ctmPoint(event, el.getScreenCTM());
@@ -20,14 +22,21 @@ export function ctmPoint(event, ctm) {
   ];
 }
 
-// map a client point to element coordinates using bounding rect geometry,
-// unscaling (bounding rect size over untransformed layout size) to
-// compensate for CSS transforms before subtracting layout-unit borders
-export function rectPoint(event, el, rect) {
+// Map scene coordinates to the viewport. CSS transforms also scale borders,
+// while the canvas scale factor only applies to the drawing area.
+export function rectTransform(el, rect) {
   const sx = el.offsetWidth ? rect.width / el.offsetWidth : 1,
-        sy = el.offsetHeight ? rect.height / el.offsetHeight : 1;
-  return [
-    (event.clientX - rect.left) / sx - (el.clientLeft || 0),
-    (event.clientY - rect.top) / sy - (el.clientTop || 0)
-  ];
+        sy = el.offsetHeight ? rect.height / el.offsetHeight : 1,
+        size = el[CanvasSize];
+  return {
+    left: rect.left + (el.clientLeft || 0) * sx,
+    top: rect.top + (el.clientTop || 0) * sy,
+    sx: size ? (size.width && sx * el.clientWidth / size.width) || size.scaleFactor : sx,
+    sy: size ? (size.height && sy * el.clientHeight / size.height) || size.scaleFactor : sy
+  };
+}
+
+export function rectPoint(event, el, rect) {
+  const {left, top, sx, sy} = rectTransform(el, rect);
+  return [(event.clientX - left) / sx, (event.clientY - top) / sy];
 }

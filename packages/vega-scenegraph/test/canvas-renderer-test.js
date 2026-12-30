@@ -3,7 +3,7 @@ import fs from 'fs';
 import {PNG} from 'pngjs';
 import blazediff from '@blazediff/core';
 import {loader} from 'vega-loader';
-import {Bounds, CanvasRenderer as Renderer, sceneFromJSON, sceneToJSON} from '../index.js';
+import {Bounds, CanvasHandler, CanvasRenderer as Renderer, point, sceneFromJSON, sceneToJSON} from '../index.js';
 import GENERATE from './resources/generate-tests.js';
 import jsdom from 'jsdom';
 import './__init__.js';
@@ -77,7 +77,7 @@ tape('CanvasRenderer should use DOM if available', t => {
   t.end();
 });
 
-tape('CanvasRenderer should update canvas style size when devicePixelRatio returns to 1', t => {
+tape('CanvasRenderer should resize with changes to scaleFactor and devicePixelRatio', t => {
   const dom = new jsdom.JSDOM();
   global.document = dom.window.document;
   global.window = dom.window;
@@ -94,11 +94,27 @@ tape('CanvasRenderer should update canvas style size when devicePixelRatio retur
   t.strictEqual(canvas.style.width, '450px');
   t.strictEqual(canvas.style.height, '300px');
 
+  r.resize(450, 300, [10, 5], 1.5);
+  t.strictEqual(canvas.width, 1350);
+  t.strictEqual(canvas.height, 900);
+  t.strictEqual(canvas.style.width, '675px');
+  t.strictEqual(canvas.style.height, '450px');
+  const {a, d, e, f} = r.context().getTransform();
+  t.deepEqual([a, d, e, f], [3, 3, 30, 15]);
+  t.deepEqual(point({clientX: 60, clientY: 30}, canvas), [40, 20]);
+
+  const handler = new CanvasHandler().initialize(document.body, [10, 5]);
+  const item = {bounds: new Bounds().set(20, 12, 32, 20), mark: {group: {x: 4, y: 3}}};
+  t.deepEqual(handler.getItemBoundingClientRect(item), {
+    x: 51, y: 30, width: 18, height: 12, left: 51, top: 30, right: 69, bottom: 42
+  });
+
   setDPR(1);
   r.resize(650, 400);
   t.strictEqual(canvas.width, 650);
   t.strictEqual(canvas.style.width, '650px');
   t.strictEqual(canvas.style.height, '400px');
+  t.deepEqual(point({clientX: 60, clientY: 30}, canvas), [60, 30]);
 
   delete global.document;
   delete global.window;

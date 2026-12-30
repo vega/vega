@@ -1,4 +1,5 @@
 import tape from 'tape';
+import {CanvasSize} from '../src/internals.js';
 import point, {ctmPoint, rectPoint} from '../src/util/point.js';
 
 function element(rect, props) {
@@ -25,6 +26,18 @@ tape('point compensates for CSS scale via rect vs offset size', t => {
   );
   t.deepEqual(point({clientX: 35, clientY: 30}, el), [50, 20]);
   t.deepEqual(point({clientX: 60, clientY: 45}, el), [100, 50]);
+  t.end();
+});
+
+tape('point preserves fractional canvas sizes when layout dimensions are rounded', t => {
+  const el = element(
+    {left: 0, top: 0, width: 50.5, height: 30},
+    {
+      offsetWidth: 51, clientWidth: 51, offsetHeight: 30, clientHeight: 30,
+      [CanvasSize]: {width: 101, height: 60, scaleFactor: 0.5}
+    }
+  );
+  t.deepEqual(point({clientX: 49.25, clientY: 8}, el), [98.5, 16]);
   t.end();
 });
 
