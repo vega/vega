@@ -2,6 +2,8 @@ import intersect from './intersect.js';
 import {Bounds} from 'vega-scenegraph';
 import {array} from 'vega-util';
 
+const slice = Array.prototype.slice;
+
 /**
  * Appends a new point to the lasso
  *
@@ -16,9 +18,12 @@ export function lassoAppend(lasso, x, y, minDist = 5) {
   const last = lasso[lasso.length - 1];
 
   // Add point to lasso if its the first point or distance to last point exceed minDist
-  return (last === undefined || Math.hypot(last[0] - x, last[1] - y) > minDist)
-  ? [...lasso, [x, y]]
-  : lasso;
+  if (last === undefined || Math.hypot(last[0] - x, last[1] - y) > minDist) {
+    const out = slice.call(lasso);
+    out.push([x, y]);
+    return out;
+  }
+  return lasso;
 }
 
 
@@ -29,13 +34,17 @@ export function lassoAppend(lasso, x, y, minDist = 5) {
  * @returns the svg path command that draws the lasso
  */
 export function lassoPath(lasso) {
-  return array(lasso).reduce((svg, [x, y], i) => {
-  return svg += i == 0
-    ? `M ${x},${y} `
-    : i === lasso.length - 1
-    ? ' Z'
-    : `L ${x},${y} `;
-  }, '');
+  const pts = array(lasso), n = pts.length;
+  let svg = '';
+  for (let i = 0; i < n; ++i) {
+    const pt = pts[i];
+    svg += i === 0
+      ? `M ${pt[0]},${pt[1]} `
+      : i === n - 1
+      ? ' Z'
+      : `L ${pt[0]},${pt[1]} `;
+  }
+  return svg;
 }
 
 
@@ -60,7 +69,9 @@ export function intersectLasso(markname, pixelLasso, unit) {
   );
 
   // Get bounding box around lasso
-  for (const [px, py] of pixelLasso) {
+  const pts = array(pixelLasso);
+  for (let i = 0, n = pts.length; i < n; ++i) {
+    const pt = pts[i], px = pt[0], py = pt[1];
     if (px < bb.x1) bb.x1 = px;
     if (px > bb.x2) bb.x2 = px;
     if (py < bb.y1) bb.y1 = py;
@@ -75,7 +86,7 @@ export function intersectLasso(markname, pixelLasso, unit) {
     mark);
 
   // Check every point against the lasso
-  return intersection.filter(tuple => pointInPolygon(tuple.x, tuple.y, pixelLasso));
+  return intersection.filter(tuple => pointInPolygon(tuple.x, tuple.y, pts));
 }
 
 

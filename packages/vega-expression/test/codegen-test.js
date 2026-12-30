@@ -359,3 +359,136 @@ tape('Codegen rejects then as an object key', t => {
 
   t.end();
 });
+
+tape('Codegen rejects toJSON as an object key', t => {
+  const codegen = vega.codegenExpression({ globalvar: 'global' });
+  const compile = str => () => codegen(vega.parseExpression(str));
+
+  // `toJSON` is not an Object.prototype member, so it is not covered by the
+  // derived set and is listed explicitly. It is rejected quoted and unquoted alike.
+  t.throws(compile('{toJSON: 1}'), /Illegal property/);
+  t.throws(compile('{"toJSON": 1}'), /Illegal property/);
+
+  // Also rejected when it is not the first key.
+  t.throws(compile('{a: 1, toJSON: 2}'), /Illegal property/);
+
+  // Similarly named keys are unaffected.
+  t.doesNotThrow(compile('{toJSON_: 1}'));
+  t.doesNotThrow(compile('{tojson: 1}'));
+
+  t.end();
+});
+
+tape('Codegen guards test(), regexp(), and split() against non-RegExp objects', t => {
+  const codegen = vega.codegenExpression({ allowed: ['datum'], globalvar: 'global' });
+  const run = (expr, datum) => Function('datum', 'global', 'return (' + codegen(vega.parseExpression(expr)).code + ')')(datum, {});
+
+  let called = 0;
+  const spy = () => { ++called; return null; };
+  const fake = Object.assign(Object.create(RegExp.prototype), { exec: spy });
+  const spoof = { [Symbol.toStringTag]: 'RegExp', [Symbol.match]: true, exec: spy, source: { toString: spy }, flags: '' };
+  const real = Object.assign(/a/, { exec: spy });
+  const datum = { fake, spoof, real, badFlags: { toString: spy } };
+
+  for (const expr of [
+    'test(datum.fake, "x")', 'test(datum.spoof, "x")',
+    'regexp(datum.fake)', 'regexp(datum.spoof)', 'regexp("a", datum.badFlags)',
+    'split("a b", datum.fake)', 'split("a b", datum.spoof)'
+  ]) t.throws(() => run(expr, datum));
+
+  t.equal(run('test(datum.real, "cat")', datum), true);
+  t.equal(run('test(regexp(datum.real), "cat")', datum), true);
+  t.deepEqual(run('split("bab", datum.real)', datum), ['b', 'b']);
+  t.equal(run('test("ain", "spain")', datum), true);
+  t.deepEqual(run('split("a,b;c", /[,;]/)', datum), ['a', 'b', 'c']);
+  t.equal(called, 0);
+  t.end();
+});
+
+tape('Parser preserves quoted prototype-member names as literals', t => {
+  for (const name of ['constructor', 'toString', 'valueOf', 'hasOwnProperty']) {
+    const ast = vega.parseExpression(`'${name}'`);
+    t.equal(ast.type, 'Literal', `'${name}' parses as a Literal`);
+    t.equal(ast.value, name, `'${name}' keeps its string value`);
+  }
+  t.equal(vega.parseExpression('if(true,1,2)').type, 'CallExpression', 'if() still parses');
+  t.end();
+});
+
+tape('Codegen wraps member and non-builtin call reads when guard is configured', t => {
+  const codegen = vega.codegenExpression({
+    allowed: ['datum'],
+    fieldvar: 'datum',
+    globalvar: id => `_[${JSON.stringify('$' + id)}]`,
+    guard: 'this._v',
+    functions: cg => Object.assign(vega.functions(cg), {probe: 'this.probe', ext: 'helpers.ext'})
+  });
+  const cases = [
+    ['dot member', 'datum.a', 'this._v(datum.a)', ['a']],
+    ['computed member', 'datum["a"]', 'this._v(datum["a"])', ['a']],
+    ['nested member', 'datum.a.b', 'this._v(this._v(datum.a).b)', ['a']],
+    ['global read', 'sig + 1', '(_["$sig"] + 1)', []],
+    ['context call', 'probe(1)', 'this._v(this.probe(1))', []],
+    ['custom prefix call', 'ext(1)', 'this._v(helpers.ext(1))', []],
+    ['built-in call', 'abs(-2)', 'Math.abs((-2))', []]
+  ];
+  for (const [label, expr, expectedCode, expectedFields] of cases) {
+    const out = codegen(vega.parseExpression(expr));
+    t.equal(out.code, expectedCode, `${label} code`);
+    t.deepEqual(out.fields, expectedFields, `${label} fields`);
+  }
+  t.end();
+});
+
+tape('Codegen retains identifier checks and clean state after failed expressions', t => {
+  const make = () => vega.codegenExpression({
+    allowed: ['datum'],
+    forbidden: ['_'],
+    fieldvar: 'datum',
+    globalvar: id => `global["${id}"]`
+  });
+
+  // Throw while visiting a Property key
+  const cg1 = make();
+  t.throws(() => cg1({
+    type: 'ObjectExpression',
+    properties: [{type: 'Property', key: {type: 'UnsupportedNode'}, value: {type: 'Literal', raw: '1'}}]
+  }), /Unsupported type/);
+  const r1 = cg1(vega.parseExpression('foo'));
+  t.equal(r1.code, 'global["foo"]', 'rewrites identifier after Property error');
+  t.deepEqual(r1.globals, ['foo'], 'records global after Property error');
+  t.throws(() => cg1(vega.parseExpression('_')), /Illegal identifier/, 'still rejects forbidden id after Property error');
+
+  // Throw while visiting a MemberExpression property
+  const cg2 = make();
+  t.throws(() => cg2({
+    type: 'MemberExpression',
+    computed: false,
+    object: {type: 'Identifier', name: 'datum'},
+    property: {type: 'UnsupportedNode'}
+  }), /Unsupported type/);
+  const r2 = cg2(vega.parseExpression('bar'));
+  t.equal(r2.code, 'global["bar"]', 'rewrites identifier after MemberExpression error');
+  t.deepEqual(r2.globals, ['bar'], 'records global after MemberExpression error');
+  t.deepEqual(r2.fields, [], 'does not retain stale fields after MemberExpression error');
+  t.throws(() => cg2(vega.parseExpression('_')), /Illegal identifier/, 'still rejects forbidden id after MemberExpression error');
+
+  // Throw mid-expression after recording globals and fields
+  const cg3 = make();
+  t.throws(() => cg3({
+    type: 'BinaryExpression',
+    operator: '+',
+    left: vega.parseExpression('sig + datum.a'),
+    right: {type: 'UnsupportedNode'}
+  }), /Unsupported type/);
+  const r3 = cg3(vega.parseExpression('1'));
+  t.equal(r3.code, '1');
+  t.deepEqual(r3.globals, [], 'resets globals after failed expression');
+  t.deepEqual(r3.fields, [], 'resets fields after failed expression');
+
+  // Controls: property names matching forbidden/constant identifiers stay literal
+  t.equal(cg3(vega.parseExpression('datum.PI')).code, 'datum.PI');
+  t.equal(cg3(vega.parseExpression('datum._')).code, 'datum._');
+  t.equal(cg3(vega.parseExpression('{PI: 1, _: foo, "b": 2}')).code, '{PI:1,_:global["foo"],"b":2}');
+  t.end();
+});

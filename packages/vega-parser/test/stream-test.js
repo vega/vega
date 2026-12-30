@@ -71,7 +71,7 @@ tape('Parser parses stream definitions', t => {
   t.deepEqual(scope.streams[1], {
     id: dom,
     stream: 1,
-    filter: {code: 'event.metaKey'},
+    filter: {code: 'this._v(event.metaKey)'},
     throttle: 1,
     debounce: 2
   });
@@ -86,7 +86,7 @@ tape('Parser parses stream definitions', t => {
     id: view,
     stream: 3,
     filter: {
-      code: "(event.shiftKey&&((event.item&&(event.item.mark.marktype === 'rect'))&&(event.item.mark.name === 'foo')))"
+      code: "(this._v(event.shiftKey)&&((this._v(event.item)&&(this._v(this._v(this._v(event.item).mark).marktype) === 'rect'))&&(this._v(this._v(this._v(event.item).mark).name) === 'foo')))"
     },
     throttle: 3,
     debounce: 4

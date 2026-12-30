@@ -1,7 +1,17 @@
-import {isDate} from 'vega-util';
+import {error, isDate, isPlainData} from 'vega-util';
 
 const TUPLE_ID_KEY = Symbol('vega_id');
+// Brand for scenegraph items. Registering through Symbol.for keeps
+// independently loaded package copies on the same value.
+export const SCENEGRAPH_ITEM = Symbol.for('vega_scenegraph_item');
 let TUPLE_ID = 1;
+
+function isPlainTuple(v) {
+  // Root group item is ingested once during View init before it has a tuple id.
+  // Reject scenegraph items on any later ingest.
+  if (tupleid(v) && v[SCENEGRAPH_ITEM]) return false;
+  return isPlainData(v);
+}
 
 /**
  * Resets the internal tuple id counter to one.
@@ -49,7 +59,15 @@ function setid(t, id) {
  * @return {object} The ingested data tuple.
  */
 export function ingest(datum) {
-  const t = (datum === Object(datum) && !isDate(datum)) ? datum : {data: datum};
+  let t;
+  if (datum === Object(datum) && !isDate(datum)) {
+    if (!isPlainTuple(datum)) {
+      error('Data tuples must be plain objects or arrays.');
+    }
+    t = datum;
+  } else {
+    t = {data: datum};
+  }
   return tupleid(t) ? t : setid(t, TUPLE_ID++);
 }
 

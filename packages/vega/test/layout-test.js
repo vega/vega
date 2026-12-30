@@ -47,3 +47,30 @@ tape('Symbol legend layout rounds up fractional entry heights', async t => {
   }
   t.end();
 });
+
+tape('Axis layout includes the domain stroke without ticks or labels', async t => {
+  const spec = {
+    width: 100, height: 50, padding: 0,
+    scales: [
+      {name: 'x', domain: [0, 1], range: 'width'},
+      {name: 'y', domain: [0, 1], range: 'height'}
+    ],
+    axes: [
+      {scale: 'x', orient: 'bottom', ticks: false, labels: false},
+      {scale: 'y', orient: 'right', ticks: false, labels: false, domainWidth: 4}
+    ]
+  };
+  const view = new vega.View(vega.parse(spec), {renderer: 'none'});
+  try {
+    await view.runAsync();
+    for (const axis of view.scenegraph().root.items[0].items) {
+      const group = axis.items[0];
+      const domain = group.items.find(mark => mark.role === 'axis-domain');
+      const stroke = domain.bounds.clone().translate(group.x, group.y);
+      t.ok(axis.bounds.encloses(stroke), group.orient);
+    }
+  } finally {
+    view.finalize();
+  }
+  t.end();
+});

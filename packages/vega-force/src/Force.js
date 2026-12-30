@@ -1,7 +1,7 @@
 import {Transform} from 'vega-dataflow';
 import {
   accessorFields, array, error, hasOwnProperty,
-  inherits, isFunction
+  inherits, isArray, isFunction, isPrototypeOrBuiltin
 } from 'vega-util';
 import {
   forceCenter, forceCollide, forceLink,
@@ -12,10 +12,60 @@ const ForceMap = {
   center: forceCenter,
   collide: forceCollide,
   nbody: forceManyBody,
-  link: forceLink,
+  link: checkedLink,
   x: forceX,
   y: forceY
 };
+
+// d3 writes to each link when it is set and to the ends of each link later on
+const BATCH = Symbol('batch');
+
+function validateLinks(list) {
+  for (let i = 0, n = list.length, l; i < n; ++i) {
+    l = list[i];
+    if (l == null || typeof l !== 'object' || isPrototypeOrBuiltin(l)) {
+      error('Links must be an array of data objects.');
+    }
+    if (isPrototypeOrBuiltin(l.source) || isPrototypeOrBuiltin(l.target)) {
+      error('Link ends must be nodes.');
+    }
+  }
+}
+
+function setBatch(sim, value) {
+  for (let i = 0, n = sim.numForces || 0, f; i < n; ++i) {
+    if ((f = sim.force(Forces + i)) && BATCH in f) f[BATCH] = value;
+  }
+}
+
+function checkedLink() {
+  const link = forceLink(),
+        links = link.links,
+        init = link.initialize;
+
+  const force = Object.assign(alpha => {
+    if (!force[BATCH]) validateLinks(links());
+    link(alpha);
+  }, link);
+  force[BATCH] = false;
+
+  force.links = function(_) {
+    if (!arguments.length) return links();
+    if (!isArray(_) || isPrototypeOrBuiltin(_)) {
+      error('Links must be an array of data objects.');
+    }
+    validateLinks(_);
+    links(_);
+    return force;
+  };
+
+  force.initialize = function(...args) {
+    validateLinks(links());
+    init(...args);
+  };
+
+  return force;
+}
 
 const Forces = 'forces',
       ForceParams = [
@@ -138,7 +188,18 @@ inherits(Force, Transform, {
         .alphaDecay(1 - Math.pow(sim.alphaMin(), 1 / iters));
 
       if (_.static) {
-        for (sim.stop(); --iters >= 0;) sim.tick();
+        sim.stop();
+        if (iters > 0) {
+          // Validate link ends on the first tick, then skip redundant scans
+          // during the synchronous batch where no expressions run between ticks.
+          sim.tick();
+          setBatch(sim, true);
+          try {
+            while (--iters > 0) sim.tick();
+          } finally {
+            setBatch(sim, false);
+          }
+        }
       } else {
         if (sim.stopped()) sim.restart();
         if (!change) return pulse.StopPropagation; // defer to sim ticks

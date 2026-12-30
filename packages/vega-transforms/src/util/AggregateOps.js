@@ -1,4 +1,4 @@
-import {extend, identity} from 'vega-util';
+import {error, extend, hasOwnProperty, identity, setProperty} from 'vega-util';
 
 export function measureName(op, field, as) {
   return as || (op + (!field ? '' : '_' + field));
@@ -147,7 +147,7 @@ function measure(key, value) {
     name: key,
     aggregate_param: aggregate_param,
     out: out || key
-  }, base_op, value);
+  }, base_op, value, value.req && {req: value.req.slice()});
 }
 
 [...ValidAggregateOps, '__count__'].forEach(key => {
@@ -155,6 +155,7 @@ function measure(key, value) {
 });
 
 export function createMeasure(op, param, name) {
+  if (!hasOwnProperty(AggregateOps, op)) error('Unrecognized aggregate op: ' + op);
   return AggregateOps[op](name, param);
 }
 
@@ -198,7 +199,7 @@ function rem(v, t) {
 }
 
 function set(t) {
-  this._out.forEach(op => t[op.out] = op.value(this));
+  this._out.forEach(op => setProperty(t, op.out, op.value(this)));
   return t;
 }
 

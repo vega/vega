@@ -440,7 +440,7 @@ This example customizes the layout of legends with *orient* value `"bottom"`, st
         "anchor": "middle",
         "direction": "vertical",
         "center": true,
-        "margin": 2,
+        "margin": 2
       }
     }
   }

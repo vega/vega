@@ -46,6 +46,7 @@ export async function request(url, format) {
       data = df.parse(data, format);
     } catch (err) {
       status = -2;
+      data = null;
       df.warn('Data ingestion failed', url, err);
     }
   } catch (err) {

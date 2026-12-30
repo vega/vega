@@ -68,6 +68,79 @@ tape('Pivot pivots values', t => {
   t.end();
 });
 
+tape('Pivot aggregates dates with the same column name across groups', t => {
+  const date = new Date(2025, 3, 1),
+        next = new Date(2025, 3, 2),
+        item = {dept: 'B', date: new Date(+date), units: 8},
+        df = new Dataflow(),
+        input = df.add(Collect),
+        pivot = df.add(Pivot, {
+          groupby: [field('dept')],
+          field: field('date'),
+          value: field('units'),
+          pulse: input
+        }),
+        out = df.add(Collect, {pulse: pivot});
+
+  df.pulse(input, changeset().insert([
+    {dept: 'A', date, units: 3},
+    {dept: 'A', date: new Date(+date), units: 5},
+    {dept: 'B', date: next, units: 2},
+    item
+  ])).run();
+
+  t.equal(out.value[0][date], 8);
+  t.equal(out.value[1][date], 8);
+
+  df.pulse(input, changeset().modify(item, 'date', new Date(+next))).run();
+  t.equal(out.value[1][date], undefined);
+  t.equal(out.value[1][next], 10);
+  t.end();
+});
+
+tape('Pivot uses the first raw key to apply the limit', t => {
+  const df = new Dataflow(),
+        input = df.add(Collect),
+        pivot = df.add(Pivot, {
+          field: field('code'),
+          value: field('units'),
+          limit: 1,
+          pulse: input
+        }),
+        out = df.add(Collect, {pulse: pivot});
+
+  df.pulse(input, changeset().insert([
+    {code: 2, units: 3},
+    {code: '2', units: 5},
+    {code: '10', units: 1}
+  ])).run();
+
+  t.equal(out.value[0][2], 8);
+  t.equal(out.value[0][10], undefined);
+  t.end();
+});
+
+tape('Pivot finds columns by their output name', t => {
+  const code = value => ({valueOf: () => value, toString: () => 'code'}),
+        df = new Dataflow(),
+        input = df.add(Collect),
+        pivot = df.add(Pivot, {
+          field: field('code'),
+          value: field('units'),
+          pulse: input
+        }),
+        out = df.add(Collect, {pulse: pivot});
+
+  df.pulse(input, changeset().insert([
+    {code: code(1), units: 3},
+    {code: code(2), units: 5}
+  ])).run();
+
+  t.equal(out.value[0][1], 3);
+  t.equal(out.value[0][2], 5);
+  t.end();
+});
+
 tape('Pivot pivots values within limit', t => {
   const data = [
     {a:'A', b:'u', c:1},
@@ -136,5 +209,28 @@ tape('Pivot handles count aggregate', t => {
   t.equal(d[2].u, 1);
   t.equal(d[2].v, 0);
 
+  t.end();
+});
+
+tape('Pivot keeps columns named after Object.prototype properties', t => {
+  const data = [
+    {a: 'A', b: 'constructor', c: 1},
+    {a: 'A', b: 'toString', c: 2},
+    {a: 'A', b: '__proto__', c: 3}
+  ];
+
+  const df = new Dataflow(),
+        c0 = df.add(Collect),
+        pd = df.add(Pivot, {groupby: [field('a')], field: field('b'), op: 'argmin', value: field('c'), pulse: c0}),
+        out = df.add(Collect, {pulse: pd});
+
+  df.pulse(c0, changeset().insert(data)).run();
+  t.equal(out.value.length, 1);
+  const row = out.value[0];
+  t.equal(Object.getPrototypeOf(row), Object.prototype, 'does not replace tuple prototype');
+  t.ok(Object.hasOwn(row, '__proto__'), '__proto__ is stored as an own property');
+  t.equal(row.constructor.c, 1);
+  t.equal(row.toString.c, 2);
+  t.equal(Object.getOwnPropertyDescriptor(row, '__proto__').value.c, 3);
   t.end();
 });

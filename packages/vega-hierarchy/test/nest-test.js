@@ -84,6 +84,20 @@ tape('Nest tuples', t => {
   t.end();
 });
 
+tape('Nest does not use a values field of the input data', t => {
+  const inner = {id: 'B'},
+        data = {id: 'A', job: 'Doctor', values: [inner]},
+        df = new Dataflow(),
+        collect = df.add(Collect),
+        nest = df.add(Nest, { keys: [field('job')], generate: true, pulse: collect }),
+        out = df.add(Collect, { pulse: nest });
+
+  df.pulse(collect, changeset().insert([data])).run();
+  t.deepEqual(out.value.root.leaves().map(node => node.data), [data]);
+  t.deepEqual(out.value.map(d => d.key), [undefined, undefined, 'Doctor']);
+  t.end();
+});
+
 tape('Nest empty data', t => {
   // Setup nest aggregation
   const df = new Dataflow(),
@@ -97,5 +111,22 @@ tape('Nest empty data', t => {
   t.equal(root.children, undefined);
   t.deepEqual(root.lookup, {});
 
+  t.end();
+});
+
+tape('Nest handles Object.prototype property names as keys', t => {
+  const data = [
+    {id: 1, job: '__proto__'},
+    {id: 2, job: 'constructor'},
+    {id: 3, job: 'toString'}
+  ];
+  const df = new Dataflow(),
+        collect = df.add(Collect),
+        nest = df.add(Nest, {keys: [field('job')], generate: true, pulse: collect}),
+        out = df.add(Collect, {pulse: nest});
+
+  df.pulse(collect, changeset().insert(data)).run();
+  const keys = out.value.root.children.map(n => n.data.key).sort();
+  t.deepEqual(keys, ['__proto__', 'constructor', 'toString']);
   t.end();
 });

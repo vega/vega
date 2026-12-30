@@ -1,6 +1,6 @@
 import eventExtend from './events-extend.js';
 import observeContainer from './observeContainer.js';
-import {EventStream} from 'vega-dataflow';
+import {createEventStream} from 'vega-dataflow';
 import {array, extend, isArray, isObject, toSet} from 'vega-util';
 
 const VIEW = 'view',
@@ -70,7 +70,7 @@ function permit(view, key, type) {
  */
 export function events(source, type, filter) {
   var view = this,
-      s = new EventStream(filter),
+      s = createEventStream(view, filter),
       send = function(e, item) {
         view.runAsync(null, () => {
           if (source === VIEW && prevent(view, type)) {
