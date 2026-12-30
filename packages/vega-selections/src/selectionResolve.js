@@ -1,8 +1,9 @@
 import {intersection, union} from 'd3-array';
-import {array, isString, toNumber} from 'vega-util';
+import {array, isArray, isString, toNumber} from 'vega-util';
 import {$selectionId, And, Or, SelectionId, Union, VlMulti, VlPoint} from './util.js';
 
 const { filter, includes, map, push, slice } = Array.prototype;
+const IndexThreshold = 256;
 
 // Use null-prototype maps for dataset-keyed selection store lookups.
 const dict = () => Object.create(null);
@@ -27,6 +28,8 @@ export function selectionResolve(name, op, isMulti, vl5) {
     entry, fields, values, unit, field, value, res, resUnit, type, union,
     n = entries.length, i = 0, j, m;
 
+  const indexes = n > IndexThreshold ? new Map() : null;
+
   // First union all entries within the same unit.
   for (; i < n; ++i) {
     entry = entries[i];
@@ -40,8 +43,14 @@ export function selectionResolve(name, op, isMulti, vl5) {
         res = resolved[field.field] || (resolved[field.field] = dict());
         resUnit = res[unit] || (res[unit] = []);
         types[field.field] = type = isString(field.type) ? field.type.charAt(0) : '';
-        union = ops[`${type}_union`];
-        res[unit] = union(resUnit, array(values[j]));
+        value = values[j];
+        if (indexes && type === 'E' && value != null && !isArray(value)) {
+          res[unit] = unionPoint(resUnit, value, indexes);
+        } else {
+          if (type !== 'E' || value != null) indexes?.delete(resUnit);
+          union = ops[`${type}_union`];
+          res[unit] = union(resUnit, array(value));
+        }
       }
 
       // If the same multi-selection is repeated over views and projected over
@@ -89,6 +98,25 @@ export function selectionResolve(name, op, isMulti, vl5) {
   }
 
   return {...resolved};
+}
+
+function unionPoint(base, value, indexes) {
+  // Only arrays created here are eligible. A store array can customize its slice result.
+  if (!base.length) {
+    base = [value];
+    indexes.set(base, null);
+    return base;
+  }
+
+  const seen = indexes.get(base);
+  if (seen ? !seen.has(value) : !includes.call(base, value)) {
+    push.call(base, value);
+    if (seen) seen.add(value);
+    else if (seen === null && base.length === IndexThreshold) {
+      indexes.set(base, new Set(base));
+    }
+  }
+  return base;
 }
 
 var ops = Object.assign(dict(), {

@@ -40,6 +40,64 @@ tape('selectionResolve does not change the values of the store', t => {
   t.end();
 });
 
+function station(value, unit = 'layer', type = 'E') {
+  return {unit, fields: [{field: 'station', type}], values: [value]};
+}
+
+tape('selectionResolve preserves point values and occurrences in large unions', t => {
+  const a = new Date(0), b = new Date(0);
+  const values = Array.from({length: 256}, (_, i) => i + 1);
+  const store = [
+    ...values.map(v => station(v)),
+    station(1), station(null), station(NaN), station(NaN), station(a), station(b), station(a),
+    station(-0), station(0), station([NaN, 1, b, 0, -1], 'other')
+  ];
+
+  const result = resolve(store, 'union', true, true);
+  t.deepEqual(result.station, [...values, NaN, a, b, -0, -1]);
+  t.equal(result.station.at(-3), b);
+  t.ok(Object.is(result.station.at(-2), -0));
+  t.deepEqual(result.vlPoint.or, store.map(e => ({station: e.values[0]})));
+  t.deepEqual(resolve(store, 'intersect').station, [1, NaN, b, -0]);
+  t.end();
+});
+
+tape('selectionResolve tracks values replaced by a range after a large point union', t => {
+  const values = Array.from({length: 256}, (_, i) => i);
+  const store = values.map(v => station(v));
+  store.push(station([-1, 256], 'layer', 'R'), station(-1), station(0), station(1), station(256));
+
+  t.deepEqual(resolve(store).station, [-1, 256, ...values.slice(2), 0, 1]);
+  t.end();
+});
+
+tape('selectionResolve preserves duplicates and custom setters in an initial array', t => {
+  class CustomArray extends Array {
+    set 256(value) { Object.defineProperty(this, 256, {value: 2 * value}); }
+  }
+  const first = Object.freeze(CustomArray.of(0, 0));
+  const values = Array.from({length: 254}, (_, i) => i + 1);
+  const store = [station(first), ...values.map(v => station(v)), station(256), station(256)];
+
+  t.deepEqual([...resolve(store).station], [0, 0, ...values, 512, 256]);
+  t.end();
+});
+
+tape('selectionResolve tracks the value returned by a getter on append', t => {
+  const p = {}, q = {};
+  const values = [p, p, q];
+  let reads = 0;
+  Object.defineProperty(values, 0, {get: () => reads++ ? q : p});
+
+  const store = Array.from({length: 256}, (_, i) => station(i));
+  store.push(station(values), station(p), station(q));
+  const result = resolve(store).station;
+  t.equal(result.length, 258);
+  t.equal(result[256], q);
+  t.equal(result[257], p);
+  t.end();
+});
+
 tape('selectionResolve isolates Object.prototype field and unit names', t => {
   const fields = [...PROTO_KEYS, 'cat'].map(field => ({field, type: 'E'}));
   const makeStore = () => [
