@@ -108,6 +108,34 @@ tape('Stack stacks negative values', t => {
   t.end();
 });
 
+tape('Stack treats missing values as zero for each offset', t => {
+  const expected = {
+    zero: [[0, 1], [1, 1], [1, 4], [0, 6]],
+    center: [[1, 2], [2, 2], [2, 5], [0, 6]],
+    normalize: [[0, 0.25], [0.25, 0.25], [0.25, 1], [0, 1]]
+  };
+
+  for (const offset of Object.keys(expected)) {
+    const df = new Dataflow(),
+          c0 = df.add(Collect);
+    df.add(Stack, {
+      groupby: [field('key')],
+      field: field('value'),
+      offset,
+      pulse: c0
+    });
+
+    df.pulse(c0, changeset().insert([
+      {key: 'a', value: 1},
+      {key: 'a'},
+      {key: 'a', value: 3},
+      {key: 'b', value: 6}
+    ])).run();
+    t.deepEqual(c0.value.map(d => [d.y0, d.y1]), expected[offset], offset);
+  }
+  t.end();
+});
+
 tape('Stack stacks coerced string values', t => {
   const data = [
     {key: 'a', value: '1'},
