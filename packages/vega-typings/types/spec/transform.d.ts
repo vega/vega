@@ -69,6 +69,8 @@ export type Transforms =
   | RegressionTransform
   | ResolveFilterTransform
   | SampleTransform
+  | SankeyLinksTransform
+  | SankeyTransform
   | SequenceTransform
   | StackTransform
   | StratifyTransform
@@ -619,6 +621,30 @@ export interface SampleTransform {
   type: 'sample';
   size: number | SignalRef;
 }
+
+export interface SankeyLinksTransform {
+  type: 'sankeylinks';
+  layout: SignalRef;
+  as?: Vector5<string | SignalRef> | SignalRef;
+}
+
+export interface SankeyTransform {
+  type: 'sankey';
+  signal?: string;
+  links: DataName;
+  id: FieldRef;
+  source?: FieldRef;
+  target?: FieldRef;
+  value?: FieldRef;
+  size: Vector2<number | SignalRef> | SignalRef;
+  nodeWidth?: number | SignalRef;
+  nodePadding?: number | SignalRef;
+  align?: SankeyAlign | SignalRef;
+  iterations?: number | SignalRef;
+  sort?: Compare;
+  as?: Vector5<string | SignalRef> | SignalRef;
+}
+export type SankeyAlign = 'left' | 'right' | 'center' | 'justify';
 
 export interface SequenceTransform {
   type: 'sequence';
