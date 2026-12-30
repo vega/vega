@@ -265,8 +265,12 @@ inherits(CrossFilter, Transform, {
         if (!_.modified('query', q)) continue;
         mask |= dims[q].one;
         this.incrementAll(dims[q], query[q], stamp, output.add);
-        output.rem = output.add; // duplicate add/rem for downstream resolve
       }
+      // duplicate add/rem for downstream resolve, keeping any removals
+      // already recorded during this pulse
+      output.rem = output.rem.length
+        ? output.rem.concat(output.add)
+        : output.add;
     }
 
     return mask;
