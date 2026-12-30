@@ -6,6 +6,7 @@ import {inherits} from 'vega-util';
  * Flattens array-typed field values into new data objects.
  * If multiple fields are specified, they are treated as parallel arrays,
  * with output values included for each matching index (or null if missing).
+ * A null or undefined field value is treated as an empty array.
  * @constructor
  * @param {object} params - The parameters for this operator.
  * @param {Array<function(object): *>} params.fields - An array of field
@@ -43,7 +44,7 @@ inherits(Flatten, Transform, {
 
     // generate flattened tuples
     pulse.visit(pulse.SOURCE, t => {
-      const arrays = fields.map(f => f(t)),
+      const arrays = fields.map(f => f(t) || []),
             maxlen = arrays.reduce((l, a) => Math.max(l, a.length), 0);
       let i = 0, j, d, v;
 
