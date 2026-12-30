@@ -71,7 +71,7 @@ jobs:
         run: npm ci --prefer-offline
 
       - name: Test release and CI scripts
-        run: node --test scripts/release/release.test.js scripts/bundle-size.test.js
+        run: node --test scripts/release/release.test.js scripts/bundle-size.test.js scripts/docs-preview.test.js
 
       - name: Check release versions
         if: startsWith(github.head_ref, 'release-v')
@@ -162,6 +162,15 @@ jobs:
         if: ${{ !inputs.node_versions }}
         run: npm run typecheck
 
+      - name: Cache ESLint results
+        if: ${{ !inputs.node_versions }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/.eslintcache
+          # Save per commit and restore the latest compatible cache.
+          key: eslint-${{ runner.os }}-${{ matrix.node }}-${{ hashFiles('eslint.config.js', 'package.json', 'package-lock.json') }}-${{ github.sha }}
+          restore-keys: eslint-${{ runner.os }}-${{ matrix.node }}-${{ hashFiles('eslint.config.js', 'package.json', 'package-lock.json') }}-
+
       - name: Lint
         if: ${{ !inputs.node_versions }}
-        run: npm run lint
+        run: npm run lint -- --cache-location "$RUNNER_TEMP/.eslintcache"
