@@ -55,11 +55,6 @@ inherits(ResolveFilter, Transform, {
 
     if (!(mask & (mask-1))) { // only one filter changed
       output.filter(output.ADD, pass);
-      output.filter(output.REM, k =>
-        (curr[k] & ignore) === mask
-          || (curr[k] === bitmap.all() && (prev[k] & ignore) === 0)
-          ? data[k]
-          : null);
 
     } else { // multiple filters changed
       output.filter(output.ADD, k => {
@@ -67,12 +62,12 @@ inherits(ResolveFilter, Transform, {
               f = !c && (c ^ (prev[k] & ignore));
         return f ? data[k] : null;
       });
-      output.filter(output.REM, k => {
-        const c = curr[k] & ignore,
-              f = c && !(c ^ (c ^ (prev[k] & ignore)));
-        return f ? data[k] : null;
-      });
     }
+
+    // remove tuples that passed before but no longer do
+    // this includes tuples deleted upstream, which fail every filter
+    output.filter(output.REM, k =>
+      (curr[k] & ignore) && !(prev[k] & ignore) ? data[k] : null);
 
     // add filter to source data in case of reflow...
     return output.filter(output.SOURCE, t => pass(t._index));

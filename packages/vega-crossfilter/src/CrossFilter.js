@@ -265,8 +265,12 @@ inherits(CrossFilter, Transform, {
         if (!_.modified('query', q)) continue;
         mask |= dims[q].one;
         this.incrementAll(dims[q], query[q], stamp, output.add);
-        output.rem = output.add; // duplicate add/rem for downstream resolve
       }
+      // duplicate add/rem for downstream resolve, keeping any removals
+      // already recorded during this pulse
+      output.rem = output.rem.length
+        ? output.rem.concat(output.add)
+        : output.add;
     }
 
     return mask;
@@ -339,6 +343,7 @@ inherits(CrossFilter, Transform, {
   incrementOne(dim, query, add, rem) {
     const bits = this.value,
           curr = bits.curr(),
+          prev = bits.prev(),
           index = dim.index(),
           old = dim.bisect(dim.range),
           range = dim.bisect(query),
@@ -353,12 +358,14 @@ inherits(CrossFilter, Transform, {
     if (lo1 < lo0) {
       for (i = lo1, j = Math.min(lo0, hi1); i < j; ++i) {
         k = index[i];
+        prev[k] = curr[k];
         curr[k] ^= one;
         add.push(k);
       }
     } else if (lo1 > lo0) {
       for (i = lo0, j = Math.min(lo1, hi0); i < j; ++i) {
         k = index[i];
+        prev[k] = curr[k];
         curr[k] ^= one;
         rem.push(k);
       }
@@ -368,12 +375,14 @@ inherits(CrossFilter, Transform, {
     if (hi1 > hi0) {
       for (i = Math.max(lo1, hi0), j = hi1; i < j; ++i) {
         k = index[i];
+        prev[k] = curr[k];
         curr[k] ^= one;
         add.push(k);
       }
     } else if (hi1 < hi0) {
       for (i = Math.max(lo0, hi1), j = hi0; i < j; ++i) {
         k = index[i];
+        prev[k] = curr[k];
         curr[k] ^= one;
         rem.push(k);
       }
