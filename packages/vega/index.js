@@ -1,8 +1,8 @@
 // -- Transforms -----
 
-// Importing `vega` registers all built-in transforms. `vega/base` exports
-// the same API and registers none. Apps can build smaller bundles by
-// importing and registering only the transforms they need.
+// Importing `vega` registers all built-in transforms. For a smaller bundle,
+// import the same API from `vega/base`, then import and register just the
+// transforms your app needs.
 // Register new transform packages here. Add other public exports to base.js.
 
 import {extend} from 'vega-util';
