@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {test} from 'node:test';
+import {setTimeout} from 'node:timers/promises';
 import {workspacePackages} from './workspace-graph.js';
 import {runScript} from './workspaces.js';
 
@@ -84,4 +85,42 @@ test('runScript starts no new packages after a failure', async t => {
   });
   const result = await runScript('build', workspacePackages(dir), {concurrency: 1});
   assert.deepEqual(result, {ran: 1, failed: ['a'], notStarted: ['b']});
+});
+
+test('runScript groups output in GitHub Actions, except for packages that failed', async t => {
+  const dir = workspace(t, {
+    ok: {scripts: {build: 'echo out && echo err >&2'}},
+    bad: {scripts: {build: 'echo broken && exit 1'}}
+  });
+  let stdout = '';
+  const result = await runScript('build', workspacePackages(dir), {
+    concurrency: 2,
+    group: true,
+    stdout: {write(text) { stdout += text; }},
+    stderr: {write() {}}
+  });
+  assert.deepEqual(result, {ran: 2, failed: ['bad'], notStarted: []});
+  const [, okOutput = ''] = stdout.match(/::group::ok: npm run build\n([^]*?)::endgroup::\n/) ?? [];
+  assert.match(okOutput, /^out$/m, stdout);
+  assert.match(okOutput, /^err$/m, stdout);
+  assert.match(stdout, /\n> bad: npm run build\n[^]*^broken$/m);
+  assert.doesNotMatch(stdout, /::group::bad/);
+});
+
+test('runScript stops the scripts packages are running when aborted', async t => {
+  const dir = workspace(t, {app: {scripts: {build: 'node ../../work.js'}}});
+  writeFileSync(path.join(dir, 'work.js'), `
+    const fs = require('fs');
+    fs.writeFileSync(__dirname + '/started', '');
+    setTimeout(() => fs.writeFileSync(__dirname + '/finished', ''), 1000);
+  `);
+  const controller = new AbortController();
+  const result = runScript('build', workspacePackages(dir), {signal: controller.signal});
+  while (!existsSync(path.join(dir, 'started'))) await setTimeout(20);
+  controller.abort('SIGTERM');
+  assert.deepEqual(await result, {ran: 1, failed: ['app'], notStarted: []});
+  // npm passes SIGTERM to the shell running the script, but not to the node
+  // process the shell started, which would finish by now.
+  await setTimeout(1500);
+  assert.ok(!existsSync(path.join(dir, 'finished')));
 });
