@@ -1,5 +1,5 @@
 /* eslint-disable no-console */
-// Usage: npm run size -- [--summary] [--measures-file <path>]
+// Usage: npm run size -- [--summary] [--measures-file <path>] [--baseline-file <path>]
 import {appendFileSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {gzipSync} from 'node:zlib';
@@ -13,7 +13,18 @@ const bundles = [
 const buildCommand = 'npx lerna run build --scope vega --include-dependencies';
 const format = bytes => `${bytes.toLocaleString('en-US')} B`;
 
-export function measure({root = '.', measuresFile, summaryFile} = {}) {
+function readBaseline(file, measurements) {
+  try {
+    const data = JSON.parse(readFileSync(file, 'utf8'));
+    if (measurements.every(({key}) => Number.isSafeInteger(data?.[key]) && data[key] >= 0)) {
+      return data;
+    }
+  } catch {
+    // A missing, unreadable or invalid artifact leaves only the current sizes.
+  }
+}
+
+export function measure({root = '.', measuresFile, summaryFile, baselineFile} = {}) {
   const sizes = {};
   for (const {name, file} of bundles) {
     let contents;
@@ -28,21 +39,36 @@ export function measure({root = '.', measuresFile, summaryFile} = {}) {
     sizes[name] = size;
   }
 
+  const measurements = Object.entries(sizes).flatMap(([name, size]) => [
+    {metric: 'Minified', key: `bundle.${name}.min_size`, bytes: size.min, file: size.file},
+    {metric: 'Min + gzip', key: `bundle.${name}.gzip_size`, bytes: size.gzip, file: size.file}
+  ]);
+
   if (measuresFile) {
-    const measures = Object.fromEntries(Object.entries(sizes).flatMap(([name, {gzip, min}]) => [
-      [`bundle.${name}.gzip_size`, gzip],
-      [`bundle.${name}.min_size`, min]
-    ]));
+    const measures = Object.fromEntries(measurements.map(({key, bytes}) => [key, bytes]));
     writeFileSync(measuresFile, JSON.stringify(measures, null, 2) + '\n');
   }
   if (summaryFile) {
-    appendFileSync(summaryFile, [
-      '### Bundle size',
-      '',
-      '| Bundle | Minified | Min + gzip |',
-      '| --- | ---: | ---: |',
-      ...Object.values(sizes).map(s => `| \`${s.file}\` | ${format(s.min)} | ${format(s.gzip)} |`)
-    ].join('\n') + '\n');
+    const baseline = baselineFile && readBaseline(baselineFile, measurements);
+    const summary = ['### Bundle size', ''];
+    if (baseline) {
+      summary.push(
+        '| Bundle | Measurement | PR base | Current | Delta |',
+        '| --- | --- | ---: | ---: | ---: |',
+        ...measurements.map(({file, metric, key, bytes}) => {
+          const delta = bytes - baseline[key];
+          return `| \`${file}\` | ${metric} | ${format(baseline[key])} | ${format(bytes)} | ${delta > 0 ? '+' : ''}${format(delta)} |`;
+        })
+      );
+    } else {
+      if (baselineFile) summary.push('No bundle size baseline available for the PR base commit.', '');
+      summary.push(
+        '| Bundle | Minified | Min + gzip |',
+        '| --- | ---: | ---: |',
+        ...Object.values(sizes).map(s => `| \`${s.file}\` | ${format(s.min)} | ${format(s.gzip)} |`)
+      );
+    }
+    appendFileSync(summaryFile, summary.join('\n') + '\n');
   }
 }
 
@@ -50,11 +76,13 @@ if (process.argv[1] === import.meta.filename) {
   try {
     const {values} = parseArgs({
       options: {
+        'baseline-file': {type: 'string'},
         'measures-file': {type: 'string'},
         summary: {type: 'boolean'}
       }
     });
     measure({
+      baselineFile: values['baseline-file'],
       measuresFile: values['measures-file'],
       summaryFile: values.summary && process.env.GITHUB_STEP_SUMMARY
     });
