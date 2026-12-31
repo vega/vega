@@ -45,6 +45,8 @@ jobs:
     permissions:
       actions: read
       contents: read
+    outputs:
+      bundle-size-comment: ${{ steps.bundle-size.outputs.comment }}
 
     strategy:
       matrix:
@@ -107,11 +109,17 @@ jobs:
         if: ${{ !inputs.node_versions && matrix.node == 22 }}
         id: bundle-size
         run: |
+          comment_file="$RUNNER_TEMP/bundle-size-comment.md"
           args=(--summary --measures-file "$RUNNER_TEMP/bundle-size-measures.json")
           if [[ "$GITHUB_EVENT_NAME" == 'pull_request' ]]; then
             args+=(--baseline-file "$RUNNER_TEMP/bundle-size-baseline/bundle-size-measures.json")
+            args+=(--comment-file "$comment_file")
           fi
           npm run size -- "${args[@]}"
+          if [[ -s "$comment_file" ]]; then
+            comment=$(jq -Rs . "$comment_file")
+            printf 'comment=%s\n' "$comment" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Run tests
         # Use the build above in place of package pretest builds. The vega-schema
@@ -232,3 +240,47 @@ jobs:
           path: ${{ runner.temp }}/bundle-size-measures.json
           if-no-files-found: error
           overwrite: true
+
+  bundle-size-comment:
+    name: Comment on bundle size changes
+    needs: test
+    if: >-
+      github.event_name == 'pull_request' && !inputs.node_versions &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      needs.test.outputs.bundle-size-comment != ''
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Post or update the bundle size comment
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          COMMENT_JSON: ${{ needs.test.outputs.bundle-size-comment }}
+        run: |
+          marker='<!-- vega-bundle-size -->'
+          comments="repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments"
+          comment_id=$(gh api --paginate "$comments" | jq -sr --arg marker "$marker" '
+            [.[][] | select(.user.login == "github-actions[bot]" and (.body | startswith($marker))) | .id]
+            | first // empty
+          ')
+
+          # Avoid posting a comparison for a superseded head or base commit.
+          current_pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" \
+            --jq '[.state, .head.sha, .base.sha] | join(" ")')
+          [[ "$current_pr" == "open $HEAD_SHA $BASE_SHA" ]] || exit 0
+
+          draft=$(jq -r . <<< "$COMMENT_JSON")
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          body=$(printf '%s\n\n%s\n\nCompared `%s` with `%s` in the [Node 22 CI run](%s).\n' \
+            "$marker" "$draft" "${HEAD_SHA:0:12}" "${BASE_SHA:0:12}" "$run_url")
+          if [[ -n "$comment_id" ]]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" --raw-field "body=$body" > /dev/null
+          else
+            gh api --method POST "$comments" --raw-field "body=$body" > /dev/null
+          fi
