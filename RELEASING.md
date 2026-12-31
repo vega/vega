@@ -88,12 +88,12 @@
    npm run release:purge -- vega build/vega.min.js
    ```
 9. Create the GitHub release on `vX.Y.Z` with the changelog (`gh release create vX.Y.Z --verify-tag --latest`). The docs site updates on the next Pages deploy via `docs/_data/versions.yml`.
-10. Update `vega` in [vega/vega-embed](https://github.com/vega/vega-embed) (`devDependencies`). If you publish a new `vega-embed` release to `latest`, purge its CDN caches too:
+10. For minor and major releases (not patch releases), bump Vega dependencies in [vega/vega-lite](https://github.com/vega/vega-lite) and [vega/vega-embed](https://github.com/vega/vega-embed) (`devDependencies`). If you publish a new `vega-embed` release to `latest`, purge its CDN caches too:
 
     ```sh
     npm run release:purge -- vega-embed build/vega-embed.min.js
     ```
-11. Bump `vega-cli` and `vega-embed` in [vega/editor](https://github.com/vega/editor).
+11. Always bump `vega-cli` in [vega/editor](https://github.com/vega/editor) on every release, along with `vega-lite` and `vega-embed` when new releases are published.
 12. Optional follow-ups: close the GitHub milestone for the release and post an announcement in Vega Slack (`#announcements`) or Bluesky.
 
 ## Maintenance branches and recovery
