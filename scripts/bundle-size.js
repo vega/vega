@@ -10,7 +10,7 @@ const bundles = [
   {name: 'vega_core', file: 'packages/vega/build/vega-core.min.js'}
 ];
 
-const buildCommand = 'npx lerna run build --scope vega --include-dependencies';
+const buildCommand = 'node scripts/workspaces.js run build --scope vega --include-dependencies';
 const format = bytes => `${bytes.toLocaleString('en-US')} B`;
 
 export function measure({root = '.', measuresFile, summaryFile} = {}) {
