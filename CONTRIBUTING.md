@@ -26,7 +26,7 @@ The Vega project consists of a number of packages, organized into a single [mono
 
 For an overview of all packages, see the [vega `/packages` folder](/packages).
 
-To setup a development environment follow the [Build Instructions in README.md](#build-instructions). We use [ workspaces](https://docs.npmjs.com/cli/v11/using-npm/workspaces) and [lerna](https://github.com/lerna/lerna) to manage the monorepo packages.
+To setup a development environment follow the [Build Instructions in README.md](#build-instructions). We use npm [workspaces](https://docs.npmjs.com/cli/v11/using-npm/workspaces) to manage the monorepo packages. `scripts/workspaces.js` runs package scripts in dependency order. For example, `node scripts/workspaces.js run build` builds all the vega packages.
 
 ## Build Instructions
 

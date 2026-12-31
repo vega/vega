@@ -71,14 +71,14 @@ jobs:
         run: npm ci --prefer-offline
 
       - name: Test release and CI scripts
-        run: node --test scripts/release/release.test.js scripts/bundle-size.test.js scripts/docs-preview.test.js
+        run: node --test scripts/release/release.test.js scripts/bundle-size.test.js scripts/docs-preview.test.js scripts/workspace-graph.test.js scripts/workspaces.test.js
 
       - name: Check release versions
         if: startsWith(github.head_ref, 'release-v')
         run: npm run release:check -- --expected "${GITHUB_HEAD_REF#release-v}"
 
       - name: Build packages
-        run: npx lerna run build
+        run: node scripts/workspaces.js run build
 
       - name: Measure bundle size
         if: ${{ !inputs.node_versions && matrix.node == 22 }}

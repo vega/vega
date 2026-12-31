@@ -1,8 +1,6 @@
 # Releasing Vega
 
-`npm run release` runs [`scripts/publish.js`](scripts/publish.js), which checks permissions, runs tests and builds, creates and validates every pending package's tarball, and publishes those tarballs in dependency order using `npm publish --auth-type=web`.
-
-`npm run release:lerna` is kept for maintainers who still have a legacy TOTP setup. Lerna only supports typed one-time codes for npm 2FA, whereas npm's web auth works with passkeys, security keys, and TOTP.
+`npm run release` runs [`scripts/publish.js`](scripts/publish.js), which checks permissions, runs tests and builds, creates and validates every pending package's tarball, and publishes those tarballs in dependency order using `npm publish --auth-type=web`. npm's web auth works with every kind of npm 2FA: passkeys, security keys, and TOTP.
 
 ## 1. Prepare the release PR
 
@@ -115,4 +113,3 @@
   ```
 
   Then ship the fix as the next patch version and note the breakage on the broken GitHub release.
-- Interrupted `lerna publish` leaves `"gitHead"` in `packages/*/package.json`. Revert with `git checkout -- packages/*/package.json` before retrying.

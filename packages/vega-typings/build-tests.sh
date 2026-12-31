@@ -29,7 +29,7 @@ fi
 # The dataflow fixtures use vega.parse, so build Vega if it isn't built yet.
 if ! node --input-type=module -e "await import('vega')" > /dev/null 2>&1; then
   echo "Vega is not built. Building vega and its dependencies..."
-  (cd ../.. && npx lerna run build --scope vega --include-dependencies)
+  (cd ../.. && node scripts/workspaces.js run build --scope vega --include-dependencies)
 fi
 
 rm -rf tests/dataflow
