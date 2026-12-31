@@ -22,7 +22,7 @@ import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {missingEntryPoints} from './package-entry-points.js';
 import {checkTypingsArchive} from './check-typings-archive.js';
-import {workspacePackages} from './workspaces.js';
+import {workspacePackages} from './workspace-graph.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 

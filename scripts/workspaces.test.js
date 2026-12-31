@@ -3,7 +3,8 @@ import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {test} from 'node:test';
-import {runScript, selectPackages, workspacePackages} from './workspaces.js';
+import {workspacePackages} from './workspace-graph.js';
+import {runScript} from './workspaces.js';
 
 // `node ../../log.js <event>` appends "<event> <package>" to log.txt in the
 // workspace root. A start event takes 200 ms so that other packages can overlap.
@@ -26,47 +27,6 @@ function workspace(t, packages) {
 function logScript(exitCode = 0) {
   return `node ../../log.js start && node ../../log.js end && exit ${exitCode}`;
 }
-
-test('workspacePackages sorts dependencies first, including devDependencies', t => {
-  const dir = workspace(t, {
-    app: {dependencies: {lib: '1.0.0', 'left-pad': '1.0.0'}, devDependencies: {schema: '1.0.0'}},
-    lib: {peerDependencies: {util: '1.0.0'}},
-    schema: {private: true, optionalDependencies: {lib: '1.0.0'}},
-    util: {}
-  });
-  const packages = workspacePackages(dir);
-  assert.deepEqual(packages.map(p => p.name), ['util', 'lib', 'schema', 'app']);
-  const app = packages.at(-1);
-  assert.deepEqual([...app.dependsOn].sort(), ['lib', 'schema', 'util']);
-  assert.equal(app.location, path.join(dir, 'packages', 'app'));
-  assert.equal(app.version, '1.0.0');
-  assert.equal(packages.find(p => p.name === 'schema').private, true);
-});
-
-test('workspacePackages rejects dependency cycles', t => {
-  const dir = workspace(t, {
-    a: {dependencies: {b: '1.0.0'}},
-    b: {devDependencies: {c: '1.0.0'}},
-    c: {dependencies: {a: '1.0.0'}}
-  });
-  assert.throws(() => workspacePackages(dir), /cycle: a -> b -> c -> a/);
-});
-
-test('selectPackages applies --scope, --ignore, and --include-dependencies', t => {
-  const packages = workspacePackages(workspace(t, {
-    app: {dependencies: {lib: '1.0.0'}},
-    cli: {dependencies: {app: '1.0.0'}},
-    lib: {dependencies: {util: '1.0.0'}},
-    util: {}
-  }));
-  const names = options => selectPackages(packages, options).map(p => p.name);
-  assert.deepEqual(names(), ['util', 'lib', 'app', 'cli']);
-  assert.deepEqual(names({ignore: ['lib', 'cli']}), ['util', 'app']);
-  assert.deepEqual(names({scope: ['app']}), ['app']);
-  assert.deepEqual(names({scope: ['app'], includeDependencies: true}), ['util', 'lib', 'app']);
-  assert.deepEqual(names({scope: ['app'], ignore: ['lib'], includeDependencies: true}), ['util', 'lib', 'app']);
-  assert.throws(() => names({scope: ['missing']}), /Unknown workspace package: missing/);
-});
 
 test('runScript waits for dependencies, even through packages without the script', async t => {
   const dir = workspace(t, {
