@@ -35,7 +35,7 @@ For a basic setup allowing you to build Vega and run examples:
 - Clone `https://github.com/vega/vega`.
 - Run `npm install` to install dependencies for all packages. We use [workspaces](https://docs.npmjs.com/cli/v11/using-npm/workspaces) to manage multiple packages within this [monorepo](https://en.wikipedia.org/wiki/Monorepo).
 - Once installation is complete, run `npm test` to run test cases, or run `npm run build` to build output files for all packages.
-- After building, run `npm run size` to see the minified and gzipped sizes of both Vega browser bundles. Pull requests show the same sizes in the Measure bundle size job summary.
+- After building, run `npm run size` to see the minified and gzipped sizes of both Vega browser bundles. Pull requests show the same sizes in the Node 22 job summary of the Test, Typecheck, and Lint workflow.
 - After running either `npm test` or `npm run build`, run `npm run serve` to launch a local web server &mdash; your default browser will open and you can browse to the `"test"` folder to view test specifications.
 
 This repository includes the Vega website and documentation in the `docs` folder. To launch the website locally, first run `bundle install` in the `docs` folder to install the necessary Jekyll libraries. Afterwards, use `npm run docs` to build the documentation and launch a local webserver. After launching, you can open [`http://127.0.0.1:4000/vega/`](http://127.0.0.1:4000/vega/) to see the website.
