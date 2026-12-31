@@ -23,4 +23,4 @@ For a higher-level grammar for statistical graphics, see [Vega-Lite](https://veg
 
 [Learn about the Vega project](about/), ask questions on the [discussion forum](https://groups.google.com/g/vega-js), or share your work in the [Vega Slack](https://bit.ly/join-vega-slack-2022).
 
-[Release notes for Vega {{ site.data.versions.vega__latest }}](https://github.com/vega/vega/releases/tag/v{{ site.data.versions.vega__latest }})
+[Release notes for Vega {{ site.data.versions.vega__latest }}](https://github.com/vega/vega/releases/tag/v{{ site.data.versions.vega__latest }}) · [Supported release lines](about/versioning/#release-line-support)

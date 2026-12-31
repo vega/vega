@@ -13,7 +13,14 @@ Vega 6.x is the only maintained release line for the `vega` package.
 | 6.x | Maintained | Yes |
 | 5.x | End-of-life (deprecated) | No |
 
-[5.33.1](https://github.com/vega/vega/releases/tag/v5.33.1) was the final 5.x release. If you use Vega 5, review the [Vega 6.0 release notes](https://github.com/vega/vega/releases/tag/v6.0.0) and upgrade to the latest 6.x release to receive security fixes.
+### Vega 5 support timeline
+
+- **March 16, 2025** — [Vega 5.33.0](https://github.com/vega/vega/releases/tag/v5.33.0) began the one-year security maintenance period for 5.x.
+- **March 27, 2025** — [Vega 6.0.0](https://github.com/vega/vega/releases/tag/v6.0.0) started the 6.x release line.
+- **January 6, 2026** — [Vega 5.33.1](https://github.com/vega/vega/releases/tag/v5.33.1), the final 5.x release, shipped a security fix.
+- **March 16, 2026** — The one-year period ended. Vega 5.x reached end-of-life.
+
+To receive security updates, upgrade to the latest 6.x release. Vega 6 ships as ES modules. If your application loads Vega directly, see [how to import Vega](../../usage/#import).
 
 ## Reading a release number
 
