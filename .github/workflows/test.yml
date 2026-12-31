@@ -71,7 +71,7 @@ jobs:
         run: npm ci --prefer-offline
 
       - name: Test release and CI scripts
-        run: node --test scripts/release/release.test.js scripts/bundle-size.test.js scripts/docs-preview.test.js
+        run: node --test scripts/release/release.test.js scripts/bundle-size.test.js scripts/docs-preview.test.js scripts/docs-heading-links.test.js
 
       - name: Check release versions
         if: startsWith(github.head_ref, 'release-v')
