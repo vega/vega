@@ -1,7 +1,7 @@
 /* eslint-disable no-console */
 // Usage: npm run size -- [--summary] [--measures-file <path>] [--baseline-file <path>]
 import {appendFileSync, readFileSync, writeFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {basename, join} from 'node:path';
 import {gzipSync} from 'node:zlib';
 import {parseArgs} from 'node:util';
 
@@ -12,6 +12,9 @@ const bundles = [
 
 const buildCommand = 'npx lerna run build --scope vega --include-dependencies';
 const format = bytes => `${bytes.toLocaleString('en-US')} B`;
+const formatDelta = delta => `${delta > 0 ? '+' : ''}${format(delta)}`;
+const highlightBytes = 1024;
+const highlightSize = `${highlightBytes / 1024} KiB`;
 
 function readBaseline(file, measurements) {
   try {
@@ -22,6 +25,68 @@ function readBaseline(file, measurements) {
   } catch {
     // A missing, unreadable or invalid artifact leaves only the current sizes.
   }
+}
+
+function comparisonTable(changes) {
+  return [
+    '| Bundle | Measurement | PR base | Current | Delta |',
+    '| --- | --- | ---: | ---: | ---: |',
+    ...changes.map(({file, metric, base, bytes, delta}) =>
+      `| \`${file}\` | ${metric} | ${format(base)} | ${format(bytes)} | ${formatDelta(delta)} |`
+    )
+  ];
+}
+
+function comparisonSummary(measurements, baseline) {
+  const changes = measurements.map(measurement => {
+    const base = baseline[measurement.key];
+    return {...measurement, base, delta: measurement.bytes - base};
+  });
+  const highlighted = changes.filter(({delta}) => Math.abs(delta) >= highlightBytes);
+  const remaining = changes.filter(({delta}) => Math.abs(delta) < highlightBytes);
+  const summary = [];
+
+  if (highlighted.length) {
+    // Mermaid bars start at the axis minimum. Use magnitudes and label the direction.
+    const labels = highlighted.map(({file, metric, delta}) =>
+      `${basename(file, '.min.js')} ${metric.toLowerCase()} (${formatDelta(delta)})`
+    );
+    const magnitudes = highlighted.map(({delta}) => Math.abs(delta));
+    summary.push(
+      `Changes of at least ${highlightSize} from the PR base`,
+      '',
+      '```mermaid',
+      '---',
+      'config:',
+      '  xyChart:',
+      '    width: 850',
+      `    height: ${120 + 22 * highlighted.length}`,
+      '---',
+      'xychart-beta horizontal',
+      '    title "Bundle size changes vs PR base"',
+      `    x-axis ${JSON.stringify(labels)}`,
+      `    y-axis "Absolute change (bytes)" 0 --> ${Math.max(...magnitudes)}`,
+      `    bar ${JSON.stringify(magnitudes)}`,
+      '```',
+      '',
+      ...comparisonTable(highlighted)
+    );
+  } else {
+    summary.push(`No bundle size changes of at least ${highlightSize} from the PR base.`);
+  }
+
+  if (remaining.length) {
+    summary.push(
+      '',
+      '<details>',
+      `<summary>Changes under ${highlightSize}</summary>`,
+      '',
+      ...comparisonTable(remaining),
+      '',
+      '</details>'
+    );
+  }
+  return summary;
 }
 
 export function measure({root = '.', measuresFile, summaryFile, baselineFile} = {}) {
@@ -52,14 +117,7 @@ export function measure({root = '.', measuresFile, summaryFile, baselineFile} = 
     const baseline = baselineFile && readBaseline(baselineFile, measurements);
     const summary = ['### Bundle size', ''];
     if (baseline) {
-      summary.push(
-        '| Bundle | Measurement | PR base | Current | Delta |',
-        '| --- | --- | ---: | ---: | ---: |',
-        ...measurements.map(({file, metric, key, bytes}) => {
-          const delta = bytes - baseline[key];
-          return `| \`${file}\` | ${metric} | ${format(baseline[key])} | ${format(bytes)} | ${delta > 0 ? '+' : ''}${format(delta)} |`;
-        })
-      );
+      summary.push(...comparisonSummary(measurements, baseline));
     } else {
       if (baselineFile) summary.push('No bundle size baseline available for the PR base commit.', '');
       summary.push(

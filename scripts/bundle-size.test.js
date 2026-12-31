@@ -44,7 +44,38 @@ test('measure writes Datadog measures and a summary', t => {
   assert.deepEqual(summaryRows(readFileSync(summaryFile, 'utf8')), currentRows);
 });
 
-test('measure compares all four sizes against the baseline', t => {
+test('measure charts changes of at least 1 KiB and folds smaller deltas', t => {
+  const cwd = createBuild(t);
+  const summaryFile = path.join(cwd, 'summary.md');
+  const baselineFile = path.join(cwd, 'baseline.json');
+  const largerVega = Buffer.alloc(2048, 32);
+  const largerVegaGzip = gzipSync(largerVega, {level: 9}).length;
+  writeFileSync(path.join(cwd, vegaFile), largerVega);
+  writeFileSync(baselineFile, JSON.stringify({
+    ...measures,
+    'bundle.vega.min_size': 1024,
+    'bundle.vega.gzip_size': largerVegaGzip + 1023,
+    'bundle.vega_core.gzip_size': coreGzip + 2048
+  }));
+
+  measure({root: cwd, summaryFile, baselineFile});
+  const [visible, folded] = readFileSync(summaryFile, 'utf8').split('<details>');
+  assert.match(visible, /```mermaid\n/);
+  assert.match(visible, /x-axis \["vega minified \(\+1,024 B\)","vega-core min \+ gzip \(-2,048 B\)"\]/);
+  assert.match(visible, /y-axis "Absolute change \(bytes\)" 0 --> 2048/);
+  assert.match(visible, /bar \[1024,2048\]/);
+  assert.deepEqual(summaryRows(visible), [
+    `| \`${vegaFile}\` | Minified | 1,024 B | 2,048 B | +1,024 B |`,
+    `| \`${coreFile}\` | Min + gzip | ${(coreGzip + 2048).toLocaleString('en-US')} B | ${coreGzip} B | -2,048 B |`
+  ]);
+  assert.match(folded, /<summary>Changes under 1 KiB<\/summary>/);
+  assert.deepEqual(summaryRows(folded), [
+    `| \`${vegaFile}\` | Min + gzip | ${(largerVegaGzip + 1023).toLocaleString('en-US')} B | ${largerVegaGzip} B | -1,023 B |`,
+    `| \`${coreFile}\` | Minified | ${core.length} B | ${core.length} B | 0 B |`
+  ]);
+});
+
+test('measure folds all comparisons and skips the chart when changes are small', t => {
   const cwd = createBuild(t);
   const summaryFile = path.join(cwd, 'summary.md');
   const baselineFile = path.join(cwd, 'baseline.json');
@@ -55,7 +86,11 @@ test('measure compares all four sizes against the baseline', t => {
   }));
 
   measure({root: cwd, summaryFile, baselineFile});
-  assert.deepEqual(summaryRows(readFileSync(summaryFile, 'utf8')), [
+  const [visible, folded] = readFileSync(summaryFile, 'utf8').split('<details>');
+  assert.match(visible, /No bundle size changes of at least 1 KiB/);
+  assert.doesNotMatch(visible, /```mermaid/);
+  assert.deepEqual(summaryRows(visible), []);
+  assert.deepEqual(summaryRows(folded), [
     `| \`${vegaFile}\` | Minified | ${vega.length - 4} B | ${vega.length} B | +4 B |`,
     `| \`${vegaFile}\` | Min + gzip | ${vegaGzip} B | ${vegaGzip} B | 0 B |`,
     `| \`${coreFile}\` | Minified | ${core.length} B | ${core.length} B | 0 B |`,
@@ -73,6 +108,7 @@ test('measure reports current sizes when the baseline is missing or invalid', t 
     measure({root: cwd, summaryFile, baselineFile});
     const summary = readFileSync(summaryFile, 'utf8');
     assert.match(summary, /No bundle size baseline available/);
+    assert.doesNotMatch(summary, /```mermaid|<details>/);
     assert.deepEqual(summaryRows(summary), currentRows);
     rmSync(summaryFile);
   }
