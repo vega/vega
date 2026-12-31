@@ -7,9 +7,7 @@ const zoomBase = 1.001;
 const pointerSpan = 500;
 const zoomTolerance = 1e-9;
 
-// Pointer signals with the event properties common in pan, brush, and zoom
-// specs. There are no marks, so the dataflow work after each event is small
-// and the event-expression path dominates the timing.
+// Pan and zoom signals without marks, to keep dataflow work per event small.
 const spec = {
   signals: [
     {name: 'down', value: null, on: [
@@ -36,7 +34,7 @@ const spec = {
   ]
 };
 
-// Stand-in for a DOM event. Each call returns a new object, as the browser does.
+// A new object per call: event views are cached per event.
 function pointerEvent(type, i, props) {
   return {
     type, clientX: i % pointerSpan, clientY: (i * 7) % pointerSpan,
@@ -46,13 +44,9 @@ function pointerEvent(type, i, props) {
   };
 }
 
-// Time `count` events of one type through the view's scenegraph handler.
-// Handler.fire is what the canvas and SVG DOM listeners call, so each event
-// takes the same path as in a browser after picking: event extension, the
-// event stream filters, the signal update expressions, and one dataflow run.
+// Handler.fire is what the canvas and SVG DOM listeners call after picking.
 async function timeEvents(view, type, count, props) {
-  // Await each event's dataflow run before sending the next, like separate
-  // browser tasks. events.js starts the run, so record its promise here.
+  // Each event starts a dataflow run inside vega-view; keep its promise.
   const runAsync = view.runAsync;
   let pending;
   view.runAsync = function(...args) {
