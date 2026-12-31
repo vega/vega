@@ -1,6 +1,6 @@
 {
   "name": "vega-dataflow",
-  "version": "6.1.8",
+  "version": "6.1.9",
   "description": "Reactive dataflow processing.",
   "keywords": [
     "vega",
@@ -34,8 +34,8 @@
     "prepublishOnly": "npm test && npm run build"
   },
   "dependencies": {
-    "vega-format": "^2.1.7",
-    "vega-loader": "^5.1.7",
-    "vega-util": "^2.1.7"
+    "vega-format": "^2.1.8",
+    "vega-loader": "^5.1.8",
+    "vega-util": "^2.2.0"
   }
 }
