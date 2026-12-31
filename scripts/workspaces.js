@@ -23,8 +23,6 @@ import {StringDecoder} from 'node:string_decoder';
 import {parseArgs} from 'node:util';
 import {selectPackages, workspacePackages} from './workspace-graph.js';
 
-const windows = process.platform === 'win32';
-
 // Resolves to {ran: count, failed: names, notStarted: names}. If you abort
 // `signal` with a signal name such as 'SIGTERM', runScript sends that signal to
 // every running package.
@@ -78,14 +76,9 @@ function runOne(pkg, script, {output, children, stdout, stderr}) {
   const label = output === 'inherit' ? '' : `[${pkg.name}] `;
   if (output === 'inherit') stdout.write(`\n> ${pkg.name}: ${command}\n`);
   return new Promise(resolve => {
-    // On Windows, npm is a .cmd file that only a shell can run. On other
-    // systems, each package runs in its own process group so that kill() can
-    // stop every process in the group.
-    const [file, args] = windows ? [command, []] : ['npm', ['run', script]];
-    const child = spawn(file, args, {
+    const child = spawn('npm', ['run', script], {
       cwd: pkg.location,
-      shell: windows,
-      detached: !windows,
+      detached: true, // Give each package its own process group for cancellation.
       // Tools turn off colors when they write to a pipe. Keep colors on, as
       // lerna did.
       env: {FORCE_COLOR: 'true', ...process.env},
@@ -130,12 +123,10 @@ function runOne(pkg, script, {output, children, stdout, stderr}) {
 
 // npm passes signals to the shell that runs the script. The shell does not pass
 // them on to the processes it starts, so send the signal to the whole process
-// group. Windows does not have process groups, but Ctrl+C already reaches every
-// process in the console there.
+// group.
 function kill(child, signal) {
   try {
-    if (windows) child.kill(signal);
-    else process.kill(-child.pid, signal);
+    process.kill(-child.pid, signal);
   } catch {
     // The process group already exited.
   }
