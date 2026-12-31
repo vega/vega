@@ -16,7 +16,7 @@ Vega welcomes [contributors](https://github.com/vega/vega/graphs/contributors). 
 
 ## Versioning and deprecation
 
-[Read the versioning and deprecation guide](versioning/) to understand release numbers and find replacements for deprecated features.
+[Read the versioning and deprecation guide](versioning/) to check which Vega releases receive security updates and find replacements for deprecated features.
 
 ## Project origins
 

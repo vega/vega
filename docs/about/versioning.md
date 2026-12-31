@@ -4,6 +4,17 @@ title: Versioning and deprecation
 permalink: /about/versioning/index.html
 ---
 
+## Release line support
+
+Vega 6.x is the only maintained release line for the `vega` package.
+
+| Release line | Status | Security updates |
+| --- | --- | --- |
+| 6.x | Maintained | Yes |
+| 5.x | End-of-life (deprecated) | No |
+
+[5.33.1](https://github.com/vega/vega/releases/tag/v5.33.1) was the final 5.x release. If you use Vega 5, review the [Vega 6.0 release notes](https://github.com/vega/vega/releases/tag/v6.0.0) and upgrade to the latest 6.x release to receive security fixes.
+
 ## Reading a release number
 
 Vega packages use three-part version numbers (`major.minor.patch`). A major release can include breaking changes. A minor release adds backward-compatible features, and a patch release covers fixes and maintenance. Packages such as `vega-view` have their own version numbers.
