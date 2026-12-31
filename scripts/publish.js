@@ -8,10 +8,8 @@
 //   npm run release -- --tag v5-maintenance
 //   node scripts/publish.js --check-pack (CI) check public entry points
 //
-// Why not `lerna publish`: lerna only supports typed one-time codes for npm 2FA,
-// and npm no longer allows new TOTP setups (passkeys / security keys only).
-// `npm publish --auth-type=web` prints a link to approve in the browser instead,
-// and works with every kind of npm 2FA.
+// `npm publish --auth-type=web` prints a link to approve in the browser, which
+// works with every kind of npm 2FA (passkeys, security keys, and TOTP).
 //
 // Before publishing anything, this script compares each package's tarball with
 // the previous good release and stops if any file would go missing.
