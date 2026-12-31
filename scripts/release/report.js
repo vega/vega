@@ -3,15 +3,30 @@ import {parse} from 'yaml';
 import semver from 'semver';
 import {docsVersions, releaseState} from './state.js';
 
-function markdownRow(cells) {
+function escapeCell(cell) {
   // Keep file paths in one table cell.
-  const escaped = cells.map(cell => cell.replace(/[\\|`*_~[\]<>&@]/g, c => `&#${c.charCodeAt(0)};`)
-    .replace(/[\r\n]+/g, ' '));
+  return cell.replace(/[\\|`*_~[\]<>&@]/g, c => `&#${c.charCodeAt(0)};`)
+    .replace(/[\r\n]+/g, ' ');
+}
+
+function markdownRow(cells, codeFirst = false) {
+  const escaped = cells.map((cell, index) => {
+    const value = escapeCell(cell);
+    return codeFirst && index === 0 ? `\`${value}\`` : value;
+  });
   return `| ${escaped.join(' | ')} |`;
 }
 
+function renderTable(tag, rows) {
+  return [
+    markdownRow(['Package', 'Previous version', 'New version', 'Why']),
+    '| --- | --- | --- | --- |',
+    ...rows.map(row => markdownRow([row.package, row[tag], row.current, row.reason], true))
+  ].join('\n');
+}
+
 export function releaseReport(expected) {
-  const {tag, packages, dependencyUpdates, affectedPackages} = releaseState();
+  const {tag, packages, directPackages, dependencyUpdates, affectedPackages} = releaseState();
   const errors = [];
   for (const {name, field, dependency, range, wanted, error} of dependencyUpdates()) {
     if (error) errors.push(error);
@@ -27,11 +42,17 @@ export function releaseReport(expected) {
     if (!semver.valid(expected) || !/^\d/.test(expected)) throw new Error(`Invalid release version: ${expected}`);
     if (version !== expected) errors.push(`Expected vega ${expected} (found ${version}).`);
     // Check Vega even on an empty release branch.
-    if (!affected.has('vega')) affected.set('vega', 'release target');
+    if (!affected.has('vega')) affected.set('vega', 'Release');
   }
   for (const name of [...affected.keys()].sort()) {
     const {manifest, previous} = packages.get(name);
-    rows.push({package: name, [tag]: previous ?? '(new)', current: manifest.version, reason: affected.get(name)});
+    rows.push({
+      package: name,
+      [tag]: previous ?? '(new)',
+      current: manifest.version,
+      direct: name === 'vega' || directPackages.has(name),
+      reason: affected.get(name)
+    });
     if (previous && !semver.gt(manifest.version, previous)) {
       errors.push(`${name} ${manifest.version} must exceed ${previous} from ${tag}.`);
     }
@@ -48,11 +69,21 @@ export function releaseReport(expected) {
 
 export function markdownTable({tag, rows}) {
   if (!rows.length) return `No affected packages since ${tag}.`;
-  return [
-    markdownRow(['Package', `Version at ${tag}`, 'Current version', 'Reason']),
-    '| --- | --- | --- | --- |',
-    ...rows.map(row => markdownRow([row.package, row[tag], row.current, row.reason]))
-  ].join('\n');
+  const direct = rows.filter(row => row.direct !== false);
+  const tracking = rows.filter(row => row.direct === false);
+  const blocks = [];
+  if (direct.length) {
+    const heading = tracking.length ? '### Direct changes\n\n' : '';
+    blocks.push(`${heading}${renderTable(tag, direct)}`);
+  }
+  if (tracking.length) {
+    const label = tracking.length === 1 ? '1 package' : `${tracking.length} packages`;
+    blocks.push(
+      `<details>\n<summary>Dependency and release-tracking bumps (${label})</summary>\n\n`
+        + `${renderTable(tag, tracking)}\n\n</details>`
+    );
+  }
+  return blocks.join('\n\n');
 }
 
 export function markdownChangelog(report, pulls) {

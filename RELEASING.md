@@ -30,8 +30,7 @@
    - Sign in to the GitHub CLI, then run `npm run --silent release:changelog` and paste the draft into the PR. Add any relevant direct commits and check for superseded PRs.
    - Summarize user-facing changes under **Highlights**. Use one bullet per item under **Features**, **Fixes**, and **Maintenance**. For longer maintenance lists, group entries by topic, such as Documentation, Tests, or CI & build.
    - Link the `release-prep` issues addressed by the release using plain issue references. Close them after verifying the published changes.
-   - To refresh just the package table, run `npm run --silent release:check -- --markdown`. Use the output for package names and versions, then edit it for readers:
-     - Use **Package**, **Previous version**, **New version**, and **Why** columns, and code-format package names. Split the table into two groups: **Direct changes** (packages with runtime or packaging changes) and **Dependency and release-tracking bumps** (dependency-only updates, `vega-schema`, and `vega-cli`), using a `<details>` block for the second group if it is long. Omit the second group if there are none.
+   - To refresh just the package table, run `npm run --silent release:check -- --markdown`. It emits the **Direct changes** table and, when applicable, a collapsed **Dependency and release-tracking bumps** `<details>` table with code-formatted package names. Edit the generated reasons for readers:
      - Replace generated file-path reasons with concise phrases such as `Bug fix`, `Republish npm metadata`, or `Dependency updates`. Distinguish direct runtime or packaging changes from version/dependency-only edits; generated manifest changes alone do not imply a runtime fix. Use `Release`, `Tracks Vega`, and `Exact Vega pin` for Vega, schema, and CLI.
      - Keep reasons for sensitive fixes broad, such as `Runtime fixes`, without commit links or implementation details.
    - After review edits, treat the PR description as the changelog source of truth and sync local drafts from it. Refresh only the table when needed; do not overwrite reviewed prose by regenerating the whole changelog.
@@ -81,7 +80,7 @@
 6. If the run fails partway through, fix the issue and re-run `npm run release`. Packages already on npm are skipped (wait a minute if npm has not yet indexed the last published package).
 7. After publishing a new `vega` version, deploy its schema and verify the release.
 
-   - Run `npm run release:schema -- X.Y.Z` and confirm the new schema in `vega/schema`. If npm hasn't indexed the version yet or the push fails, retry with the same version. Prereleases leave the stable schema aliases in place.
+   - Run `npm run release:schema -- X.Y.Z` and confirm the new schema in `vega/schema`. If the tarball download returns `E404` right after publish, Cloudflare may have negatively cached a 404 for up to 5 minutes (`max-age=300`); wait for it to expire and retry with the same version. Prereleases leave the stable schema aliases in place.
    - Run `npm view vega dist-tags` to check which version each tag points to. Run `npm run release:smoke -- X.Y.Z` to install the published version, load its schema, and render a chart as SVG.
 8. For releases published to `latest`, purge jsDelivr caches:
 
