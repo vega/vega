@@ -30,9 +30,31 @@ jobs:
       - run: npx lerna run build --scope vega --scope vega-interpreter --include-dependencies
 
       - name: Run benchmark suite
+        run: node scripts/benchmark.js > benchmark.json
+
+      - name: Write benchmark summary
         run: |
-          node scripts/benchmark.js > benchmark.json
-          jq -r '.results[] | "- \(.name) — \(.duration) ms"' benchmark.json >> "$GITHUB_STEP_SUMMARY"
+          jq -r '
+            .results as $results
+            | ($results | map(.duration)) as $durations
+            | "```mermaid",
+              "---",
+              "config:",
+              "  xyChart:",
+              "    width: 850",
+              "    height: \(120 + 22 * ($results | length))",
+              "---",
+              "xychart-beta horizontal",
+              "    title \"Vega benchmark durations\"",
+              "    x-axis \($results | map(.name) | @json)",
+              "    y-axis \"Duration (ms)\" 0 --> \($durations | max | ceil)",
+              "    bar \($durations | @json)",
+              "```",
+              "",
+              "| Benchmark | Duration (ms) |",
+              "| --- | ---: |",
+              ($results[] | "| `\(.name)` | \(.duration * 1000 | round / 1000) |")
+          ' benchmark.json >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
