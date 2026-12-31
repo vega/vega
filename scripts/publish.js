@@ -5,7 +5,7 @@
 //
 //   npm run release                      test, build, check, and publish
 //   npm run release -- --dry-run         test, build, and check only
-//   npm run release -- --tag v5-maintenance
+//   npm run release -- --tag next
 //   node scripts/publish.js --check-pack (CI) check public entry points
 //
 // Why not `lerna publish`: lerna only supports typed one-time codes for npm 2FA,

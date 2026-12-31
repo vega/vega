@@ -6,7 +6,7 @@
 
 **Vega** is a *visualization grammar*, a declarative format for creating, saving, and sharing interactive visualization designs. With Vega you can describe data visualizations in a JSON format, and generate interactive views using either HTML5 Canvas or SVG.
 
-For documentation, tutorials, and examples, see the [Vega website](https://vega.github.io/vega). For a description of changes between Vega 2 and later versions, please refer to the [Vega Porting Guide](https://vega.github.io/vega/docs/porting-guide/).
+For documentation, tutorials, and examples, see the [Vega website](https://vega.github.io/vega). For supported versions and upgrade guidance, see [Versioning and deprecation](https://vega.github.io/vega/about/versioning/).
 
 ## Install
 

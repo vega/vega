@@ -97,14 +97,14 @@
 11. Bump `vega-cli` and `vega-embed` in [vega/editor](https://github.com/vega/editor).
 12. Optional follow-ups: close the GitHub milestone for the release and post an announcement in Vega Slack (`#announcements`) or Bluesky.
 
-## Maintenance branches and recovery
+## Release support and recovery
 
-- Legacy v5 releases on `long-term-support/vega-5` (deprecated since Jan 2025; this v5 section may be removed soon): publish with `--tag v5-maintenance` to keep `latest` on v6 (`npm run release -- --tag v5-maintenance`).
-- Fixing a wrong `latest` dist-tag:
+Publish fixes for the [maintained Vega release line](docs/about/versioning.md#release-line-support). The former `long-term-support/vega-5` branch is end-of-life.
+
+- Restoring the `latest` dist-tag to the current stable release:
 
   ```sh
-  npm dist-tag add <pkg>@<v5-ver> v5-maintenance
-  npm dist-tag add <pkg>@<latest-v6-ver> latest
+  npm dist-tag add <pkg>@<current-stable-version> latest
   ```
 
 - Rolling back a broken publish (npm version numbers cannot be reused, even after unpublishing):

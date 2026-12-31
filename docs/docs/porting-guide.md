@@ -4,6 +4,8 @@ title: Porting Guide from Vega 2
 permalink: /docs/porting-guide/index.html
 ---
 
+> **Historical guide.** This page documents the migration from Vega 2 to Vega 3. Both versions are end-of-life. Vega 6.x is the current maintained release line. See [release support and upgrade guidance](../../about/versioning/#release-line-support).
+
 This document describes the various changes needed to port Vega 2.x specifications to more recent versions. It also introduces a subset of the new features that were introduced in Vega 3. While the listing below is intended to cover the most salient differences between these major versions, readers are also encouraged to dive in and study the [example gallery](../../examples).
 
 ## <a name="outline"></a>Porting Guide Outline

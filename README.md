@@ -31,6 +31,7 @@ import * as vega from 'vega';
 ```
 
 For more ways to use Vega, see the [usage guide](https://vega.github.io/vega/usage/).
+[Only Vega 6.x receives security updates](https://vega.github.io/vega/about/versioning/#release-line-support).
 
 ## Contributions, Development, and Support
 
