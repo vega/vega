@@ -199,6 +199,7 @@ nav a:hover {
   padding: 0 20px;
 }
 .page-main {
+  column-gap: 20px; /* Reserve the heading link width between the sidebar and content. */
   display: flex;
   flex-direction: row;
 }
