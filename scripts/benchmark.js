@@ -39,7 +39,6 @@ async function collectSamples() {
   const {measureJsonCopy} = await import('./benchmarks/loader.js');
   const {measureScaleLookupUpdate} = await import('./benchmarks/encode.js');
   const {measureEventStreams} = await import('./benchmarks/events.js');
-  const {measureForceLayout} = await import('./benchmarks/force.js');
   const logger = vega.logger(vega.Error, undefined, (_, level, args) => {
     throw new Error(args.join(' '));
   });
@@ -59,8 +58,7 @@ async function collectSamples() {
     measureTransformMarshall,
     measureJsonCopy,
     measureScaleLookupUpdate,
-    measureEventStreams,
-    measureForceLayout
+    measureEventStreams
   ];
   for (const measure of workloads) {
     for (let i = 0; i < warmups; ++i) {
