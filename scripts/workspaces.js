@@ -1,20 +1,16 @@
 #!/usr/bin/env node
 /* eslint-disable no-console */
 
-// Run a package.json script in workspace packages, in dependency order.
+// Run a package.json script in each workspace package that has it, starting
+// each package after its workspace dependencies finish.
 //
 //   node scripts/workspaces.js run build
 //   node scripts/workspaces.js run build --scope vega --include-dependencies
 //   node scripts/workspaces.js run test --ignore vega-typings
 //
-// A package starts only after the workspace packages it depends on (directly or
-// through other workspace packages; see workspace-graph.js) have finished.
-// Packages without the script are skipped.
-//
-// Independent packages run in parallel (--concurrency, default: available CPUs).
-// Their output streams live, with a `[package] ` prefix on each line. With
-// --concurrency 1 or a single package, output is passed through unchanged.
-// After a failure, no new packages start.
+// Up to --concurrency packages (default: CPU count) run at once, with each output
+// line prefixed by `[package] `. With one package or --concurrency 1, output
+// passes through unchanged. After a failure, no new packages start.
 
 import {spawn} from 'node:child_process';
 import {availableParallelism} from 'node:os';
@@ -22,8 +18,7 @@ import {StringDecoder} from 'node:string_decoder';
 import {parseArgs} from 'node:util';
 import {selectPackages, workspacePackages} from './workspace-graph.js';
 
-// Run `script` in each of `packages` that has it. Resolves to {ran, failed,
-// skipped}, where `skipped` lists the packages not started after a failure.
+// Resolves to {ran: count, failed: names, notStarted: names}.
 export function runScript(script, packages, {
   concurrency = availableParallelism(),
   stdout = process.stdout,
@@ -54,7 +49,7 @@ export function runScript(script, packages, {
         running.add(job);
       }
       if (!running.size) {
-        resolve({ran: tasks.length - pending.length, failed, skipped: pending.map(task => task.pkg.name)});
+        resolve({ran: tasks.length - pending.length, failed, notStarted: pending.map(task => task.pkg.name)});
       }
     }
     next();
@@ -71,7 +66,7 @@ function runOne(pkg, script, {prefix, stdout, stderr}) {
       stdio: prefix ? ['ignore', 'pipe', 'pipe'] : 'inherit'
     });
     const flush = prefix ? [prefixLines(child.stdout, stdout, label), prefixLines(child.stderr, stderr, label)] : [];
-    let done = false;
+    let done = false; // `close` still fires after `error`.
     function finish(message) {
       if (done) return;
       done = true;
@@ -86,8 +81,8 @@ function runOne(pkg, script, {prefix, stdout, stderr}) {
   });
 }
 
-// Write each line from `source` to `target` as soon as it is complete, with a
-// prefix. Returns a function that writes any final line without a newline.
+// Write each line from `source` to `target` with a prefix as soon as it ends.
+// The returned function writes out a final line that has no newline.
 function prefixLines(source, target, prefix) {
   const decoder = new StringDecoder('utf8');
   let partial = '';
@@ -129,10 +124,10 @@ if (process.argv[1] === import.meta.filename) {
       ignore: values.ignore,
       includeDependencies: values['include-dependencies']
     });
-    const {ran, failed, skipped} = await runScript(script, packages, {concurrency});
+    const {ran, failed, notStarted} = await runScript(script, packages, {concurrency});
     if (failed.length) {
       console.error(`\n✖ "${script}" failed in ${failed.join(', ')}.`);
-      if (skipped.length) console.error(`  Not started: ${skipped.join(', ')}.`);
+      if (notStarted.length) console.error(`  Not started: ${notStarted.join(', ')}.`);
       process.exitCode = 1;
     } else {
       console.log(`\n✔ Ran "${script}" in ${ran} package${ran === 1 ? '' : 's'}.`);

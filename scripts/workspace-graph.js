@@ -1,8 +1,5 @@
-// The workspace packages and the dependencies between them.
-//
-// Packages load each other's build/ output through their exports, so scripts
-// run and packages publish in dependency order. All dependency fields count, so
-// devDependencies such as vega-schema come before vega.
+// Packages import each other's build/ output, so they build and publish in
+// dependency order. devDependencies count too: vega-schema builds before vega.
 
 import {globSync} from 'node:fs';
 import path from 'node:path';
@@ -13,9 +10,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dependencyFields = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
 
 // Every workspace package as {name, version, private, location, manifest,
-// dependsOn}, sorted so each one comes after its workspace dependencies.
-// `dependsOn` holds the names of the workspace packages it depends on, directly
-// or through other workspace packages.
+// dependsOn}, dependencies first. `dependsOn` is the set of workspace packages
+// it depends on, directly or indirectly.
 export function workspacePackages(dir = root) {
   const packages = new Map();
   for (const pattern of readManifest(dir).workspaces) {
@@ -57,9 +53,7 @@ export function workspacePackages(dir = root) {
   return sorted;
 }
 
-// The packages named in `scope` (default: all), minus those in `ignore`, in
-// dependency order. `includeDependencies` adds every dependency of the selected
-// packages, even ignored ones.
+// An empty `scope` selects every package.
 export function selectPackages(packages, {scope = [], ignore = [], includeDependencies = false} = {}) {
   const known = new Set(packages.map(p => p.name));
   const unknown = [...scope, ...ignore].filter(name => !known.has(name));
