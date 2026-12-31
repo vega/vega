@@ -37,6 +37,9 @@ workflows:
         - 'cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0'
     '.github/workflows/merge-dependabot.yml':
         - 'dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98'
+    '.github/workflows/plumber.yml':
+        - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
+        - 'getplumber/plumber@f2818a49b87f65b0b8f73c6bd5d255a4ac6f194d'
     '.github/workflows/test-compat.yml': []
     '.github/workflows/test.yml':
         - 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
@@ -115,6 +118,19 @@ dependencies:
         commit: 'sha1-25dd0e34f4fe68f24cc83900b1fe3fe149efef98'
         owner_id: 27347476
         repo_id: 371068214
+    'getplumber/plumber@f2818a49b87f65b0b8f73c6bd5d255a4ac6f194d':
+        ref: 'v0.7.40'
+        commit: 'sha1-f2818a49b87f65b0b8f73c6bd5d255a4ac6f194d'
+        owner_id: 255179076
+        repo_id: 1137327132
+        uses:
+            - 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
+            - 'github/codeql-action@915412ff23e8b7659517e607487dbeae018f2934'
+    'github/codeql-action@915412ff23e8b7659517e607487dbeae018f2934':
+        ref: 'v4.39.5'
+        commit: 'sha1-915412ff23e8b7659517e607487dbeae018f2934'
+        owner_id: 9919
+        repo_id: 259445878
     'ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e':
         ref: 'v1.351.0'
         commit: 'sha1-c04864c8440636611d91260c6d4f607989d5d39e'
