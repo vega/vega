@@ -17,8 +17,7 @@ const specs = specsValid.filter(spec => // filter wordcloud due to cross-platfor
 vega.textMetrics.canvas(false);
 
 tape('Vega generates scenegraphs for specifications', async t => {
-  // Render specs one at a time and reseed the random number generator before
-  // each one, so a spec's random draws don't depend on the other specs.
+  // Keep each spec's random draws independent of other specs' load order.
   for (const [index, name] of specs.entries()) {
     vega.setRandom(vega.randomLCG(123456789));
 
