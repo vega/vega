@@ -44,7 +44,7 @@ test('measure writes Datadog measures and a summary', t => {
   assert.deepEqual(summaryRows(readFileSync(summaryFile, 'utf8')), currentRows);
 });
 
-test('measure charts changes of at least 1 KiB and folds smaller deltas', t => {
+test('measure charts and drafts a comment for changes of at least 1 KiB', t => {
   const cwd = createBuild(t);
   const summaryFile = path.join(cwd, 'summary.md');
   const baselineFile = path.join(cwd, 'baseline.json');
@@ -59,15 +59,20 @@ test('measure charts changes of at least 1 KiB and folds smaller deltas', t => {
   }));
 
   measure({root: cwd, summaryFile, baselineFile});
-  const [visible, folded] = readFileSync(summaryFile, 'utf8').split('<details>');
+  const [visible, comment, folded] = readFileSync(summaryFile, 'utf8').split('<details>');
   assert.match(visible, /```mermaid\n/);
   assert.match(visible, /x-axis \["vega minified \(\+1,024 B\)","vega-core min \+ gzip \(-2,048 B\)"\]/);
   assert.match(visible, /y-axis "Absolute change \(bytes\)" 0 --> 2048/);
   assert.match(visible, /bar \[1024,2048\]/);
-  assert.deepEqual(summaryRows(visible), [
+  const highlightedRows = [
     `| \`${vegaFile}\` | Minified | 1,024 B | 2,048 B | +1,024 B |`,
     `| \`${coreFile}\` | Min + gzip | ${(coreGzip + 2048).toLocaleString('en-US')} B | ${coreGzip} B | -2,048 B |`
-  ]);
+  ];
+  assert.deepEqual(summaryRows(visible), highlightedRows);
+  assert.match(comment, /<summary>Suggested PR comment<\/summary>/);
+  const [, draft] = comment.match(/```markdown\n([\s\S]+?)\n```/);
+  assert.match(draft, /Changes of at least 1 KiB from the PR base/);
+  assert.deepEqual(summaryRows(draft), highlightedRows);
   assert.match(folded, /<summary>Changes under 1 KiB<\/summary>/);
   assert.deepEqual(summaryRows(folded), [
     `| \`${vegaFile}\` | Min + gzip | ${(largerVegaGzip + 1023).toLocaleString('en-US')} B | ${largerVegaGzip} B | -1,023 B |`,
@@ -86,7 +91,9 @@ test('measure folds all comparisons and skips the chart when changes are small',
   }));
 
   measure({root: cwd, summaryFile, baselineFile});
-  const [visible, folded] = readFileSync(summaryFile, 'utf8').split('<details>');
+  const summary = readFileSync(summaryFile, 'utf8');
+  const [visible, folded] = summary.split('<details>');
+  assert.doesNotMatch(summary, /Suggested PR comment/);
   assert.match(visible, /No bundle size changes of at least 1 KiB/);
   assert.doesNotMatch(visible, /```mermaid/);
   assert.deepEqual(summaryRows(visible), []);

@@ -52,8 +52,10 @@ function comparisonSummary(measurements, baseline) {
       `${basename(file, '.min.js')} ${metric.toLowerCase()} (${formatDelta(delta)})`
     );
     const magnitudes = highlighted.map(({delta}) => Math.abs(delta));
+    const table = comparisonTable(highlighted);
+    const description = `Changes of at least ${highlightSize} from the PR base`;
     summary.push(
-      `Changes of at least ${highlightSize} from the PR base`,
+      description,
       '',
       '```mermaid',
       '---',
@@ -69,7 +71,20 @@ function comparisonSummary(measurements, baseline) {
       `    bar ${JSON.stringify(magnitudes)}`,
       '```',
       '',
-      ...comparisonTable(highlighted)
+      ...table,
+      '',
+      '<details>',
+      '<summary>Suggested PR comment</summary>',
+      '',
+      '```markdown',
+      '### Bundle size changes',
+      '',
+      `${description}.`,
+      '',
+      ...table,
+      '```',
+      '',
+      '</details>'
     );
   } else {
     summary.push(`No bundle size changes of at least ${highlightSize} from the PR base.`);
