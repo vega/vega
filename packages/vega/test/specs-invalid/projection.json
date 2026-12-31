@@ -1,0 +1,3 @@
+[
+  {"projections": [{"name": "p", "type": "orthographic", "clipAngle": "foo"}]}
+]
