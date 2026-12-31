@@ -8,12 +8,14 @@
 //   node scripts/workspaces.js run build --scope vega --include-dependencies
 //   node scripts/workspaces.js run test --ignore vega-typings
 //
-// Up to --concurrency packages (default: CPU count) run at once, with each output
-// line prefixed by `[package] `. In GitHub Actions, each package's output is
-// written in one piece when it finishes instead, in a collapsed log group if it
-// succeeded. With one package or --concurrency 1, output passes through
-// unchanged. After a failure, no new packages start. SIGINT, SIGTERM, and SIGHUP
-// are passed on to the running packages.
+// Up to --concurrency packages run at once. The default is the number of CPUs.
+// The script adds `[package] ` to the start of each output line. In GitHub
+// Actions, it prints each package's output in one block when the package
+// finishes instead. If the package succeeded, the block goes in a collapsed log
+// group. With one package or --concurrency 1, output passes through unchanged.
+//
+// After a package fails, the script does not start any more packages. SIGINT,
+// SIGTERM, and SIGHUP stop every running package.
 
 import {spawn} from 'node:child_process';
 import {availableParallelism, constants} from 'node:os';
@@ -23,8 +25,9 @@ import {selectPackages, workspacePackages} from './workspace-graph.js';
 
 const windows = process.platform === 'win32';
 
-// Resolves to {ran: count, failed: names, notStarted: names}. Aborting `signal`
-// with a signal name as the reason sends that signal to the running packages.
+// Resolves to {ran: count, failed: names, notStarted: names}. If you abort
+// `signal` with a signal name such as 'SIGTERM', runScript sends that signal to
+// every running package.
 export function runScript(script, packages, {
   concurrency = availableParallelism(),
   group = false,
@@ -75,14 +78,16 @@ function runOne(pkg, script, {output, children, stdout, stderr}) {
   const label = output === 'inherit' ? '' : `[${pkg.name}] `;
   if (output === 'inherit') stdout.write(`\n> ${pkg.name}: ${command}\n`);
   return new Promise(resolve => {
-    // npm is a .cmd file on Windows, which only runs in a shell. Elsewhere each
-    // package gets its own process group, so that kill() reaches every process in it.
+    // On Windows, npm is a .cmd file that only a shell can run. On other
+    // systems, each package runs in its own process group so that kill() can
+    // stop every process in the group.
     const [file, args] = windows ? [command, []] : ['npm', ['run', script]];
     const child = spawn(file, args, {
       cwd: pkg.location,
       shell: windows,
       detached: !windows,
-      // Tools turn colors off when writing to a pipe. lerna kept them on, too.
+      // Tools turn off colors when they write to a pipe. Keep colors on, as
+      // lerna did.
       env: {FORCE_COLOR: 'true', ...process.env},
       stdio: output === 'inherit' ? ['ignore', 'inherit', 'inherit'] : ['ignore', 'pipe', 'pipe']
     });
@@ -98,8 +103,8 @@ function runOne(pkg, script, {output, children, stdout, stderr}) {
       const chunks = [];
       child.stdout.on('data', chunk => chunks.push(chunk));
       child.stderr.on('data', chunk => chunks.push(chunk));
-      // Output from a package that succeeded goes in a collapsed log group;
-      // output from one that failed stays in view.
+      // Put a successful package's output in a collapsed log group. Leave a
+      // failed package's output expanded.
       flush = ok => {
         const text = Buffer.concat(chunks).toString();
         const body = text && !text.endsWith('\n') ? `${text}\n` : text;
@@ -123,9 +128,10 @@ function runOne(pkg, script, {output, children, stdout, stderr}) {
   });
 }
 
-// npm passes signals to the shell running the script, but the shell doesn't
-// pass them on, so signal the whole process group. Windows has no process groups, but Ctrl+C already reaches
-// every process in the console there.
+// npm passes signals to the shell that runs the script. The shell does not pass
+// them on to the processes it starts, so send the signal to the whole process
+// group. Windows does not have process groups, but Ctrl+C already reaches every
+// process in the console there.
 function kill(child, signal) {
   try {
     if (windows) child.kill(signal);
@@ -136,7 +142,7 @@ function kill(child, signal) {
 }
 
 // Write each line from `source` to `target` with a prefix as soon as it ends.
-// The returned function writes out a final line that has no newline.
+// The returned function writes out a final line that does not end in a newline.
 function prefixLines(source, target, prefix) {
   const decoder = new StringDecoder('utf8');
   let partial = '';
@@ -178,7 +184,7 @@ if (process.argv[1] === import.meta.filename) {
       ignore: values.ignore,
       includeDependencies: values['include-dependencies']
     });
-    // `once`, so that a second Ctrl+C ends this process right away.
+    // Listen once so that a second Ctrl+C ends this process right away.
     const controller = new AbortController();
     for (const name of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(name, () => controller.abort(name));
     const {ran, failed, notStarted} = await runScript(script, packages, {

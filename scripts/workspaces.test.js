@@ -47,9 +47,9 @@ test('runScript prefixes output lines and writes them while packages run', async
     app: {scripts: {build: 'node ../../talk.js'}},
     lib: {scripts: {build: 'exit 0'}} // Prefixes are only added with more than one package.
   });
-  // Writes "first line" in two chunks, then waits for the test to see it before
-  // writing a last line with no newline. If runScript held output until the
-  // package exited, this would time out and fail.
+  // Writes "first line" in two chunks and waits for the test to see it. Then it
+  // writes a last line that does not end in a newline. If runScript held output
+  // until the package exited, this would time out and fail.
   writeFileSync(path.join(dir, 'talk.js'), `
     const fs = require('fs');
     process.stdout.write('first ');
@@ -78,7 +78,7 @@ test('runScript prefixes output lines and writes them while packages run', async
   for (const line of stdout.split('\n').filter(Boolean)) assert.match(line, /^\[(app|lib)\] /);
 });
 
-test('runScript starts no new packages after a failure', async t => {
+test('runScript does not start more packages after a failure', async t => {
   const dir = workspace(t, {
     a: {scripts: {build: 'exit 1'}},
     b: {scripts: {build: 'exit 0'}}
@@ -87,7 +87,7 @@ test('runScript starts no new packages after a failure', async t => {
   assert.deepEqual(result, {ran: 1, failed: ['a'], notStarted: ['b']});
 });
 
-test('runScript groups output in GitHub Actions, except for packages that failed', async t => {
+test('runScript groups the output of successful packages in GitHub Actions', async t => {
   const dir = workspace(t, {
     ok: {scripts: {build: 'echo out && echo err >&2'}},
     bad: {scripts: {build: 'echo broken && exit 1'}}
@@ -107,7 +107,7 @@ test('runScript groups output in GitHub Actions, except for packages that failed
   assert.doesNotMatch(stdout, /::group::bad/);
 });
 
-test('runScript stops the scripts packages are running when aborted', async t => {
+test('runScript stops every process a package started when aborted', async t => {
   const dir = workspace(t, {app: {scripts: {build: 'node ../../work.js'}}});
   writeFileSync(path.join(dir, 'work.js'), `
     const fs = require('fs');
@@ -119,8 +119,9 @@ test('runScript stops the scripts packages are running when aborted', async t =>
   while (!existsSync(path.join(dir, 'started'))) await setTimeout(20);
   controller.abort('SIGTERM');
   assert.deepEqual(await result, {ran: 1, failed: ['app'], notStarted: []});
-  // npm passes SIGTERM to the shell running the script, but not to the node
-  // process the shell started, which would finish by now.
+  // npm passes SIGTERM to the shell that runs the script, but not to the node
+  // process that the shell started. Without a process group, that process
+  // would have finished by now.
   await setTimeout(1500);
   assert.ok(!existsSync(path.join(dir, 'finished')));
 });
