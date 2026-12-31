@@ -8,10 +8,10 @@ permalink: /about/versioning/index.html
 
 Vega 6.x is the only maintained release line for the `vega` package.
 
-| Release line | Status | Security updates |
-| --- | --- | --- |
-| 6.x | Maintained | Yes |
-| 5.x | End-of-life (deprecated) | No |
+| Release line | Status | Security updates | Latest release |
+| --- | --- | --- | --- |
+| 6.x | Maintained | Yes | [{{ site.data.versions.vega__latest }}](https://github.com/vega/vega/releases/tag/v{{ site.data.versions.vega__latest }}) |
+| 5.x | End-of-life (March 16, 2026) | No | [5.33.1](https://github.com/vega/vega/releases/tag/v5.33.1) |
 
 ### Vega 5 support timeline
 
