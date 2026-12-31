@@ -7,6 +7,5 @@ document.querySelectorAll('.page-content h2, .page-content h3, .page-content h4,
   link.className = 'heading-link';
   link.href = '#' + encodeURIComponent(id);
   link.setAttribute('aria-label', 'Link to ' + heading.textContent.trim());
-  link.textContent = '#';
-  heading.append(link);
+  heading.prepend(link);
 });

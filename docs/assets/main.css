@@ -118,12 +118,24 @@ h6 {
   font-size: 1.1em;
 }
 .heading-link {
-  margin-left: 0.35em;
-  font-size: 0.8em;
-  color: #595959;
+  display: inline-block;
+  width: 20px;
+  margin-left: -20px;
+  outline-offset: -2px;
 }
-.heading-link:hover, .heading-link:focus-visible {
-  text-decoration: underline;
+.heading-link::before {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  vertical-align: baseline;
+  background-color: currentColor;
+  mask: url("heading-link.svg") center / contain no-repeat;
+  opacity: 0;
+}
+:is(h2, h3, h4, h5, h6):hover > .heading-link::before,
+.heading-link:focus-visible::before {
+  opacity: 1;
 }
 
 /* Code */

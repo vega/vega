@@ -19,7 +19,10 @@ test('links existing heading IDs without changing the heading markup', () => {
   const link = heading.querySelector('.heading-link');
   assert.equal(link.getAttribute('href'), '#section');
   assert.equal(link.getAttribute('aria-label'), 'Link to section guide');
-  assert.equal(link.textContent, '#');
+  assert.equal(heading.firstChild, link);
+  assert.equal(heading.textContent, 'section guide');
+  link.focus();
+  assert.equal(dom.window.document.activeElement, link);
   assert.equal(heading.querySelector('code').textContent, 'section');
   assert.equal(heading.querySelector('a:not(.heading-link)').getAttribute('href'), 'other');
   dom.window.close();
