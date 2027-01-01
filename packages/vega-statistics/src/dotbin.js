@@ -43,21 +43,25 @@ function smoothing(v, thresh) {
 
   // get left stack
   while (v[a] === v[b]) ++b;
+  let leftSize = b;
 
   while (b < n) {
     // get right stack
     c = b + 1;
     while (v[b] === v[c]) ++c;
+    let rightSize = c - b;
 
     // are stacks adjacent?
     // if so, compare sizes and swap as needed
     if (v[b] - v[b-1] < thresh) {
-      d = b + ((a + c - b - b) >> 1);
+      d = b + ((rightSize - leftSize) >> 1);
+      rightSize = c - d;
       while (d < b) v[d++] = v[b];
       while (d > b) v[--d] = v[b-1];
     }
 
-    // update left stack indices
+    // Carry the adjusted height forward, but scan the next stack at c.
+    leftSize = rightSize;
     a = b;
     b = c;
   }

@@ -71,6 +71,38 @@ tape('DotBin assigns dot plot bin positions', t => {
   t.end();
 });
 
+tape('DotBin rebalances neighboring stacks as data changes', t => {
+  const df = new Dataflow(),
+        input = df.add(Collect),
+        smooth = df.add(true),
+        data = [1, 2, 1, 1, 0, 1, 1].map(value => ({value})),
+        extra = [{value: 2}, {value: 2}];
+
+  df.add(DotBin, {
+    field: field('value'),
+    step: 1,
+    smooth,
+    pulse: input
+  });
+
+  function heights() {
+    const counts = [0, 0, 0];
+    for (const d of input.value) ++counts[d.bin];
+    return counts;
+  }
+
+  df.pulse(input, changeset().insert(data)).run();
+  t.deepEqual(heights(), [3, 2, 2]);
+  df.pulse(input, changeset().insert(extra)).run();
+  t.deepEqual(heights(), [3, 3, 3]);
+  df.update(smooth, false).run();
+  t.deepEqual(heights(), [1, 5, 3]);
+  df.update(smooth, true).run();
+  df.pulse(input, changeset().remove(extra)).run();
+  t.deepEqual(heights(), [3, 2, 2]);
+  t.end();
+});
+
 tape('DotBin handles empty input', t => {
   const errors = [];
 
