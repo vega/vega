@@ -141,7 +141,7 @@ function scaleKey(_) {
   if (t === Sequential) return Sequential + '-' + Linear;
 
   if (isContinuousColor(_)) {
-    n = _.rawDomain ? _.rawDomain.length
+    n = _.domainRaw ? _.domainRaw.length
       : _.domain ? _.domain.length + +(_.domainMid != null)
       : 0;
     d = n === 2 ? Sequential + '-'

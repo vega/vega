@@ -441,3 +441,26 @@ tape('Scale respects bins parameter', t => {
 
   t.end();
 });
+
+tape('Scale picks the color scale type from domainRaw', t => {
+  const params = {type: 'linear', scheme: 'redblue', domain: [0, 10], domainMid: 5};
+
+  // without raw domain, domainMid gives a diverging scale
+  let s = scale({...params, domainRaw: null});
+  t.equal(s.type, 'diverging-linear');
+  t.deepEqual(s.domain(), [0, 5, 10]);
+
+  // raw domain overrides both domain and domainMid
+  s = scale({...params, domainRaw: [2, 8]});
+  t.equal(s.type, 'sequential-linear');
+  t.deepEqual(s.domain(), [2, 8]);
+  t.equal(s(2), scale({...params, domainRaw: null})(0));
+  t.equal(s(8), scale({...params, domainRaw: null})(10));
+
+  // three-element raw domain gives a diverging scale
+  s = scale({...params, domainMid: undefined, domainRaw: [2, 3, 8]});
+  t.equal(s.type, 'diverging-linear');
+  t.deepEqual(s.domain(), [2, 3, 8]);
+
+  t.end();
+});
