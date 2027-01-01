@@ -72,6 +72,7 @@
         {"name": "reorderable-matrix"},
         {"name": "arc-diagram"},
         {"name": "biofabric"},
+        {"name": "sankey"},
         {"name": "airport-connections"}
     ],
     "Other Chart Types": [

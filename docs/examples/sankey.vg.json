@@ -1,0 +1,167 @@
+{
+  "$schema": "https://vega.github.io/schema/vega/v6.json",
+  "description": "A Sankey diagram of tagged ospreys and their January locations.",
+  "width": 560,
+  "height": 360,
+  "padding": 5,
+  "autosize": {"type": "pad", "resize": true},
+  "title": {
+    "text": "Osprey movements",
+    "subtitle": "Tagging regions and subsequent January locations",
+    "anchor": "start"
+  },
+
+  "signals": [
+    {
+      "name": "showUnknown",
+      "value": false,
+      "bind": {"input": "checkbox", "name": "Show birds without a usable location: "}
+    },
+    {
+      "name": "hover",
+      "value": null,
+      "on": [
+        {"events": "@nodes:mouseover", "update": "{side: datum.side, name: datum.name}"},
+        {"events": "@nodes:mouseout", "update": "null"},
+        {"events": {"signal": "showUnknown"}, "update": "null"}
+      ]
+    }
+  ],
+
+  "data": [
+    {
+      "name": "flows",
+      "url": "data/osprey-migration.json",
+      "transform": [
+        {"type": "filter", "expr": "showUnknown || datum.target !== 'No usable location'"},
+        {
+          "type": "aggregate", "groupby": ["source", "target"],
+          "fields": ["value"], "ops": ["sum"], "as": ["value"]
+        },
+        {
+          "type": "stack", "field": "value",
+          "sort": {"field": ["source", "target"], "order": ["ascending", "ascending"]},
+          "as": ["source0", "source1"]
+        },
+        {
+          "type": "stack", "field": "value",
+          "sort": {"field": ["target", "source"], "order": ["ascending", "ascending"]},
+          "as": ["target0", "target1"]
+        }
+      ]
+    },
+    {
+      "name": "total",
+      "source": "flows",
+      "transform": [{"type": "aggregate", "fields": ["value"], "ops": ["sum"], "as": ["value"]}]
+    },
+    {
+      "name": "sourceNodes",
+      "source": "flows",
+      "transform": [
+        {
+          "type": "aggregate", "groupby": ["source"],
+          "fields": ["source0", "source1", "value"], "ops": ["min", "max", "sum"],
+          "as": ["y0", "y1", "value"]
+        },
+        {"type": "formula", "as": "side", "expr": "'source'"},
+        {"type": "formula", "as": "name", "expr": "datum.source"}
+      ]
+    },
+    {
+      "name": "targetNodes",
+      "source": "flows",
+      "transform": [
+        {
+          "type": "aggregate", "groupby": ["target"],
+          "fields": ["target0", "target1", "value"], "ops": ["min", "max", "sum"],
+          "as": ["y0", "y1", "value"]
+        },
+        {"type": "formula", "as": "side", "expr": "'target'"},
+        {"type": "formula", "as": "name", "expr": "datum.target"}
+      ]
+    },
+    {"name": "nodeData", "source": ["sourceNodes", "targetNodes"]}
+  ],
+
+  "scales": [
+    {
+      "name": "y", "type": "linear", "nice": false, "zero": true,
+      "domain": [0, {"signal": "data('total')[0].value"}], "range": [0, {"signal": "height"}]
+    },
+    {
+      "name": "color", "type": "ordinal", "domain": ["East", "Midwest", "West"],
+      "range": ["#4c78a8", "#f58518", "#54a24b"]
+    }
+  ],
+
+  "marks": [
+    {
+      "type": "path", "name": "links", "from": {"data": "flows"}, "clip": true,
+      "encode": {
+        "update": {
+          "stroke": {"scale": "color", "field": "source"},
+          "strokeWidth": {"signal": "scale('y', datum.value) - scale('y', 0)"},
+          "strokeOpacity": {"signal": "!hover || (hover.side === 'source' ? datum.source === hover.name : datum.target === hover.name) ? 0.65 : 0.08"},
+          "tooltip": {"signal": "{'Tagged region': datum.source, 'January location': datum.target, 'Ospreys': datum.value}"}
+        }
+      },
+      "transform": [
+        {
+          "type": "linkpath", "orient": "horizontal", "shape": "diagonal",
+          "sourceX": {"expr": "20"}, "targetX": {"expr": "width - 20"},
+          "sourceY": {"expr": "scale('y', (datum.datum.source0 + datum.datum.source1) / 2)"},
+          "targetY": {"expr": "scale('y', (datum.datum.target0 + datum.datum.target1) / 2)"}
+        }
+      ]
+    },
+    {
+      "type": "rect", "name": "nodes", "from": {"data": "nodeData"},
+      "encode": {
+        "update": {
+          "x": {"signal": "datum.side === 'source' ? 0 : width - 20"},
+          "width": {"value": 20},
+          "y": {"scale": "y", "field": "y0"},
+          "y2": {"scale": "y", "field": "y1"},
+          "fill": {"signal": "datum.side === 'source' ? scale('color', datum.name) : '#555'"},
+          "stroke": {"value": "white"},
+          "tooltip": {"signal": "{'Group': datum.name, 'Ospreys': datum.value}"}
+        }
+      }
+    },
+    {
+      "type": "text", "interactive": false, "from": {"data": "nodeData"},
+      "encode": {
+        "update": {
+          "x": {"signal": "datum.side === 'source' ? -8 : width + 8"},
+          "y": {"signal": "scale('y', (datum.y0 + datum.y1) / 2)"},
+          "align": {"signal": "datum.side === 'source' ? 'right' : 'left'"},
+          "baseline": {"value": "middle"},
+          "fontSize": {"signal": "showUnknown && datum.side === 'target' ? 10 : 12"},
+          "text": {"signal": "datum.name + ' (' + datum.value + ')'"},
+          "fill": {"value": "#333"}
+        }
+      }
+    },
+    {
+      "type": "text", "interactive": false,
+      "encode": {
+        "update": {
+          "x": {"value": 0}, "y": {"value": -12},
+          "text": {"value": "Tagged region"}, "fontWeight": {"value": "bold"},
+          "fontSize": {"value": 12}, "fill": {"value": "#333"}
+        }
+      }
+    },
+    {
+      "type": "text", "interactive": false,
+      "encode": {
+        "update": {
+          "x": {"signal": "width"}, "y": {"value": -12}, "align": {"value": "right"},
+          "text": {"value": "January location"}, "fontWeight": {"value": "bold"},
+          "fontSize": {"value": 12}, "fill": {"value": "#333"}
+        }
+      }
+    }
+  ]
+}

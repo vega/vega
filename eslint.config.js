@@ -92,7 +92,10 @@ export default [
   },
   {
     ignores: [
-      'docs',
+      'docs/**/*',
+      '!docs/data/',
+      '!docs/data/prepare/',
+      '!docs/data/prepare/*.js',
       '**/build',
       '**/node_modules',
       'packages/vega-typings/tests/dataflow/**.ts'
