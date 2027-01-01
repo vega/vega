@@ -1,6 +1,6 @@
 import {
-  allOf, array, booleanOrSignal, booleanType, def, enums, not, object,
-  oneOf, stringOrSignal, stringType
+  allOf, array, booleanOrSignal, booleanType, def, enums, not, numberType,
+  object, oneOf, stringOrSignal, stringType
 } from './util.js';
 
 // types defined elsewhere
@@ -71,6 +71,7 @@ const mark = object({
   clip: markclipRef,
   sort: compareRef,
   interactive: booleanOrSignal,
+  zindex: numberType,
   encode: def('encode'),
   transform: array(def('transformMark')),
   on: def('onMarkTrigger')
