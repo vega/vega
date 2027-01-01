@@ -11,6 +11,7 @@ const keys = [
   'cornerRadius', 'padAngle',                                   // arc, rect
   'cornerRadiusTopLeft', 'cornerRadiusTopRight',                // rect, group
   'cornerRadiusBottomLeft', 'cornerRadiusBottomRight',
+  'pixelAlign',                                                // rect
   'interpolate', 'tension', 'orient', 'defined',                // area, line
   'url', 'aspect', 'smooth',                                    // image
   'path', 'scaleX', 'scaleY',                                   // path
