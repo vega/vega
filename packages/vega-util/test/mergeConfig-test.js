@@ -124,6 +124,18 @@ tape('mergeConfig recursively merges style properties', t => {
   t.end();
 });
 
+tape('mergeConfig recursively merges nested style properties', t => {
+  t.deepEqual(
+    vega.mergeConfig(
+      {style: {cell: {stroke: {color: 'black', width: 1}}}},
+      {style: {cell: {stroke: {color: 'blue'}}}}
+    ),
+    {style: {cell: {stroke: {color: 'blue', width: 1}}}},
+    'a partial nested override keeps sibling properties'
+  );
+  t.end();
+});
+
 tape('mergeConfig prevents __proto__ in nested recursive structures', t => {
   // Test legend layout recursion protection
   const legendPayload = JSON.parse('{"layout": {"__proto__": {"vulnerable": "Polluted"}}}');

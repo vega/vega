@@ -85,7 +85,7 @@ export function writeConfig(
     for (k in value) {
       if (!hasOwnProperty(value, k)) continue;
       if (recurse === true || (isConfigObject(recurse) && hasOwnProperty(recurse, k) && recurse[k])) {
-        writeConfig(o, k, value[k]);
+        writeConfig(o, k, value[k], recurse === true);
       } else if (isLegalKey(k)) {
         o[k] = value[k];
       }
