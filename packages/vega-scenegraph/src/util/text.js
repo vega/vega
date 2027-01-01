@@ -71,12 +71,33 @@ function toRegExp(v) {
   }
 }
 
+function wrapEnabled(item) {
+  const wrap = item.lineWrap;
+  return (wrap === true || isString(wrap)) && item.limit > 0;
+}
+
 export function textLines(item) {
-  const text = item.text, lb = item.lineBreak;
+  let text = item.text;
+  const lb = item.lineBreak;
   if (text && isString(text) && lb) {
     const sep = isString(lb) ? lb : toRegExp(lb);
-    if (sep) return lineArray(text.split(sep));
+    if (sep) text = text.split(sep);
   }
+
+  if (wrapEnabled(item)) {
+    const lines = [],
+          breakOn = item.lineWrap === true ? undefined : item.lineWrap;
+
+    // Explicit line breaks and array-valued text define logical lines. Wrap
+    // each separately, preserving empty lines and the original item text.
+    for (const line of isArray(text) ? text : [text]) {
+      const wrapped = textLineWrap(item, textString(line), {breakOn});
+      if (!wrapped.length) lines.push('');
+      else for (const part of wrapped) lines.push(part);
+    }
+    text = lines;
+  }
+
   return lineArray(text);
 }
 
@@ -93,12 +114,19 @@ function dateString(value) {
   }
 }
 
-export function textValue(item, line) {
-  const text = isString(line) ? line.trim()
+function textString(line) {
+  return isString(line) ? line.trim()
     : (isNumber(line) || isBoolean(line)) ? (line + '').trim()
     : isDate(line) ? dateString(line)
     : '';
-  return item.limit > 0 && text.length ? truncate(item, text) : text;
+}
+
+export function textValue(item, line) {
+  const text = textString(line);
+  // Lines from textLineWrap have already been measured against the limit.
+  // In particular, they may fit exactly and must not receive an ellipsis.
+  return item.limit > 0 && text.length && !wrapEnabled(item)
+    ? truncate(item, text) : text;
 }
 
 function widthGetter(item) {

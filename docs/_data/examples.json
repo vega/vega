@@ -1,6 +1,7 @@
 {
     "Bar Charts": [
         {"name": "bar-chart"},
+        {"name": "wrapped-axis-labels"},
         {"name": "stacked-bar-chart"},
         {"name": "grouped-bar-chart"},
         {"name": "nested-bar-chart"},
@@ -85,6 +86,7 @@
         {"name": "packed-bubble-chart"}
     ],
     "Custom Designs": [
+        {"name": "text-wrap"},
         {"name": "budget-forecasts"},
         {"name": "wheat-and-wages"},
         {"name": "falkensee-population"},

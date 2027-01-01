@@ -613,12 +613,14 @@ const mark_extras = {
     if (isArray(tl)) {
       // multi-line text
       value = tl.map(_ => textValue(item, _));
-      key = value.join('\n'); // content cache key
+      // Include line boundaries and spacing, not just the joined text.
+      // Dynamic wrapping can change these while keeping the text unchanged.
+      key = JSON.stringify(value);
+      lh = lineHeight(item);
 
-      if (key !== values.text) {
+      if (!values.multiline || key !== values.text || lh !== values.lineHeight) {
         domClear(el, 0);
         doc = el.ownerDocument;
-        lh = lineHeight(item);
         value.forEach((t, i) => {
           const ts = domCreate(doc, 'tspan', svgns);
           ts.__data__ = item; // data binding
@@ -630,13 +632,16 @@ const mark_extras = {
           el.appendChild(ts);
         });
         values.text = key;
+        values.multiline = true;
+        values.lineHeight = lh;
       }
     } else {
       // single-line text
       value = textValue(item, tl);
-      if (value !== values.text) {
+      if (values.multiline || value !== values.text) {
         el.textContent = value;
         values.text = value;
+        values.multiline = false;
       }
     }
 

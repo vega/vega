@@ -377,6 +377,9 @@ const MARKS = {
         ]
       },
       'limit': { 'type': 'number', 'default': 0 },
+      'lineWrap': {
+        'oneOf': [{ 'type': 'boolean' }, { 'type': 'string' }]
+      },
       'lineHeight': { 'type': 'number' },
       'dir': { 'type': 'string', 'default': 'ltr' },
       'ellipsis': { 'type': 'string', 'default': '\u2026' },
