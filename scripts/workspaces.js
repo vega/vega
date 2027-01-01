@@ -3,6 +3,7 @@
 
 // Run a package.json script in each workspace package that has it, starting
 // each package after its workspace dependencies finish.
+// Requires POSIX process groups. Native Windows support is a possible future enhancement.
 //
 //   node scripts/workspaces.js run build
 //   node scripts/workspaces.js run build --scope vega --include-dependencies
