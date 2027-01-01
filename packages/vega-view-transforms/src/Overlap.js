@@ -1,6 +1,6 @@
 import {Bottom, Top} from './constants.js';
 import {Transform} from 'vega-dataflow';
-import {Bounds} from 'vega-scenegraph';
+import {Bounds, multiLineOffset, textMetrics} from 'vega-scenegraph';
 import {inherits, peek} from 'vega-util';
 
 /**
@@ -36,21 +36,52 @@ const methods = {
   greedy: (items, sep) => {
     let a;
     return items.filter((b, i) =>
-      (!i || !intersect(a.bounds, b.bounds, sep))
+      (!i || !intersect(a, b, sep))
         ? (a = b, 1)
         : (b.opacity = 0)
     );
   }
 };
 
-// compute bounding box intersection
-// including padding pixels of separation
-const intersect = (a, b, sep) =>
-  sep > Math.max(b.x1 - a.x2, a.x1 - b.x2, b.y1 - a.y2, a.y1 - b.y2);
+const intersect = (a, b, sep) => {
+  const u = a.bounds, v = b.bounds;
+  return sep > Math.max(v.x1 - u.x2, u.x1 - v.x2, v.y1 - u.y2, u.y1 - v.y2)
+    && (!a.angle || a.angle !== b.angle || intersectRotated(a, b, sep));
+};
+
+const textHeight = item => textMetrics.height(item) + multiLineOffset(item);
+
+// Parallel labels can be disjoint even when their axis-aligned bounds overlap.
+function intersectRotated(a, b, sep) {
+  if (!(a.angle % 90) || a.stroke || b.stroke
+      || a.mark?.marktype !== 'text' || b.mark?.marktype !== 'text') {
+    return true;
+  }
+
+  const u = a.bounds, v = b.bounds;
+  // The enclosing bounds have the same centers as the rotated rectangles.
+  // Project their displacement onto the text axes and compare unrotated sizes.
+  const angle = a.angle * Math.PI / 180,
+        cos = Math.cos(angle),
+        sin = Math.sin(angle),
+        dx = (v.x1 + v.x2 - u.x1 - u.x2) / 2,
+        dy = (v.y1 + v.y2 - u.y1 - u.y2) / 2,
+        h = (textHeight(a) + textHeight(b)) / 2;
+
+  // Roundoff in the projections should not cull labels exactly at the limit.
+  const gap = sep - 1e-9;
+  if (Math.abs(dy * cos - dx * sin) - h >= gap) return false;
+
+  // Rotation multiplies the sum of width and height by |cos| + |sin|.
+  // Recover the average text width without measuring the labels again.
+  const w = (u.width() + u.height() + v.width() + v.height())
+          / (2 * (Math.abs(cos) + Math.abs(sin))) - h;
+  return Math.abs(dx * cos + dy * sin) - w < gap;
+}
 
 const hasOverlap = (items, pad) => {
-  for (var i=1, n=items.length, a=items[0].bounds, b; i<n; a=b, ++i) {
-    if (intersect(a, b = items[i].bounds, pad)) return true;
+  for (let i=1; i<items.length; ++i) {
+    if (intersect(items[i-1], items[i], pad)) return true;
   }
 };
 
