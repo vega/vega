@@ -217,3 +217,71 @@ tape('ChangeSet handles reflow', t => {
 
   t.end();
 });
+
+tape('ChangeSet wraps inserted primitive values, including null', t => {
+  const values = [5, 'a', null, undefined];
+
+  const pulse = vega.changeset()
+    .insert(values)
+    .pulse(new vega.Pulse(), []);
+  t.deepEqual(pulse.add.map(d => d.data), values);
+  t.ok(pulse.add.every(vega.tupleid));
+  t.deepEqual(pulse.rem, []);
+  t.deepEqual(pulse.mod, []);
+
+  t.end();
+});
+
+tape('ChangeSet adds new values when removing non-tuple values', t => {
+  const object = {key: 'w'};
+
+  const pulse = vega.changeset()
+    .remove([{key: 'z'}, 5])
+    .insert([object, 7])
+    .pulse(new vega.Pulse(), []);
+  t.deepEqual(pulse.add, [object, {data: 7}]);
+  t.ok(pulse.add.every(vega.tupleid));
+  t.deepEqual(pulse.rem, []);
+  t.deepEqual(pulse.mod, []);
+
+  t.end();
+});
+
+tape('ChangeSet does not ingest inserted tuples already in the dataset', t => {
+  const item = vega.ingest({});
+  item[Symbol.for('vega_scenegraph_item')] = true;
+
+  const pulse = vega.changeset()
+    .remove(item)
+    .insert(item)
+    .pulse(new vega.Pulse(), [item]);
+  t.deepEqual(pulse.add, []);
+  t.deepEqual(pulse.rem, []);
+
+  t.throws(
+    () => vega.changeset().insert(item).pulse(new vega.Pulse(), []),
+    /Data tuples must be plain objects or arrays/
+  );
+
+  t.end();
+});
+
+tape('ChangeSet ignores non-tuple values to remove or modify', t => {
+  const data = [{key: 'a', value: 1}, {key: 'b', value: 2}].map(vega.ingest);
+
+  for (const value of [null, undefined, 5, {key: 'a'}]) {
+    const pulse = vega.changeset()
+      .remove([value, data[0]])
+      .modify(value, 'value', 0)
+      .modify(data[1], 'value', 3)
+      .encode(value, 'update')
+      .pulse(new vega.Pulse(), data);
+    t.deepEqual(pulse.add, []);
+    t.deepEqual(pulse.rem, [data[0]]);
+    t.deepEqual(pulse.mod, [data[1]]);
+    t.equal(data[1].value, 3);
+    t.equal(pulse.encode, null);
+  }
+
+  t.end();
+});

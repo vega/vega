@@ -1,4 +1,4 @@
-import {ingest, tupleid} from './Tuple.js';
+import {ingest, isTuple, tupleid} from './Tuple.js';
 import {array, constant, isFunction} from 'vega-util';
 
 export function isChangeSet(v) {
@@ -64,7 +64,7 @@ export default function changeset() {
       // process individual tuples to remove
       for (i = 0, n = rem.length; i < n; ++i) {
         t = rem[i];
-        cur[tupleid(t)] = -1;
+        if (isTuple(t)) cur[tupleid(t)] = -1;
       }
 
       // process predicate-based removals
@@ -78,14 +78,13 @@ export default function changeset() {
       // process all add tuples
       for (i = 0, n = add.length; i < n; ++i) {
         t = add[i];
-        id = tupleid(t);
-        if (cur[id]) {
+        if (isTuple(t) && cur[tupleid(t)]) {
           // tuple already resides in dataset
           // if flagged for both add and remove, cancel
-          cur[id] = 1;
+          cur[tupleid(t)] = 1;
         } else {
           // tuple does not reside in dataset, add
-          pulse.add.push(ingest(add[i]));
+          pulse.add.push(ingest(t));
         }
       }
 
@@ -110,8 +109,7 @@ export default function changeset() {
         m = mod[i];
         t = m.tuple;
         f = m.field;
-        id = cur[tupleid(t)];
-        if (id > 0) {
+        if (isTuple(t) && cur[tupleid(t)] > 0) {
           modify(t, f, m.value);
           pulse.modifies(f);
         }
