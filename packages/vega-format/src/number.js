@@ -10,30 +10,6 @@ import {
   precisionRound
 } from 'd3-format';
 
-function trimZeroes(numberFormat, decimalChar) {
-  return x => {
-    const str = numberFormat(x),
-        dec = str.indexOf(decimalChar);
-
-    if (dec < 0) return str;
-
-    let idx = rightmostDigit(str, dec);
-    const end = idx < str.length ? str.slice(idx) : '';
-    while (--idx > dec) if (str[idx] !== '0') { ++idx; break; }
-
-    return str.slice(0, idx) + end;
-  };
-}
-
-function rightmostDigit(str, dec) {
-  let i = str.lastIndexOf('e'), c;
-  if (i > 0) return i;
-  for (i=str.length; --i > dec;) {
-    c = str.charCodeAt(i);
-    if (c >= 48 && c <= 57) return i + 1; // is digit
-  }
-}
-
 function numberLocale(locale) {
   const format = memoize(locale.format),
         formatPrefix = locale.formatPrefix;
@@ -45,17 +21,13 @@ function numberLocale(locale) {
       const s = formatSpecifier(spec || ',');
       if (s.precision == null) {
         s.precision = 12;
+        s.trim = true;
         switch (s.type) {
           case '%': s.precision -= 2; break;
           case 'e': s.precision -= 1; break;
         }
-        return trimZeroes(
-          format(s),          // number format
-          format('.1f')(1)[1] // decimal point character
-        );
-      } else {
-        return format(s);
       }
+      return format(s);
     },
     formatSpan(start, stop, count, specifier) {
       specifier = formatSpecifier(specifier == null ? ',f' : specifier);
