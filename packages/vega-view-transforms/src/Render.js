@@ -13,7 +13,11 @@ inherits(Render, Transform, {
   transform(_, pulse) {
     const view = pulse.dataflow;
 
-    pulse.visit(pulse.ALL, item => view.dirty(item));
+    pulse.visit(pulse.ALL, item => {
+      // Removing a raised item can invalidate the cached order without changing zindex.
+      if (item.exit && item.zindex) item.mark.zdirty = true;
+      view.dirty(item);
+    });
 
     // set z-index dirty flag as needed
     if (pulse.fields && pulse.fields['zindex']) {
