@@ -21,8 +21,6 @@ on:
 permissions:
   actions: read
   contents: read
-  # The reusable workflow restricts writes to its skipped comment job.
-  pull-requests: write
 
 # Cancel superseded pull request runs
 concurrency:

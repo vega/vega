@@ -1,5 +1,5 @@
 /* eslint-disable no-console */
-// Usage: npm run size -- [--summary] [--measures-file <path>] [--baseline-file <path>] [--comment-file <path>]
+// Usage: npm run size -- [--summary] [--measures-file <path>] [--baseline-file <path>]
 import {appendFileSync, readFileSync, writeFileSync} from 'node:fs';
 import {basename, join} from 'node:path';
 import {gzipSync} from 'node:zlib';
@@ -27,25 +27,13 @@ function readBaseline(file, measurements) {
   }
 }
 
-function comparisonTable(changes) {
-  return [
-    '| Bundle | Measurement | PR base | Current | Delta |',
-    '| --- | --- | ---: | ---: | ---: |',
-    ...changes.map(({file, metric, base, bytes, delta}) =>
-      `| \`${file}\` | ${metric} | ${format(base)} | ${format(bytes)} | ${formatDelta(delta)} |`
-    )
-  ];
-}
-
 function comparisonSummary(measurements, baseline) {
   const changes = measurements.map(measurement => {
     const base = baseline[measurement.key];
     return {...measurement, base, delta: measurement.bytes - base};
   });
   const highlighted = changes.filter(({delta}) => Math.abs(delta) >= highlightBytes);
-  const remaining = changes.filter(({delta}) => Math.abs(delta) < highlightBytes);
   const summary = [];
-  let comment = '';
 
   if (highlighted.length) {
     // Mermaid bars start at the axis minimum. Use magnitudes and label the direction.
@@ -53,11 +41,8 @@ function comparisonSummary(measurements, baseline) {
       `${basename(file, '.min.js')} ${metric.toLowerCase()} (${formatDelta(delta)})`
     );
     const magnitudes = highlighted.map(({delta}) => Math.abs(delta));
-    const table = comparisonTable(highlighted);
-    const description = `Changes of at least ${highlightSize} from the PR base`;
-    comment = ['### Bundle size changes', '', `${description}.`, '', ...table].join('\n') + '\n';
     summary.push(
-      description,
+      `Changes of at least ${highlightSize} from the PR base`,
       '',
       '```mermaid',
       '---',
@@ -71,38 +56,23 @@ function comparisonSummary(measurements, baseline) {
       `    x-axis ${JSON.stringify(labels)}`,
       `    y-axis "Absolute change (bytes)" 0 --> ${Math.max(...magnitudes)}`,
       `    bar ${JSON.stringify(magnitudes)}`,
-      '```',
-      '',
-      ...table,
-      '',
-      '<details>',
-      '<summary>Suggested PR comment</summary>',
-      '',
-      '```markdown',
-      comment.trimEnd(),
-      '```',
-      '',
-      '</details>'
+      '```'
     );
   } else {
-    summary.push(`No measurement reached the ${highlightSize} PR comment cutoff.`, '', ...comparisonTable(remaining));
+    summary.push(`All bundle size changes are below ${highlightSize}.`);
   }
 
-  if (highlighted.length && remaining.length) {
-    summary.push(
-      '',
-      '<details>',
-      `<summary>Changes under ${highlightSize}</summary>`,
-      '',
-      ...comparisonTable(remaining),
-      '',
-      '</details>'
-    );
-  }
-  return {summary, comment};
+  return summary.concat(
+    '',
+    '| Bundle | Measurement | PR base | Current | Delta |',
+    '| --- | --- | ---: | ---: | ---: |',
+    changes.map(({file, metric, base, bytes, delta}) =>
+      `| \`${file}\` | ${metric} | ${format(base)} | ${format(bytes)} | ${formatDelta(delta)} |`
+    )
+  );
 }
 
-export function measure({root = '.', measuresFile, summaryFile, baselineFile, commentFile} = {}) {
+export function measure({root = '.', measuresFile, summaryFile, baselineFile} = {}) {
   const sizes = {};
   for (const {name, file} of bundles) {
     let contents;
@@ -126,18 +96,14 @@ export function measure({root = '.', measuresFile, summaryFile, baselineFile, co
     const measures = Object.fromEntries(measurements.map(({key, bytes}) => [key, bytes]));
     writeFileSync(measuresFile, JSON.stringify(measures, null, 2) + '\n');
   }
-  if (!summaryFile && !commentFile) return;
-  const baseline = baselineFile && readBaseline(baselineFile, measurements);
-  const comparison = baseline && comparisonSummary(measurements, baseline);
-  if (commentFile) writeFileSync(commentFile, comparison?.comment || '');
-
   if (summaryFile) {
+    const baseline = baselineFile && readBaseline(baselineFile, measurements);
     const summary = ['### Bundle size', ''];
-    if (comparison) {
-      summary.push(...comparison.summary);
+    if (baseline) {
+      summary.push(...comparisonSummary(measurements, baseline));
     } else {
       if (baselineFile) {
-        summary.push('No bundle size baseline available for the PR base commit. CI will skip the comparison and PR comment.', '');
+        summary.push('No bundle size baseline available for the PR base commit. Showing current sizes.', '');
       }
       summary.push(
         '| Bundle | Minified | Min + gzip |',
@@ -154,14 +120,12 @@ if (process.argv[1] === import.meta.filename) {
     const {values} = parseArgs({
       options: {
         'baseline-file': {type: 'string'},
-        'comment-file': {type: 'string'},
         'measures-file': {type: 'string'},
         summary: {type: 'boolean'}
       }
     });
     measure({
       baselineFile: values['baseline-file'],
-      commentFile: values['comment-file'],
       measuresFile: values['measures-file'],
       summaryFile: values.summary && process.env.GITHUB_STEP_SUMMARY
     });
