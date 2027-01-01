@@ -42,6 +42,7 @@
     "vega-hierarchy": "5.1.8",
     "vega-label": "2.1.9",
     "vega-regression": "2.1.9",
+    "vega-sankey": "1.0.0",
     "vega-transforms": "5.2.8",
     "vega-view-transforms": "5.2.7",
     "vega-voronoi": "5.1.8",
