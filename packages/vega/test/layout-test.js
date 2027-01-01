@@ -25,6 +25,27 @@ tape('Grid layout preserves fractional group spacing', async t => {
   t.end();
 });
 
+tape('Manually positioned legends use zero for a missing coordinate', async t => {
+  const spec = {
+    scales: [{name: 'color', type: 'ordinal', domain: ['A'], range: ['blue']}],
+    legends: [
+      {fill: 'color', orient: 'none', legendX: 40},
+      {fill: 'color', orient: 'none', legendY: 40}
+    ]
+  };
+  const view = new vega.View(vega.parse(spec), {renderer: 'none'});
+  try {
+    await view.runAsync();
+    const marks = view.scenegraph().root.items[0].items;
+    const legends = marks.filter(mark => mark.role === 'legend');
+    t.ok(legends[0].bounds.contains(41, 1), 'legendX only');
+    t.ok(legends[1].bounds.contains(1, 41), 'legendY only');
+  } finally {
+    view.finalize();
+  }
+  t.end();
+});
+
 tape('Symbol legend layout rounds up fractional entry heights', async t => {
   const spec = {
     scales: [{
