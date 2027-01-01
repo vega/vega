@@ -24,6 +24,10 @@ import {
   scaleBinOrdinal
 } from './scales/scaleBinOrdinal.js';
 
+import {
+  scaleTime
+} from './scales/scaleTime.js';
+
 import * as $ from 'd3-scale';
 
 /** Private scale registry: should not be exported */
@@ -87,7 +91,7 @@ scale(Log, $.scaleLog, [C, Log]);
 scale(Pow, $.scalePow, C);
 scale(Sqrt, $.scaleSqrt, C);
 scale(Symlog, $.scaleSymlog, C);
-scale(Time, $.scaleTime, [C, T]);
+scale(Time, scaleTime, [C, T]);
 scale(UTC, $.scaleUtc, [C, T]);
 
 // sequential scales

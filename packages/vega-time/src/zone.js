@@ -51,7 +51,9 @@ function createZone(name) {
     error(`Invalid time zone: ${name}`);
   }
 
-  const canonical = format.resolvedOptions().timeZone;
+  // Keep the caller's name: ICU reports some zones by legacy names, such as
+  // Asia/Calcutta for Asia/Kolkata.
+  const isUTC = format.resolvedOptions().timeZone === 'UTC';
 
   // Offset (wall time minus instant, in ms) at the whole second containing t.
   function compute(t) {
@@ -113,5 +115,5 @@ function createZone(name) {
       : t1;
   }
 
-  return {name: canonical, offset, toWall, fromWall};
+  return {name, isUTC, offset, toWall, fromWall};
 }

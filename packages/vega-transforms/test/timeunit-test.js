@@ -1,5 +1,6 @@
 import tape from 'tape';
 import { Dataflow, changeset } from 'vega-dataflow';
+import { locale } from 'vega-format';
 import { extent, field, isAccessor } from 'vega-util';
 import { collect as Collect, timeunit as TimeUnit } from '../index.js';
 
@@ -399,5 +400,42 @@ tape('TimeUnit marks its floor function as an accessor', t => {
   t.equal(tu.value.unit, 'month');
   t.deepEqual(tu.value.units, ['year', 'month']);
 
+  t.end();
+});
+
+tape('TimeUnit local time follows the dataflow locale time zone', t => {
+  // 2024-11-03 01:30 EST, after the fall-back transition in New York
+  const data = [{date: new Date(Date.UTC(2024, 10, 3, 6, 30))}];
+
+  function run(timezone, params) {
+    const df = new Dataflow(),
+          c = df.add(Collect),
+          s = df.add(TimeUnit, {field: field('date'), pulse: c, ...params});
+    if (timezone) df.locale(locale(null, null, timezone));
+    df.pulse(c, changeset().insert(data.map(d => ({...d})))).run();
+    const d = s.pulse.source[0];
+    return [d.unit0.toISOString(), d.unit1.toISOString()];
+  }
+
+  const units = ['year', 'month', 'date'];
+  t.deepEqual(run('America/New_York', {units}),
+    ['2024-11-03T04:00:00.000Z', '2024-11-04T05:00:00.000Z']);
+  t.deepEqual(run('America/New_York', {units: ['hours'], step: 6}),
+    ['2012-01-01T05:00:00.000Z', '2012-01-01T11:00:00.000Z']);
+  t.deepEqual(run('Asia/Tokyo', {units}),
+    ['2024-11-02T15:00:00.000Z', '2024-11-03T15:00:00.000Z']);
+  // timezone: 'utc' ignores the locale time zone
+  t.deepEqual(run('America/New_York', {units, timezone: 'utc'}),
+    ['2024-11-03T00:00:00.000Z', '2024-11-04T00:00:00.000Z']);
+  // unit inference uses the locale time zone
+  const inferred = (() => {
+    const df = new Dataflow(),
+          c = df.add(Collect),
+          s = df.add(TimeUnit, {field: field('date'), pulse: c, inferUnits: true});
+    df.locale(locale(null, null, 'America/New_York'));
+    df.pulse(c, changeset().insert([0, 1, 2].map(i => ({date: new Date(Date.UTC(2024, 0, 1 + i, 5))})))).run();
+    return s.value.units;
+  })();
+  t.deepEqual(inferred, ['year', 'month', 'date']);
   t.end();
 });

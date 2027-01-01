@@ -32,6 +32,8 @@ tape('timezone returns the local and utc implementations', t => {
 tape('timezone resolves IANA names and rejects unknown ones', t => {
   t.equal(vega.timezone('America/New_York').name, 'America/New_York');
   t.equal(vega.timezone('America/New_York'), vega.timezone('America/New_York'));
+  // keep the provided name, even where ICU reports a legacy name (Asia/Calcutta)
+  t.equal(vega.timezone('Asia/Kolkata').name, 'Asia/Kolkata');
   t.throws(() => vega.timezone('Mars/Olympus_Mons'), /Invalid time zone: Mars\/Olympus_Mons/);
   t.throws(() => vega.timezone('UTC+5'), /Invalid time zone/);
   t.end();

@@ -14,13 +14,18 @@ import {error, extend} from 'vega-util';
 
 const createLocale = (number, time) => extend({}, number, time);
 
-export function locale(numberSpec, timeSpec) {
+/**
+ * Create a locale for number and time formatting. The optional timezone
+ * ("local", "utc" or an IANA time zone name such as "America/New_York") sets
+ * the time zone for time (non-UTC) formatting and parsing.
+ */
+export function locale(numberSpec, timeSpec, timezone) {
   const number = numberSpec
     ? numberFormatLocale(numberSpec)
     : numberFormatDefaultLocale();
 
-  const time = timeSpec
-    ? timeFormatLocale(timeSpec)
+  const time = timeSpec || timezone
+    ? timeFormatLocale(timeSpec, timezone)
     : timeFormatDefaultLocale();
 
   return createLocale(number, time);

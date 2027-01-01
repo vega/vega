@@ -1,8 +1,5 @@
 import {Transform} from 'vega-dataflow';
-import {
-  TIME_UNITS, detectTimeUnits, timeBin, timeFloor, timeInterval,
-  timeUnits, utcFloor, utcInterval
-} from 'vega-time';
+import {TIME_UNITS, timeBin, timeUnits, timezone} from 'vega-time';
 import {accessor, accessorFields, extent, inherits, peek} from 'vega-util';
 
 /**
@@ -33,13 +30,17 @@ TimeUnit.Definition = {
   ]
 };
 
+// "local" time follows the time zone of the dataflow locale, if set.
+function timeZone(_, pulse) {
+  return timezone(_.timezone === 'utc' ? 'utc' : pulse.dataflow.locale().timezone);
+}
+
 inherits(TimeUnit, Transform, {
   transform(_, pulse) {
     const field = _.field,
           band = _.interval !== false,
-          utc = _.timezone === 'utc',
           floor = this._floor(_, pulse),
-          offset = (utc ? utcInterval : timeInterval)(floor.unit).offset,
+          offset = timeZone(_, pulse).interval(floor.unit).offset,
           as = _.as || OUTPUT,
           u0 = as[0],
           u1 = as[1],
@@ -81,7 +82,7 @@ inherits(TimeUnit, Transform, {
   },
 
   _floor(_, pulse) {
-    const utc = _.timezone === 'utc';
+    const tz = timeZone(_, pulse);
 
     if (_.inferUnits && (_.units || _.step != null || _.maxbins != null || _.extent)) {
       pulse.dataflow.warn('TimeUnit inferUnits overrides units, step, maxbins and extent.');
@@ -89,7 +90,7 @@ inherits(TimeUnit, Transform, {
 
     // get parameters
     const {units, step} = _.inferUnits
-      ? detectTimeUnits(pulse.materialize(pulse.SOURCE).source, _.field, utc)
+      ? tz.detect(pulse.materialize(pulse.SOURCE).source, _.field)
       : _.units
         ? {units: _.units, step: _.step || 1}
         : timeBin({
@@ -100,7 +101,7 @@ inherits(TimeUnit, Transform, {
     // check / standardize time units
     const tunits = timeUnits(units),
           prev = this.value || {},
-          floor = accessor((utc ? utcFloor : timeFloor)(tunits, step));
+          floor = accessor(tz.floor(tunits, step));
 
     floor.unit = peek(tunits);
     floor.units = tunits;

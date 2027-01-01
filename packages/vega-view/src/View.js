@@ -48,9 +48,9 @@ export default function View(spec, options) {
   if (options.loader) view.loader(options.loader);
   if (options.logger) view.logger(options.logger);
   if (options.logLevel != null) view.logLevel(options.logLevel);
-  if (options.locale || spec.locale) {
+  if (options.locale || spec.locale || options.timezone) {
     const loc = extend({}, spec.locale, options.locale);
-    view.locale(locale(loc.number, loc.time));
+    view.locale(locale(loc.number, loc.time, options.timezone || loc.timezone));
   }
 
   view._el = null;

@@ -79,7 +79,7 @@ export function timezone(name) {
   let ops = zones.get(name);
   if (!ops) {
     const zone = ianaZone(name);
-    ops = zone.name === 'UTC' ? utc : zoneOps(zone);
+    ops = zone.isUTC ? utc : zoneOps(zone);
     zones.set(name, ops);
   }
   return ops;

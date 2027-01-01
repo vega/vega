@@ -1,7 +1,7 @@
 import {isLogarithmic, isTemporal} from './scales.js';
 import {Time, UTC} from './scales/types.js';
 import {tickStep} from 'd3-array';
-import {timeInterval, utcInterval} from 'vega-time';
+import {timezone, utcInterval} from 'vega-time';
 import {error, hasOwnProperty, isAccessor, isArray, isFunction, isNumber, isObject, isString, peek} from 'vega-util';
 
 const defaultFormatter = value => isArray(value)
@@ -58,7 +58,7 @@ export function tickCount(scale, count, minStep) {
   }
 
   if (isString(count)) {
-    count = scale.type === Time ? timeInterval(count)
+    count = scale.type === Time ? timezone(scale.timezone && scale.timezone()).interval(count)
       : scale.type == UTC ? utcInterval(count)
       : error('Only time and utc scales accept interval strings.');
     if (step && count) count = count.every(step);

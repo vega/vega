@@ -170,7 +170,7 @@ Returns the [ISO 8601](https://en.wikipedia.org/wiki/ISO_week_date) week number 
 
 ### Time Zone Utilities (Experimental)
 
-These utilities are a prototype and may change. They are not yet used by other Vega packages.
+These utilities are a prototype and may change. Vega uses them for the experimental `timezone` View option and `config.locale.timezone` setting, which set the time zone for time scales, time formats and the TimeUnit transform.
 
 <a name="timezone" href="#timezone">#</a>
 vega.<b>timezone</b>([<i>name</i>])
@@ -178,7 +178,7 @@ vega.<b>timezone</b>([<i>name</i>])
 
 Returns time unit operations for the time zone _name_, which may be `"local"` (the default), `"utc"`, or an [IANA time zone name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) such as `"America/New_York"`. The `"local"` and `"utc"` time zones use the local and UTC utilities above, and IANA names for UTC (such as `"UTC"` and `"Etc/UTC"`) use the UTC utilities. Throws an error if the runtime does not recognize the time zone name. The returned object has these properties:
 
-- _name_: `"local"`, `"utc"`, or the canonical IANA time zone name.
+- _name_: `"local"`, `"utc"`, or the IANA time zone name as provided.
 - _floor_(_units_[, _step_]): like [timeFloor](#timeFloor), in the time zone.
 - _interval_(_unit_): like [timeInterval](#timeInterval), in the time zone.
 - _offset_(_unit_, _date_[, _step_]): like [timeOffset](#timeOffset), in the time zone.
@@ -200,7 +200,8 @@ vega.<b>ianaZone</b>(<i>name</i>)
 
 Returns conversion functions for an IANA time zone _name_, backed by [Intl.DateTimeFormat](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat). Throws an error if the runtime does not recognize the time zone name. A _wall time_ is the clock reading in the time zone, encoded as a UTC timestamp: 09:00 on 2024-07-01 in New York is `Date.UTC(2024, 6, 1, 9)`. The returned object has these properties:
 
-- _name_: the canonical IANA time zone name.
+- _name_: the IANA time zone name as provided.
+- _isUTC_: true if the runtime resolves the time zone to UTC.
 - _offset_(_date_): the time zone offset at _date_ in milliseconds (wall time minus UTC), for example `-14400000` for 2024-07-01 in New York.
 - _toWall_(_date_): the wall time for _date_.
 - _fromWall_(_wall_): the timestamp for the _wall_ time, resolving skipped and repeated wall times as described for [timezone](#timezone).
