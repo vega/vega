@@ -28,6 +28,18 @@ tape('dotbin calculates dot plot bin positions', t => {
   t.end();
 });
 
+tape('dotbin preserves input order when smoothing taller stacks on the right', t => {
+  t.deepEqual(
+    Array.from(dotbin([0, 1, 1.1, 1.2], 1, true)),
+    [0, 0, 1.1, 1.1]
+  );
+  t.deepEqual(
+    Array.from(dotbin([0, 1, 1, 1, 2, 2, 2, 2, 2], 1, true)),
+    [0, 0, 1, 1, 1, 2, 2, 2, 2]
+  );
+  t.end();
+});
+
 tape('dotbin handles empty input', t => {
   t.deepEqual(Array.from(dotbin([], 1)), []);
   t.deepEqual(Array.from(dotbin([], 1, true)), []);

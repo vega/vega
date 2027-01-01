@@ -8,10 +8,8 @@
 //   npm run release -- --tag v5-maintenance
 //   node scripts/publish.js --check-pack (CI) check public entry points
 //
-// Why not `lerna publish`: lerna only supports typed one-time codes for npm 2FA,
-// and npm no longer allows new TOTP setups (passkeys / security keys only).
-// `npm publish --auth-type=web` prints a link to approve in the browser instead,
-// and works with every kind of npm 2FA.
+// `npm publish --auth-type=web` prints a link to approve in the browser, which
+// works with every kind of npm 2FA (passkeys, security keys, and TOTP).
 //
 // Before publishing anything, this script compares each package's tarball with
 // the previous good release and stops if any file would go missing.
@@ -22,9 +20,9 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
-import {readManifest} from './read-manifest.js';
 import {missingEntryPoints} from './package-entry-points.js';
 import {checkTypingsArchive} from './check-typings-archive.js';
+import {workspacePackages} from './workspace-graph.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -61,9 +59,9 @@ function fail(message) {
   process.exit(1);
 }
 
+// Sorted so that dependencies publish first.
 function publicPackages() {
-  const list = JSON.parse(run('npx', ['lerna', 'list', '--toposort', '--json']));
-  return list.filter(p => !p.private).map(p => ({...p, manifest: readManifest(p.location)}));
+  return workspacePackages(root).filter(p => !p.private);
 }
 
 // A destination creates the archive to upload. Without one, only list files.

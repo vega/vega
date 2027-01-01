@@ -1,3 +1,4 @@
+import {LoadedImage} from '../internals.js';
 import {visit} from '../util/visit.js';
 import blend from '../util/canvas/blend.js';
 import {pick} from '../util/canvas/pick.js';
@@ -22,13 +23,23 @@ function isCanvas(img) {
     img.toDataURL === NodeCanvas.prototype.toDataURL);
 }
 
+const isStale = (item, image) =>
+  !image || item.url && item.url !== image.url;
+
+// Prefer spec-encoded item.image unless item.url supersedes it.
+// URL-fetched images stay under LoadedImage instead of item.image.
+function currentImage(item) {
+  const image = item.image;
+  return isStale(item, image) ? item[LoadedImage] || image : image;
+}
+
 function getImage(item, renderer) {
-  var image = item.image;
-  if (!image || item.url && item.url !== image.url) {
+  let image = currentImage(item);
+  if (isStale(item, image)) {
     image = {complete: false, width: 0, height: 0};
     renderer.loadImage(item.url).then(image => {
-      item.image = image;
-      item.image.url = item.url;
+      item[LoadedImage] = image;
+      image.url = item.url;
     });
   }
   return resolveCanvas(image) || image;
@@ -80,7 +91,8 @@ function attr(emit, item, renderer) {
 }
 
 function bound(bounds, item) {
-  const img = resolveCanvas(item.image) || item.image,
+  const image = currentImage(item),
+        img = resolveCanvas(image) || image,
         w = imageWidth(item, img),
         h = imageHeight(item, img),
         x = (item.x || 0) - imageXOffset(item.align, w),

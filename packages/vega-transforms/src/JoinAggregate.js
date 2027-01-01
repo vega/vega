@@ -31,7 +31,7 @@ inherits(JoinAggregate, Aggregate, {
 
     // process all input tuples to calculate aggregates
     if (aggr.value && (mod || pulse.modified(aggr._inputs, true))) {
-      cells = aggr.value = mod ? aggr.init(_) : {};
+      cells = aggr.value = mod ? aggr.init(_) : Object.create(null);
       pulse.visit(pulse.SOURCE, t => aggr.add(t));
     } else {
       cells = aggr.value = aggr.value || this.init(_);

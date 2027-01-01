@@ -3,18 +3,22 @@ import assert from 'node:assert/strict';
 const seed = 123_456_789;
 const arraySize = 100_000;
 const runtimeUpdates = 3_000;
+const updatedArraySize = 10_000;
+// Use an odd count so the final sentinel differs from the initial one.
+const arrayUpdates = 201;
 const domainSize = 10_000;
 // Use an odd count to leave the scale reversed after the updates.
 const scaleUpdates = 5;
 const binCount = 50_000;
 const binsRangeUpdates = 30;
 
-// These cases time sibling parameter updates with an unchanged large array.
+// These cases time parameter updates with changed and unchanged arrays.
 // The JSON input-copy workloads live separately in loader.js.
 export async function measureTransformMarshall(vega, logger) {
   const timings = {
     // Dataflow parameter marshalling through a minimal transform.
     runtime_marshall_large_array: measureRuntimeMarshall(vega, logger),
+    runtime_marshall_array_updates: measureRuntimeArrayUpdates(vega, logger),
 
     // View signal updates and scale reconfiguration. The array supplies the
     // band domain in the first case and the linear bin boundaries in the second.
@@ -25,7 +29,7 @@ export async function measureTransformMarshall(vega, logger) {
   return timings;
 }
 
-function measureRuntimeMarshall(vega, logger) {
+function initRuntimeMarshall(vega, logger, values, observeArraySentinel = false) {
   class Noop extends vega.Transform {
     static Definition = {
       type: 'Noop',
@@ -41,10 +45,14 @@ function measureRuntimeMarshall(vega, logger) {
     }
   }
 
-  const random = vega.randomLCG(seed);
-  const values = Array.from({length: arraySize}, () => random());
+  const RuntimeTransform = observeArraySentinel ? class extends Noop {
+    transform(params) {
+      super.transform(params);
+      this.arraySentinel = params.values[0];
+    }
+  } : Noop;
   const df = new vega.Dataflow().logger(logger);
-  const ctx = vega.runtimeContext(df, {noop: Noop});
+  const ctx = vega.runtimeContext(df, {noop: RuntimeTransform});
   const spec = {
     id: 'noop', type: 'noop', params: {values: {$ref: 'values'}, flag: {$ref: 'flag'}}
   };
@@ -53,7 +61,13 @@ function measureRuntimeMarshall(vega, logger) {
   ctx.parseOperator(spec);
   ctx.parseOperatorParameters(spec);
   df.run();
+  return {df, ctx};
+}
 
+function measureRuntimeMarshall(vega, logger) {
+  const random = vega.randomLCG(seed);
+  const values = Array.from({length: arraySize}, () => random());
+  const {df, ctx} = initRuntimeMarshall(vega, logger, values);
   const flag = ctx.get('flag');
   const start = performance.now();
   for (let i = 1; i <= runtimeUpdates; ++i) {
@@ -64,6 +78,23 @@ function measureRuntimeMarshall(vega, logger) {
   const noop = ctx.get('noop');
   assert.equal(noop.value, runtimeUpdates);
   assert.equal(noop.arrayLength, arraySize);
+  return elapsed;
+}
+
+function measureRuntimeArrayUpdates(vega, logger) {
+  const arrays = [Array(updatedArraySize).fill(0), Array(updatedArraySize).fill(1)];
+  const {df, ctx} = initRuntimeMarshall(vega, logger, arrays[0], true);
+  const values = ctx.get('values');
+  const start = performance.now();
+  for (let i = 1; i <= arrayUpdates; ++i) {
+    df.update(values, arrays[i % 2]).run();
+  }
+  const elapsed = performance.now() - start;
+
+  const noop = ctx.get('noop');
+  assert.equal(noop.arrayLength, updatedArraySize);
+  assert.equal(noop.arraySentinel, arrays[arrayUpdates % 2][0]);
+  assert.equal(noop.value, 0);
   return elapsed;
 }
 

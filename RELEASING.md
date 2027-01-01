@@ -1,8 +1,6 @@
 # Releasing Vega
 
-`npm run release` runs [`scripts/publish.js`](scripts/publish.js), which checks permissions, runs tests and builds, creates and validates every pending package's tarball, and publishes those tarballs in dependency order using `npm publish --auth-type=web`.
-
-`npm run release:lerna` is kept for maintainers who still have a legacy TOTP setup. Lerna only supports typed one-time codes for npm 2FA, whereas npm's web auth works with passkeys, security keys, and TOTP.
+`npm run release` runs [`scripts/publish.js`](scripts/publish.js), which checks permissions, runs tests and builds, creates and validates every pending package's tarball, and publishes those tarballs in dependency order using `npm publish --auth-type=web`. npm's web auth works with every kind of npm 2FA: passkeys, security keys, and TOTP.
 
 ## 1. Prepare the release PR
 
@@ -51,7 +49,7 @@
 
 ### Steps
 
-1. Squash-merge the release PR and wait for CI to pass on the merge commit on `main`. If the `xmllint` `apt-get` step flakes, rerun failed jobs with `gh run rerun <id> --failed`.
+1. Squash-merge the release PR and wait for CI to pass on the merge commit on `main`.
 2. Tag the merge commit SHA directly with a lightweight unsigned tag and push it (`scripts/publish.js` refuses to publish `vega` unless `HEAD` is tagged `v<vega version>`):
 
    ```sh
@@ -83,20 +81,23 @@
 
    - Run `npm run release:schema -- X.Y.Z` and confirm the new schema in `vega/schema`. If npm hasn't indexed the version yet or the push fails, retry with the same version. Prereleases leave the stable schema aliases in place.
    - Run `npm view vega dist-tags` to check which version each tag points to. Run `npm run release:smoke -- X.Y.Z` to install the published version, load its schema, and render a chart as SVG.
-8. Purge jsDelivr caches so CDN ESM users get the release right away:
+8. For releases published to `latest`, purge jsDelivr caches:
 
    ```sh
-   curl https://purge.jsdelivr.net/npm/vega@<major>/+esm
-   curl https://purge.jsdelivr.net/npm/vega@<version>/+esm
+   npm run release:purge -- vega build/vega.min.js
    ```
-
 9. Create the GitHub release on `vX.Y.Z` with the changelog (`gh release create vX.Y.Z --verify-tag --latest`). The docs site updates on the next Pages deploy via `docs/_data/versions.yml`.
-10. Bump `vega-cli` in [vega/editor](https://github.com/vega/editor) (`package.json` and `package-lock.json`) so the online editor picks up the new version and example specs.
-11. Optional follow-ups: close the GitHub milestone for the release and post an announcement in Vega Slack (`#announcements`) or Bluesky.
+10. Update `vega` in [vega/vega-embed](https://github.com/vega/vega-embed) (`devDependencies`). If you publish a new `vega-embed` release to `latest`, purge its CDN caches too:
+
+    ```sh
+    npm run release:purge -- vega-embed build/vega-embed.min.js
+    ```
+11. Bump `vega-cli` and `vega-embed` in [vega/editor](https://github.com/vega/editor).
+12. Optional follow-ups: close the GitHub milestone for the release and post an announcement in Vega Slack (`#announcements`) or Bluesky.
 
 ## Maintenance branches and recovery
 
-- Legacy v5 releases on `long-term-support/vega-5`: publish with `--tag v5-maintenance` so `latest` stays on v6 (`npm run release -- --tag v5-maintenance`).
+- Legacy v5 releases on `long-term-support/vega-5` (deprecated since Jan 2025; this v5 section may be removed soon): publish with `--tag v5-maintenance` to keep `latest` on v6 (`npm run release -- --tag v5-maintenance`).
 - Fixing a wrong `latest` dist-tag:
 
   ```sh
@@ -112,4 +113,3 @@
   ```
 
   Then ship the fix as the next patch version and note the breakage on the broken GitHub release.
-- Interrupted `lerna publish` leaves `"gitHead"` in `packages/*/package.json`. Revert with `git checkout -- packages/*/package.json` before retrying.

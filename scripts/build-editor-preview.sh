@@ -6,7 +6,7 @@ set -eo pipefail
 echo "Installing Vega"
 
 # Build the module and schema used by the editor, skipping Vega's UMD bundles.
-VEGA_EDITOR_PREVIEW=1 npx lerna run build
+VEGA_EDITOR_PREVIEW=1 node scripts/workspaces.js run build
 
 echo "Installing vega editor"
 git clone --depth 1 https://github.com/vega/editor.git

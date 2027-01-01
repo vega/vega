@@ -1,16 +1,6 @@
-const KEY = Symbol.for('vega.blockedInternals');
+import lazySharedRegistry from './lazySharedRegistry.js';
 
-let registry: WeakSet<object> | null = null;
-
-function getRegistry(): WeakSet<object> {
-  if (registry) return registry;
-  const slot = Object.getOwnPropertyDescriptor(globalThis, KEY);
-  const set = slot && slot.value instanceof WeakSet ? slot.value : new WeakSet();
-  if (Object.isExtensible(globalThis)) {
-    Object.defineProperty(globalThis, KEY, {value: set, configurable: true, writable: true});
-  }
-  return registry = set;
-}
+const getRegistry = lazySharedRegistry<WeakSet<object>>('vega.blockedInternals', WeakSet);
 
 /**
  * Register a Vega-internal object (runtime context, dataflow, view) that

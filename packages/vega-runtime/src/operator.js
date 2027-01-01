@@ -11,8 +11,26 @@ const ACCESSOR_PARAM_TYPES = toSet(['field', 'compare', 'expr']);
 // Scalar parameter types whose values transforms coerce from primitives or Dates.
 const SCALAR_PARAM_TYPES = toSet(['number', 'string', 'enum', 'boolean', 'date']);
 
+// Structural check for d3-color Color instances without depending on d3-color.
+// Consumers (e.g. Heatmap) verify the exact d3-color prototype.
+function isColorObject(v) {
+  if (typeof v !== 'object' || v === null || isArray(v)) return false;
+  const proto = Object.getPrototypeOf(v);
+  const desc = proto && Object.getOwnPropertyDescriptor(proto, 'rgb');
+  if (!desc || typeof desc.value !== 'function') return false;
+  const keys = Object.getOwnPropertyNames(v);
+  if (!keys.length || Object.getOwnPropertySymbols(v).length) return false;
+  for (let i = 0, n = keys.length; i < n; ++i) {
+    const d = Object.getOwnPropertyDescriptor(v, keys[i]);
+    if (!('value' in d) || typeof d.value !== 'number') return false;
+  }
+  return true;
+}
+
 // Mirrors vega-parser and vega-schema parameter types.
-// Runtime-only Definition.params keys (ignored by vega-parser and vega-schema):
+// Keep TYPE_CHECKS limited to core JS/Vega types; please discuss with
+// maintainers before expanding this table or adding library-specific checks.
+// Runtime-only Definition.params keys (6.x bridge, ignored by parser/schema):
 // - allowArray:  true on a scalar param accepts T or T[] (e.g. isocontour.scale).
 // - allowScalar: true on an array param accepts T[] or a single T (e.g. label.offset).
 // - altTypes:    additional TYPE_CHECKS keys accepted alongside type (e.g. countpattern.pattern).
@@ -23,6 +41,7 @@ const TYPE_CHECKS = {
   boolean: isBoolean,
   date:    v => isNumber(v) || isString(v) || isDate(v),
   regexp:  isRegExp,
+  color:   isColorObject,
   array:   isArray,
   data:    isArray,
   // Types checked with falsy can only be compiled accessor functions or empty.

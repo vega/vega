@@ -8,6 +8,9 @@
 /packages/*/build
 /packages/*/LICENSE
 
+# Lint
+/.cache/eslint/
+
 # Docs
 .sass-cache
 .jekyll-metadata

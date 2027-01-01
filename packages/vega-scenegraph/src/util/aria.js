@@ -1,3 +1,4 @@
+import {groupContext} from '../internals.js';
 import {domainCaption, isDiscrete} from 'vega-scale';
 import {array, peek} from 'vega-util';
 
@@ -103,8 +104,12 @@ function ariaGuide(mark, opt) {
   try {
     const item = mark.items[0],
           caption = opt.caption || (() => '');
+    // Symbol legends contain a group of entries with their own role.
+    const role = mark.role === 'legend' && item?.datum?.type === 'symbol'
+      ? GRAPHICS_OBJECT
+      : GRAPHICS_SYMBOL;
     return bundle(
-      opt.role || GRAPHICS_SYMBOL,
+      opt.role || role,
       opt.desc,
       mark.description || item.description || caption(item)
     );
@@ -121,7 +126,7 @@ function axisCaption(item) {
   const datum = item.datum,
         orient = item.orient,
         title = datum.title ? extractTitle(item) : null,
-        ctx = item.context,
+        ctx = groupContext(item),
         scale = ctx.scales[datum.scale].value,
         locale = ctx.dataflow.locale(),
         type = scale.type,
@@ -139,7 +144,7 @@ function legendCaption(item) {
         type = `${datum.type || ''} legend`.trim(),
         scales = datum.scales,
         props = Object.keys(scales),
-        ctx = item.context,
+        ctx = groupContext(item),
         scale = ctx.scales[scales[props[0]]].value,
         locale = ctx.dataflow.locale();
 

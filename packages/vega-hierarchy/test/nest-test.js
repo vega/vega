@@ -46,12 +46,12 @@ tape('Nest tuples', t => {
   let d = out.value;
   t.equal(d.root.children[0].parent, d.root);
   t.equal(d.root.children[1].parent, d.root);
-  t.equal(d.root.lookup['1'].parent, d.root.children[0]);
-  t.equal(d.root.lookup['2'].parent, d.root.children[1]);
+  t.equal(d.root.lookup[tupleid(dataA)].parent, d.root.children[0]);
+  t.equal(d.root.lookup[tupleid(dataB)].parent, d.root.children[1]);
   delete d.root.children[0].parent;
   delete d.root.children[1].parent;
-  delete d.root.lookup['1'].parent;
-  delete d.root.lookup['2'].parent;
+  delete d.root.lookup[tupleid(dataA)].parent;
+  delete d.root.lookup[tupleid(dataB)].parent;
   t.deepEqual(toObject(d), expected);
   t.deepEqual(toObject(d.root), expectedRoot);
 
@@ -75,9 +75,9 @@ tape('Nest tuples', t => {
   // test and remove circular properties first
   d = out.value;
   t.equal(d.root.children[0].parent, d.root);
-  t.equal(d.root.lookup['2'].parent, d.root.children[0]);
+  t.equal(d.root.lookup[tupleid(dataB)].parent, d.root.children[0]);
   delete d.root.children[0].parent;
-  delete d.root.lookup['2'].parent;
+  delete d.root.lookup[tupleid(dataB)].parent;
   t.deepEqual(toObject(d), expected);
   t.deepEqual(toObject(d.root), expectedRoot);
 
@@ -111,5 +111,22 @@ tape('Nest empty data', t => {
   t.equal(root.children, undefined);
   t.deepEqual(root.lookup, {});
 
+  t.end();
+});
+
+tape('Nest handles Object.prototype property names as keys', t => {
+  const data = [
+    {id: 1, job: '__proto__'},
+    {id: 2, job: 'constructor'},
+    {id: 3, job: 'toString'}
+  ];
+  const df = new Dataflow(),
+        collect = df.add(Collect),
+        nest = df.add(Nest, {keys: [field('job')], generate: true, pulse: collect}),
+        out = df.add(Collect, {pulse: nest});
+
+  df.pulse(collect, changeset().insert(data)).run();
+  const keys = out.value.root.children.map(n => n.data.key).sort();
+  t.deepEqual(keys, ['__proto__', 'constructor', 'toString']);
   t.end();
 });
