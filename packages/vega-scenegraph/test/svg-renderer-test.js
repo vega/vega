@@ -142,6 +142,43 @@ tape('SVGRenderer should support clipping and gradients', t => {
   t.end();
 });
 
+tape('SVGRenderer should reference gradients without the page url', t => {
+  const stops = [{offset: 0, color: 'red'}, {offset: 1, color: 'blue'}];
+  const url = 'https://vega.github.io/page?a=1';
+
+  function fills(html) {
+    const {window} = new jsdom.JSDOM(html, {url: url + '#hash'});
+    const scene = sceneFromJSON({
+      marktype: 'rect',
+      items: ['linear', 'radial'].map(gradient => ({
+        x: 0, y: 0, width: 10, height: 10, fill: {gradient, stops}
+      }))
+    });
+
+    resetSVGDefIds();
+    global.window = window;
+    try {
+      const body = window.document.body;
+      new Renderer().initialize(body, 10, 10).render(scene);
+      return Array.from(body.querySelectorAll('[fill^=url]'), el => el.getAttribute('fill'));
+    } finally {
+      delete global.window;
+    }
+  }
+
+  // references must stay valid if the page url changes
+  t.deepEqual(fills(''), [
+    'url(#gradient_0)', 'url(#p_gradient_1)', 'url(#gradient_1)'
+  ]);
+
+  // a base element changes how references are resolved
+  t.deepEqual(fills('<base href="/other/">'), [
+    `url(${url}#gradient_0)`, `url(${url}#p_gradient_1)`, `url(${url}#gradient_1)`
+  ]);
+
+  t.end();
+});
+
 tape('SVGRenderer should support axes, legends and sub-groups', t => {
   const scene = loadScene('scenegraph-barley.json');
   const svg = render(scene, 360, 740);
