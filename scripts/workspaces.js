@@ -85,7 +85,7 @@ function runOne(pkg, script, {output, children, stdout, stderr}) {
       env: {FORCE_COLOR: 'true', ...process.env},
       stdio: output === 'inherit' ? ['ignore', 'inherit', 'inherit'] : ['ignore', 'pipe', 'pipe']
     });
-    children.add(child);
+    if (child.pid !== undefined) children.add(child);
 
     let flush = () => {};
     if (output === 'prefix') {
@@ -128,8 +128,9 @@ function runOne(pkg, script, {output, children, stdout, stderr}) {
 function kill(child, signal) {
   try {
     process.kill(-child.pid, signal);
-  } catch {
-    // The process group already exited.
+  } catch (err) {
+    // ESRCH means the process group exited before we could signal it.
+    if (err.code !== 'ESRCH') throw err;
   }
 }
 
