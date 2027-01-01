@@ -20,6 +20,17 @@ tape('JSON schema is valid', t => {
   t.end();
 });
 
+tape('JSON schema validates text mark line baselines', t => {
+  const spec = value => ({
+    marks: [{type: 'text', encode: {update: {baseline: {value}}}}]
+  });
+
+  t.ok(validate(spec('line-top')), 'line-top');
+  t.ok(validate(spec('line-bottom')), 'line-bottom');
+  t.notOk(validate(spec('line-middle')), 'invalid line baseline');
+  t.end();
+});
+
 tape('JSON schema recognizes valid specifications', t => {
   const dir = process.cwd() + '/test/specs-valid/';
   validSpecs.forEach(file => {
