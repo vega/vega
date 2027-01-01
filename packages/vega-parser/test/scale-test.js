@@ -215,3 +215,38 @@ tape('Parser parses multi-domain scales with literal values', t => {
 
   t.end();
 });
+
+tape('Parser parses scales with signal interpolate', t => {
+  const spec = {
+    'signals': [
+      {'name': 'interp', 'value': 'hcl'},
+      {'name': 'gamma', 'value': 2}
+    ],
+    'scales': [
+      {
+        'name': 'color',
+        'type': 'linear',
+        'domain': [0, 1],
+        'range': ['red', 'blue'],
+        'interpolate': {'signal': 'interp'}
+      },
+      {
+        'name': 'gammaColor',
+        'type': 'linear',
+        'domain': [0, 1],
+        'range': ['red', 'blue'],
+        'interpolate': {'type': {'signal': 'interp'}, 'gamma': {'signal': 'gamma'}}
+      }
+    ]
+  };
+
+  const dfs = parse(spec);
+  const scales = dfs.operators.filter(o => o.type === 'scale');
+  const signal = name => dfs.operators.find(o => o.signal === name).id;
+
+  t.deepEqual(scales[0].params.interpolate, {$ref: signal('interp')});
+  t.deepEqual(scales[1].params.interpolate, {$ref: signal('interp')});
+  t.deepEqual(scales[1].params.interpolateGamma, {$ref: signal('gamma')});
+
+  t.end();
+});
