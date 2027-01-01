@@ -143,7 +143,7 @@ Each legend symbol and label instance is backed by a data object with the follow
 
 The following example shows how to set custom fonts and a border on a legend for a fill color encoding. The `labels` encoding block also make legend labels responsive to input events, and changes the text color on mouse hover.
 
-{: .suppress-error}
+{: .suppress-error .intentionally-partial-json}
 ```json
 "legends": [
   {

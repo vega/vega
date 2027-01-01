@@ -37,7 +37,7 @@ This document describes the various changes needed to port Vega 2.x specificatio
 
 - The `"facet"` transform is no longer supported. Instead, a new `"facet"` directive can be applied within a mark `"from"` block to enable multiple forms of faceting support. Also, the `"aggregate"` transform can be used for grouping. For example, the `barley.vg.json` example facets a group mark like so:
 
-  {:.suppress-error}
+  {:.suppress-error .intentionally-partial-json}
   ```json
   "from": {
     "facet": {
@@ -45,26 +45,25 @@ This document describes the various changes needed to port Vega 2.x specificatio
       "data": "barley",
       "groupby": "site"
     }
-  },
+  }
   ```
   Child marks can visualize the faceted data by name: `"from": {"data": "sites"}`. The `"facet"` block also accepts the same parameters as an `"aggregate"` transform to apply when generating data elements for `group` mark items. In addition, Vega 3 now supports pre-faceted data, in which a data tuple may contain a nested a set of records. This oft-requested feature allows data to be grouped offline and passed directly to Vega, like so:
 
-  {:.suppress-error}
+  {:.suppress-error .intentionally-partial-json}
   ```json
   "from": {
     "facet": {
       "name":  "facets",
-      "data":  "input", // [{children: [...]}, {children: [...]}]
+      "data":  "input",
       "field": "children"
     }
-  },
+  }
   ```
-  In this case, each datum in `input` will back a `group` mark item, and each corresponding group will contain the data tuples referenced by the `"children"` field.
+  In this case, the `input` data set has the form `[{children: [...]}, {children: [...]}]`. Each datum in `input` will back a `group` mark item, and each corresponding group will contain the data tuples referenced by the `"children"` field.
 
 - In addition to the `"encode"` (formerly `"properties"`) blocks, mark definitions now support *post-encoding transforms*: data transforms that are run after the `"encode"` block, and which read and write scenegraph item properties directly. For example, one can run layout algorithms (force-directed layout, wordcloud layout, tree layout, *etc*.) to directly set the visual properties of items, rather than write them to an intermediate data tuple and then copy them over (as done in Vega 2). Only transforms that do not filter or generate new tuples can be used as post-encoding transforms. Here is an example excerpt from `wordcloud.vg.json`:
 
-  {:.suppress-error}
-  ```json
+  ```
   "marks": [{
     "type": "text",
     "from": {"data": "table"},
@@ -138,8 +137,7 @@ This document describes the various changes needed to port Vega 2.x specificatio
 
 - In addition, the custom `"encode"` block for an axis or legend can include a boolean `"interactive"` value to control if specific axis or legend items should be subject to input events. For example, to enable interaction for legend symbols:
 
-  {:.suppress-error}
-  ```json
+  ```
   "legends": [
     {
       "fill": "colorScale",

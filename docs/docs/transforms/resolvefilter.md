@@ -20,8 +20,7 @@ A `resolvefilter` transform should always be followed by a consuming transform, 
 
 This example cross-filters the _delay_, _time_, and _distance_ fields in a data set of flights. The `crossfilter` transform sets up the filters, using range queries defined by signal values. The three derived data sets use `resolvefilter` transforms to filter the data, in each case ignoring one of the fields. For example, the `"filterTimeDistance"` data set filters the data by the _time_ and _distance_ queries, ignoring the _delay_ query.
 
-{: .suppress-error}
-```json
+```
 {
   "signals": [
     { "name": "delayRange", "value": [-60, 180] },

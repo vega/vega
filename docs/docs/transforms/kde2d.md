@@ -24,6 +24,7 @@ The **kde2d** transform {% include tag ver="5.8" %} performs two-dimensional [ke
 
 This example generates 10 levels of contours for the 2D kernel density estimate of a source data stream. The [kde2d](../kde2d) transform draws pre-computed pixel (x, y) coordinates from the `x_value` and `y_value` data fields, and uses the `width` and `height` signals to configure the area over which densities. A subsequent [isocontour](../isocontour) transform then generates level sets for the output raster grid of density estimates.
 
+{: .intentionally-partial-json}
 ```json
 {
   "type": "kde2d",

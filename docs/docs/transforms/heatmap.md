@@ -24,6 +24,7 @@ The heatmap transform take as an input a raster grid (matrix) of numerical value
 
 This example generates a heatmap for the 2D kernel density estimate of a source data stream. The backing [kde2d](../kde2d) transform draws pre-computed pixel (x, y) coordinates from the `x_value` and `y_value` data fields, and uses the `width` and `height` signals to configure the area over which densities, and thus the subsequent heatmap, should be computed. The heatmap uses a solid blue _color_ and normalized grid values for the _opacity_. The _opacity_ expression used here matches the default used by the transform if no opacity is specified.
 
+{: .intentionally-partial-json}
 ```json
 {
   "type": "kde2d",

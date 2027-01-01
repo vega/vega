@@ -27,6 +27,7 @@ The isocontour transform take as input one or more raster grids (matrices) of nu
 
 This example generates 10 levels of contours for the 2D kernel density estimate of a source data stream. The backing [kde2d](../kde2d) transform draws pre-computed pixel (x, y) coordinates from the `x_value` and `y_value` data fields, and uses the `width` and `height` signals to configure the area over which densities, and subsequent contours, should be computed.
 
+{: .intentionally-partial-json}
 ```json
 {
   "type": "kde2d",

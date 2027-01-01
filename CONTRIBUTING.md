@@ -10,6 +10,8 @@ If you would like to make multiple unrelated modifications, please separate them
 
 The Vega website and documentation is in the `docs/` folder of this repository. We use Jekyll and Github Pages to publish our documentation. Each page in the documentation includes an "Edit this Page" link at the bottom that provides a shortcut for fixing errors and submitting them directly on GitHub. To contribute more substantial changes to the website, you can submit a pull request that modifies the files in `docs/`.
 
+Run `npm run test:docs-json` to check standalone and list-indented fenced JSON examples in `docs/docs`. Use a `json` fence for valid standalone JSON. For a fragment that needs wrapping in an object or array, add `{: .intentionally-partial-json}` on the line before the fence (alongside any existing classes). Use an unlabelled fence for schematic examples containing literal ellipses or other placeholders.
+
 If contributing to the example gallery, include a corresponding thumbnail image in `docs/examples/img` that is either 360 pixels wide or 200 pixels tall. Please also add an entry for the example within an appropriate category in `docs/_data/examples.json`.
 
 ## Looking for a Task to Contribute

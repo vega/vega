@@ -23,6 +23,7 @@ If a match is found, by default the full data object in the secondary stream is 
 
 For each data object in the input data stream `values`, this example lookups records where the field `foo` matches the field `id` field of the data stream `names`. Matching records are added to the input stream `values` as a field named `obj`.
 
+{: .intentionally-partial-json}
 ```json
 "data": [
   {
@@ -57,6 +58,7 @@ For each data object in the input data stream `values`, this example lookups rec
 
 After transformation, the `values` stream will be:
 
+{: .intentionally-partial-json}
 ```json
 {"foo": "A", "bar": 28, "obj": {"id": "A", "name": "label A"}},
 {"foo": "B", "bar": 55, "obj": {"id": "B", "name": "label B"}},
@@ -81,6 +83,7 @@ This example is similar to the previous example, except that instead of copying 
 
 result:
 
+{: .intentionally-partial-json}
 ```json
 {"foo": "A", "bar": 28, "obj": "label A"},
 {"foo": "B", "bar": 55, "obj": "label B"},

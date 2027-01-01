@@ -11,8 +11,7 @@ Signal values are _reactive_: they can update in response to input event streams
 A signal definition, and its use in the rest of a specification, looks something like this:
 
 
-{: .suppress-error}
-```json
+```
 {
   "signals": [
     {

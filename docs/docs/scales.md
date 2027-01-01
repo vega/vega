@@ -346,6 +346,7 @@ More generally, scale domains may also use values pulled from different data set
 
 Here is an example that constructs a domain using the fields `price` and `cost` drawn from two different data sets:
 
+{: .intentionally-partial-json}
 ```json
 "domain": {
   "fields": [
