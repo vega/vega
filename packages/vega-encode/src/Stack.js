@@ -37,7 +37,8 @@ inherits(Stack, Transform, {
         y0 = as[0],
         y1 = as[1],
         sort = stableCompare(_.sort),
-        field = _.field || one,
+        value = _.field,
+        field = value ? t => value(t) ?? 0 : one,
         stack = _.offset === Center ? stackCenter
               : _.offset === Normalize ? stackNormalize
               : stackZero,
