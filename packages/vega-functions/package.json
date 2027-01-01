@@ -38,14 +38,12 @@
     "d3-geo": "^3.1.2",
     "vega-dataflow": "^6.1.9",
     "vega-expression": "^6.2.7",
+    "vega-format": "^2.1.8",
     "vega-scale": "^8.2.0",
     "vega-scenegraph": "^5.4.0",
     "vega-selections": "^6.1.10",
     "vega-statistics": "^2.0.3",
     "vega-time": "^3.3.6",
     "vega-util": "^2.2.0"
-  },
-  "devDependencies": {
-    "vega-format": "^2.1.8"
   }
 }

@@ -1,5 +1,9 @@
+import {defaultLocale} from 'vega-format';
+
 const wrap = method => function(value, spec) {
-  const locale = this.context.dataflow.locale();
+  const locale = this && this.context && this.context.dataflow
+    ? this.context.dataflow.locale()
+    : defaultLocale();
   return value === null ? 'null' : locale[method](spec)(value);
 };
 
