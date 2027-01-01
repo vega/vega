@@ -97,3 +97,23 @@ tape('DataJoin garbage collects if requested', t => {
 
   t.end();
 });
+
+tape('DataJoin handles removal of duplicate keys after cleaning', t => {
+  const data = [{key: 'a'}, {key: 'a'}],
+        errors = [];
+
+  const df = new Dataflow(),
+        c = df.add(Collect),
+        dj = df.add(DataJoin, {key: field('key'), pulse: c});
+  df.error = e => errors.push(e);
+
+  df.pulse(c, changeset().insert(data)).run();
+  df.pulse(c, changeset().remove([data[1]])).run(); // cleans up key 'a'
+  df.pulse(c, changeset().remove([data[0]]).insert([{key: 'b'}])).run();
+
+  t.deepEqual(errors, []);
+  t.equal(dj.pulse.add.length, 1);
+  t.equal(dj.pulse.rem.length, 0);
+
+  t.end();
+});

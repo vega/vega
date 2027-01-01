@@ -108,6 +108,44 @@ tape('Facet facets tuples', t => {
   t.end();
 });
 
+tape('Facet cleans nested subflows', async t => {
+  const df = new Dataflow(),
+        source = df.add(Collect),
+        inner = {};
+
+  function subflow(df, key) {
+    return inner[key] = df.add(Facet, {
+      subflow: df => df.add(Collect),
+      key: field('k')
+    });
+  }
+
+  df.add(Facet, {subflow, key: field('g'), pulse: source});
+
+  const keys = g => Object.keys(inner[g].value);
+  const replace = (rows, clean) => df.pulse(source, changeset()
+    .remove(truthy)
+    .insert(rows)
+    .clean(clean)
+  ).runAsync();
+
+  await replace([{g:'x', k:'a'}, {g:'x', k:'b'}, {g:'y', k:'c'}], true);
+  t.deepEqual(keys('x'), ['a', 'b']);
+  t.deepEqual(keys('y'), ['c']);
+
+  // the outer subflows live on, their empty inner subflows are removed
+  await replace([{g:'x', k:'b'}, {g:'x', k:'d'}, {g:'y', k:'e'}], true);
+  t.deepEqual(keys('x'), ['b', 'd']);
+  t.deepEqual(keys('y'), ['e']);
+
+  // a later update that does not ask for cleaning keeps them
+  await replace([{g:'x', k:'f'}, {g:'y', k:'g'}], false);
+  t.deepEqual(keys('x'), ['b', 'd', 'f']);
+  t.deepEqual(keys('y'), ['e', 'g']);
+
+  t.end();
+});
+
 tape('Facet handles key parameter change', t => {
   const data = [
     {k1:'a', k2:'a', v:5}, {k1:'b', k2:'c', v:7}, {k1:'c', k2:'c', v:9},
