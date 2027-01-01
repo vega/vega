@@ -454,6 +454,7 @@ export interface KDETransform {
   counts?: boolean | SignalRef;
   bandwidth?: number | SignalRef;
   extent?: Vector2<number | SignalRef> | SignalRef;
+  clip?: boolean | SignalRef;
   resolve?: KDEResolve | SignalRef;
   steps?: number | SignalRef;
   minsteps?: number | SignalRef;
