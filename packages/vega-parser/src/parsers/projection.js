@@ -11,7 +11,7 @@ export default function(proj, scope) {
 
   // apply projection defaults from config
   for (const name in config) {
-    if (params[name] == null) {
+    if (proj[name] === undefined) {
       params[name] = parseParameter(config[name], name, scope);
     }
   }
