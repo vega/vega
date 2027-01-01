@@ -28,8 +28,7 @@
    - Sign in to the GitHub CLI, then run `npm run --silent release:changelog` and paste the draft into the PR. Add any relevant direct commits and check for superseded PRs.
    - Summarize user-facing changes under **Highlights**. Use one bullet per item under **Features**, **Fixes**, and **Maintenance**. For longer maintenance lists, group entries by topic, such as Documentation, Tests, or CI & build.
    - Link the `release-prep` issues addressed by the release using plain issue references. Close them after verifying the published changes.
-   - To refresh just the package table, run `npm run --silent release:check -- --markdown`. Use the output for package names and versions, then edit it for readers:
-     - Use **Package**, **Previous version**, **New version**, and **Why** columns. Code-format package names. Bold new versions only for direct runtime or packaging changes; leave dependency-only and release-tracking bumps plain. Explain this distinction next to the table.
+   - To refresh just the package table, run `npm run --silent release:check -- --markdown`. It emits the **Direct changes** table and, when applicable, a collapsed **Dependency and release-tracking bumps** `<details>` table with code-formatted package names. Edit the generated reasons for readers:
      - Replace generated file-path reasons with concise phrases such as `Bug fix`, `Republish npm metadata`, or `Dependency updates`. Distinguish direct runtime or packaging changes from version/dependency-only edits; generated manifest changes alone do not imply a runtime fix. Use `Release`, `Tracks Vega`, and `Exact Vega pin` for Vega, schema, and CLI.
      - Keep reasons for sensitive fixes broad, such as `Runtime fixes`, without commit links or implementation details.
    - After review edits, treat the PR description as the changelog source of truth and sync local drafts from it. Refresh only the table when needed; do not overwrite reviewed prose by regenerating the whole changelog.
@@ -79,7 +78,7 @@
 6. If the run fails partway through, fix the issue and re-run `npm run release`. Packages already on npm are skipped (wait a minute if npm has not yet indexed the last published package).
 7. After publishing a new `vega` version, deploy its schema and verify the release.
 
-   - Run `npm run release:schema -- X.Y.Z` and confirm the new schema in `vega/schema`. If npm hasn't indexed the version yet or the push fails, retry with the same version. Prereleases leave the stable schema aliases in place.
+   - Run `npm run release:schema -- X.Y.Z` and confirm the new schema in `vega/schema`. If the tarball download returns `E404` right after publish, Cloudflare may have negatively cached a 404 for up to 5 minutes (`max-age=300`); wait for it to expire and retry with the same version. Prereleases leave the stable schema aliases in place.
    - Run `npm view vega dist-tags` to check which version each tag points to. Run `npm run release:smoke -- X.Y.Z` to install the published version, load its schema, and render a chart as SVG.
 8. For releases published to `latest`, purge jsDelivr caches:
 
@@ -87,12 +86,12 @@
    npm run release:purge -- vega build/vega.min.js
    ```
 9. Create the GitHub release on `vX.Y.Z` with the changelog (`gh release create vX.Y.Z --verify-tag --latest`). The docs site updates on the next Pages deploy via `docs/_data/versions.yml`.
-10. Update `vega` in [vega/vega-embed](https://github.com/vega/vega-embed) (`devDependencies`). If you publish a new `vega-embed` release to `latest`, purge its CDN caches too:
+10. For minor and major releases (not patch releases), bump Vega dependencies in [vega/vega-lite](https://github.com/vega/vega-lite) and [vega/vega-embed](https://github.com/vega/vega-embed) (`devDependencies`). If you publish a new `vega-embed` release to `latest`, purge its CDN caches too:
 
     ```sh
     npm run release:purge -- vega-embed build/vega-embed.min.js
     ```
-11. Bump `vega-cli` and `vega-embed` in [vega/editor](https://github.com/vega/editor).
+11. Always bump `vega-cli` in [vega/editor](https://github.com/vega/editor) on every release, along with `vega-lite` and `vega-embed` when new releases are published.
 12. Optional follow-ups: close the GitHub milestone for the release and post an announcement in Vega Slack (`#announcements`) or Bluesky.
 
 ## Maintenance branches and recovery

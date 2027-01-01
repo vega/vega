@@ -1,8 +1,34 @@
 import {execFileSync} from 'node:child_process';
 import {globSync} from 'node:fs';
 import path from 'node:path';
+import {isDeepStrictEqual} from 'node:util';
 import semver from 'semver';
 import {readManifest} from '../read-manifest.js';
+
+const dependencyFields = ['dependencies', 'devDependencies', 'peerDependencies'];
+
+function stripGeneratedManifestFields(manifest, packages) {
+  const copy = structuredClone(manifest);
+  delete copy.version;
+  for (const field of dependencyFields) {
+    if (!copy[field]) continue;
+    for (const dep of Object.keys(copy[field])) {
+      if (packages.has(dep)) delete copy[field][dep];
+    }
+    if (!Object.keys(copy[field]).length) delete copy[field];
+  }
+  return copy;
+}
+
+function internalDependencies(manifest, packages) {
+  const deps = {};
+  for (const field of dependencyFields) {
+    for (const [dep, range] of Object.entries(manifest[field] ?? {})) {
+      if (packages.has(dep)) deps[`${field}.${dep}`] = range;
+    }
+  }
+  return deps;
+}
 
 export function docsVersions(version) {
   const versions = {vega__latest: version};
@@ -72,27 +98,66 @@ export function releaseState() {
     edges.push({name: 'vega-cli', field: 'dependencies', dependency: 'vega'});
   }
 
-  // Count a moved file against both packages.
-  const files = git('diff', '--no-renames', '--name-only', '-z', tag, '--') +
-    git('ls-files', '--others', '--exclude-standard', '-z');
-  for (const file of files.split('\0').filter(Boolean)) {
-    let dir = path.posix.dirname(file);
-    while (dir !== '.' && !dirs.has(dir)) dir = path.posix.dirname(dir);
-    const name = dirs.get(dir);
-    if (name && !reasons.has(name) && !ignored(file.slice(dir.length + 1))) {
-      reasons.set(name, `changed ${file}`);
-    }
-  }
-
   // Match tagged packages by name in case they moved.
   const {workspaces = ['packages/*']} = JSON.parse(git('show', `${tag}:package.json`));
   const patterns = manifestPatterns(workspaces).map(pattern => ':(glob)' + pattern);
   const emptyTree = git('hash-object', '-t', 'tree', '--stdin').trim();
   const taggedFiles = patterns.length ? git('diff', '--name-only', '-z', emptyTree, tag, '--', ...patterns) : '';
   for (const file of taggedFiles.split('\0').filter(Boolean)) {
-    const {name, version} = JSON.parse(git('show', `${tag}:${file}`));
-    const pkg = packages.get(name);
-    if (pkg) pkg.previous = version;
+    const previousManifest = JSON.parse(git('show', `${tag}:${file}`));
+    const pkg = packages.get(previousManifest.name);
+    if (pkg) {
+      pkg.previous = previousManifest.version;
+      pkg.previousManifest = previousManifest;
+    }
+  }
+
+  // Count a moved file against both packages.
+  const sourceReasons = new Map();
+  const manifestChanged = new Set();
+  const directPackages = new Set();
+  const files = git('diff', '--no-renames', '--name-only', '-z', tag, '--') +
+    git('ls-files', '--others', '--exclude-standard', '-z');
+  for (const file of files.split('\0').filter(Boolean)) {
+    let dir = path.posix.dirname(file);
+    while (dir !== '.' && !dirs.has(dir)) dir = path.posix.dirname(dir);
+    const name = dirs.get(dir);
+    if (!name) continue;
+    const relative = file.slice(dir.length + 1);
+    if (ignored(relative)) continue;
+    if (relative === 'package.json') manifestChanged.add(name);
+    else if (!sourceReasons.has(name)) sourceReasons.set(name, `changed ${file}`);
+  }
+
+  for (const [name, pkg] of packages) {
+    if (sourceReasons.has(name)) {
+      reasons.set(name, sourceReasons.get(name));
+      directPackages.add(name);
+    } else if (manifestChanged.has(name)) {
+      const directManifest = !pkg.previousManifest || !isDeepStrictEqual(
+        stripGeneratedManifestFields(pkg.previousManifest, packages),
+        stripGeneratedManifestFields(pkg.manifest, packages)
+      );
+      if (directManifest) {
+        reasons.set(name, `changed ${pkg.file}`);
+        directPackages.add(name);
+      } else if (name === 'vega') {
+        reasons.set(name, 'Release');
+        directPackages.add(name);
+      } else if (name === 'vega-schema') {
+        reasons.set(name, 'Tracks Vega');
+      } else if (name === 'vega-cli') {
+        reasons.set(name, 'Exact Vega pin');
+      } else if (!isDeepStrictEqual(
+        internalDependencies(pkg.previousManifest, packages),
+        internalDependencies(pkg.manifest, packages)
+      )) {
+        reasons.set(name, 'Dependency updates');
+      } else {
+        reasons.set(name, `changed ${pkg.file}`);
+        directPackages.add(name);
+      }
+    }
   }
 
   const dependents = new Map();
@@ -122,5 +187,5 @@ export function releaseState() {
     }
   }
 
-  return {tag, packages, affectedPackages, dependencyUpdates};
+  return {tag, packages, directPackages, affectedPackages, dependencyUpdates};
 }

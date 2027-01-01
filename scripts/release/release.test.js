@@ -7,7 +7,7 @@ import {test} from 'node:test';
 import {parse} from 'yaml';
 import {overrideWarning} from './overrides.js';
 import {formatPurgeResult, purgeUrls} from './purge.js';
-import {markdownChangelog} from './report.js';
+import {markdownChangelog, markdownTable} from './report.js';
 
 function fixture(t, config = {}) {
   const cwd = mkdtempSync(path.join(tmpdir(), 'vega-release-'));
@@ -38,9 +38,10 @@ function fixture(t, config = {}) {
 
   function run(script, args, errors = []) {
     const file = path.join(import.meta.dirname, script);
-    const {status, stderr} = spawnSync(process.execPath, [file, ...args], {cwd, encoding: 'utf8'});
+    const {status, stdout, stderr} = spawnSync(process.execPath, [file, ...args], {cwd, encoding: 'utf8'});
     assert.equal(status, errors.length ? 1 : 0, stderr || args.join(' '));
     for (const error of errors) assert.match(stderr, error);
+    return stdout;
   }
   return {
     git,
@@ -105,6 +106,78 @@ test('changelog credits human authors compactly and lists each author once', () 
   assert.match(draft, /- chore: update dependencies \(#4\)\n/);
   assert.match(draft, /## Authors: 2\n\n- @alex\n- @zoe\n\n## Package versions/);
   assert.doesNotMatch(markdownChangelog(report, [bot]), /## Authors:/);
+});
+
+test('markdownTable groups direct changes separately from dependency and tracking bumps', () => {
+  const onlyDirect = markdownTable({
+    tag: 'v6.4.4',
+    rows: [{package: 'vega', 'v6.4.4': '6.4.4', current: '6.4.5', direct: true, reason: 'Release'}]
+  });
+  assert.doesNotMatch(onlyDirect, /<details>/);
+  assert.match(onlyDirect, /\| Package \| Previous version \| New version \| Why \|/);
+  assert.match(onlyDirect, /\| `vega` \| 6\.4\.4 \| 6\.4\.5 \| Release \|/);
+
+  const grouped = markdownTable({
+    tag: 'v6.4.4',
+    rows: [
+      {package: 'vega', 'v6.4.4': '6.4.4', current: '6.5.0', direct: true, reason: 'Release'},
+      {package: 'vega-cli', 'v6.4.4': '6.4.4', current: '6.5.0', direct: false, reason: 'Exact Vega pin'},
+      {package: 'vega-schema', 'v6.4.4': '6.4.4', current: '6.5.0', direct: false, reason: 'Tracks Vega'}
+    ]
+  });
+  assert.match(grouped, /^### Direct changes\n\n\| Package \|/);
+  assert.match(grouped, /<details>\n<summary>Dependency and release-tracking bumps \(2 packages\)<\/summary>\n\n\| Package \|/);
+  assert.match(grouped, /\| `vega-cli` \| 6\.4\.4 \| 6\.5\.0 \| Exact Vega pin \|/);
+  assert.match(grouped, /\| `vega-schema` \| 6\.4\.4 \| 6\.5\.0 \| Tracks Vega \|/);
+});
+
+test('release:check --markdown separates direct source changes from generated version bumps', t => {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'vega-release-group-'));
+  t.after(() => rmSync(cwd, {recursive: true, force: true}));
+  const writeFile = (file, data) => {
+    const target = path.join(cwd, file);
+    mkdirSync(path.dirname(target), {recursive: true});
+    writeFileSync(target, typeof data === 'string' ? data : JSON.stringify(data));
+  };
+  writeFile('package.json', {workspaces: ['packages/*']});
+  writeFile('packages/vega/package.json', {name: 'vega', version: '6.4.4', dependencies: {dep: '^1.0.0'}});
+  writeFile('packages/vega-schema/package.json', {name: 'vega-schema', version: '6.4.4'});
+  writeFile('packages/vega-cli/package.json', {name: 'vega-cli', version: '6.4.4', dependencies: {vega: '6.4.4'}});
+  writeFile('packages/other/package.json', {name: 'other', version: '2.0.0'});
+  writeFile('packages/dep/package.json', {name: 'dep', version: '1.0.0', dependencies: {other: '^2.0.0'}});
+  writeFile('docs/_data/versions.yml', 'vega__latest: "6.4.4"\nvega: "6"\nschema: "6"\n');
+  const runGit = (...args) => execFileSync('git', args, {cwd, encoding: 'utf8'}).trim();
+  runGit('init', '-q');
+  runGit('add', '.');
+  const tree = runGit('write-tree');
+  const identity = 'Fixture <fixture@example.com> 1000000000 +0000';
+  const commit = execFileSync(
+    'git',
+    ['hash-object', '-w', '-t', 'commit', '--stdin'],
+    {cwd, input: `tree ${tree}\nauthor ${identity}\ncommitter ${identity}\n\nbaseline\n`}
+  ).toString().trim();
+  runGit('update-ref', 'HEAD', commit);
+  runGit('update-ref', 'refs/tags/v6.4.4', commit);
+
+  // Only `other` has a runtime source change.
+  writeFile('packages/other/index.js', 'export const x = 1;\n');
+  const runScript = (script, args) => {
+    const file = path.join(import.meta.dirname, script);
+    const result = spawnSync(process.execPath, [file, ...args], {cwd, encoding: 'utf8'});
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
+  };
+  runScript('plan.js', ['6.4.5', '--write']);
+  const markdown = runScript('check.js', ['--markdown']);
+  const [directSection, trackingSection] = markdown.split('<details>');
+  assert.ok(trackingSection, markdown);
+  assert.match(directSection, /\| `other` \| 2\.0\.0 \| 2\.0\.1 \| changed packages\/other\/index\.js \|/);
+  assert.match(directSection, /\| `vega` \| 6\.4\.4 \| 6\.4\.5 \| Release \|/);
+  assert.doesNotMatch(directSection, /`dep`|`vega-cli`|`vega-schema`/);
+  assert.match(trackingSection, /Dependency and release-tracking bumps \(3 packages\)/);
+  assert.match(trackingSection, /\| `dep` \| 1\.0\.0 \| 1\.0\.1 \| Dependency updates \|/);
+  assert.match(trackingSection, /\| `vega-cli` \| 6\.4\.4 \| 6\.4\.5 \| Exact Vega pin \|/);
+  assert.match(trackingSection, /\| `vega-schema` \| 6\.4\.4 \| 6\.4\.5 \| Tracks Vega \|/);
 });
 
 test('CDN purge covers every jsDelivr alias and entry point', () => {
