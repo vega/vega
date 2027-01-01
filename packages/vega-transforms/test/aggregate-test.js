@@ -182,6 +182,48 @@ tape('Aggregate properly handles empty aggregation cells', t => {
   t.end();
 });
 
+tape('Aggregate handles changes to the drop parameter', t => {
+  const data = [
+    {k:'a', v:1}, {k:'b', v:2}, {k:'a', v:3}
+  ];
+
+  const key = field('k'),
+      df = new Dataflow(),
+      drop = df.add(false),
+      col = df.add(Collect),
+      agg = df.add(Aggregate, {
+        groupby: [key],
+        drop: drop,
+        pulse: col
+      }),
+      out = df.add(Collect, {pulse: agg}),
+      counts = () => out.value.map(d => [d.k, d.count]).sort();
+
+  df.pulse(col, changeset().insert(data)).run();
+  t.deepEqual(counts(), [['a', 2], ['b', 1]]);
+
+  // -- empty cell is retained while drop is false
+  df.pulse(col, changeset().remove(data[1])).run();
+  t.deepEqual(counts(), [['a', 2], ['b', 0]]);
+
+  // -- empty cell is removed once drop is true
+  df.update(drop, true).run();
+  t.deepEqual(counts(), [['a', 2]]);
+
+  // -- group is added back only once
+  df.pulse(col, changeset().insert({k:'b', v:4})).run();
+  t.deepEqual(counts(), [['a', 2], ['b', 1]]);
+
+  // -- a cell dropped earlier is not removed again when drop turns false
+  df.pulse(col, changeset().remove(d => d.k === 'b')).run();
+  t.deepEqual(counts(), [['a', 2]]);
+  df.update(drop, false).run();
+  t.equal(agg.pulse.rem.length, 1);
+  t.deepEqual(counts(), [['a', 2]]);
+
+  t.end();
+});
+
 tape('Aggregate handles distinct aggregates', t => {
   const data = [
     {foo:null},
