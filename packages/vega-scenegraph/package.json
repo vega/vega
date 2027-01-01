@@ -30,7 +30,7 @@
   },
   "dependencies": {
     "d3-path": "^3.1.0",
-    "d3-shape": "^3.2.0",
+    "d3-shape": "^3.2.1",
     "vega-canvas": "^2.0.3",
     "vega-loader": "^5.1.8",
     "vega-scale": "^8.2.0",
