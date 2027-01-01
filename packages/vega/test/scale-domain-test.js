@@ -22,3 +22,22 @@ tape('Scale domain fields read date signal values', async t => {
   t.equal(+max, +new Date(2021, 0, 1));
   t.end();
 });
+
+tape('Scale domainRaw overrides the domain with literal array values', async t => {
+  const spec = {
+    width: 400,
+    height: 50,
+    scales: [{
+      name: 'xScale',
+      type: 'linear',
+      domain: [0, 100],
+      domainRaw: [10, 70],
+      range: 'width'
+    }],
+    axes: [{scale: 'xScale', orient: 'bottom'}]
+  };
+
+  const view = await new vega.View(vega.parse(spec), {renderer: 'none'}).runAsync();
+  t.deepEqual(view.scale('xScale').domain(), [10, 70]);
+  t.end();
+});
