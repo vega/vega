@@ -68,6 +68,26 @@ tape('bin generates boundaries for inferred step size', t => {
   t.end();
 });
 
+tape('bin generates boundaries for allowed step sizes', t => {
+  let b = bin({extent:[0, 100], maxbins:10, steps:[1, 5, 10, 20, 50]});
+  t.equal(b.start, 0);
+  t.equal(b.stop, 100);
+  t.equal(b.step, 10);
+
+  b = bin({extent:[0, 70], maxbins:10, steps:[1, 5, 10, 20, 50]});
+  t.equal(b.step, 10);
+
+  // use the smallest step if all steps give at most maxbins bins
+  b = bin({extent:[0, 1], maxbins:10, steps:[1, 5, 10]});
+  t.equal(b.step, 1);
+
+  // use the largest step if no step gives at most maxbins bins
+  b = bin({extent:[0, 1000], maxbins:10, steps:[1, 5, 10, 20, 50]});
+  t.equal(b.step, 50);
+
+  t.end();
+});
+
 tape('bin generates boundaries with minimum step size', t => {
   const b = bin({extent:[0, 10], minstep:1, maxbins:100});
   t.equal(b.start, 0);
