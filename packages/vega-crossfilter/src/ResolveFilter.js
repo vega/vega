@@ -47,7 +47,12 @@ inherits(ResolveFilter, Transform, {
           pass = k => !(curr[k] & ignore) ? data[k] : null;
 
     // propagate all mod tuples that pass the filter
-    output.filter(output.MOD, pass);
+    // after a reinit, a mod tuple whose state changed is also in add/rem, so
+    // pass only those this resolver neither adds nor removes (prev is only
+    // reliable in reinit, hence the stamp)
+    output.filter(output.MOD, bitmap.reinited === pulse.stamp
+      ? k => !(curr[k] & ignore) && !(prev[k] & ignore) ? data[k] : null
+      : pass);
 
     // determine add & rem tuples via filter functions
     // for efficiency, we do *not* populate new arrays,
