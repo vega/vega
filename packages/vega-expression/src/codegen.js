@@ -64,8 +64,14 @@ export default function(opt) {
               o = visit(n.object),
               p = d ? propertyName(n.property) : visit(n.property);
         if (o === fieldvar) {
-          // strip quotes to sanitize field name (#1653)
-          fields[stripQuotes(p)] = 1;
+          if (n.computed && n.property.type !== 'Literal') {
+            // the field is only known at runtime (e.g. datum[key]),
+            // so the expression may depend on any field
+            fields['*'] = 1;
+          } else {
+            // strip quotes to sanitize field name (#1653)
+            fields[stripQuotes(p)] = 1;
+          }
         }
         const expr = o + (d ? '.'+p : '['+p+']');
         return guard ? `${guard}(${expr})` : expr;

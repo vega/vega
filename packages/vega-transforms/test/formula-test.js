@@ -36,3 +36,28 @@ tape('Formula extends tuples', t => {
 
   t.end();
 });
+
+tape('Formula updates tuples modified on any field for dynamic field access', t => {
+  const data = [
+    {'a': 1, 'key': 'a'},
+    {'a': 2, 'key': 'a'}
+  ];
+
+  var df = new Dataflow(),
+      c0 = df.add(Collect),
+      // a computed key resolves the field at runtime, so the
+      // accessor reports a wildcard dependency on all fields
+      f0 = accessor(t => t[t.key] * 2, ['*']),
+      fa = df.add(Formula, {expr:f0, as:'b', pulse:c0});
+
+  // add data
+  df.pulse(c0, changeset().insert(data)).run();
+  t.deepEqual(c0.value.map(t => t.b), [2, 4]);
+
+  // modify the field referenced only through the computed key
+  df.pulse(c0, changeset().modify(data[0], 'a', 5)).run();
+  t.equal(fa.pulse.mod.length, 1);
+  t.deepEqual(c0.value.map(t => t.b), [10, 4]);
+
+  t.end();
+});

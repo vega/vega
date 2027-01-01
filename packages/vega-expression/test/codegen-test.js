@@ -318,6 +318,27 @@ tape('Evaluate expressions with white list', t => {
   t.end();
 });
 
+tape('Codegen tracks dynamic field access', t => {
+  const codegen = vega.codegenExpression({
+    allowed: ['datum', 'key'],
+    fieldvar: 'datum',
+    globalvar: 'global'
+  });
+  const fields = str => codegen(vega.parseExpression(str)).fields;
+
+  // static field access is tracked by name
+  t.deepEqual(fields('datum.a'), ['a']);
+  t.deepEqual(fields('datum["a"]'), ['a']);
+
+  // the field behind a computed key is only known at runtime,
+  // so the expression may depend on any field
+  t.deepEqual(fields('datum[key]'), ['*']);
+  t.deepEqual(fields('datum[key].b'), ['*']);
+  t.deepEqual(fields('datum.a + datum[key]'), ['a', '*']);
+
+  t.end();
+});
+
 tape('Codegen rejects Object.prototype keys whether quoted or not', t => {
   const codegen = vega.codegenExpression({ globalvar: 'global' });
   const compile = str => () => codegen(vega.parseExpression(str));
