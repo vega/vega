@@ -20,17 +20,17 @@ Upgrade to the latest 6.x release for security updates. Vega 6 ships as ES modul
 
 ### Release timeline
 
-| Date | Vega version | Change |
+| Date | Version | Change |
 | --- | --- | --- |
-| March 16, 2026 | 5.x | Security support ended. |
-| January 6, 2026 | [5.33.1](https://github.com/vega/vega/releases/tag/v5.33.1) | Shipped a security fix in the final 5.x release. |
-| March 27, 2025 | [6.0.0](https://github.com/vega/vega/releases/tag/v6.0.0) | First 6.x release. Vega switched to ES modules. |
-| March 16, 2025 | [5.33.0](https://github.com/vega/vega/releases/tag/v5.33.0) | Began one year of security maintenance for 5.x. |
-| March 5, 2019 | [5.0.0](https://github.com/vega/vega/releases/tag/v5.0.0) | Moved the command-line utilities to `vega-cli`. |
-| July 3, 2018 | [4.0.0](https://github.com/vega/vega/releases/tag/v4.0.0) | Vega 3 specifications still rendered, but some needed changes to pass schema validation. |
-| August 10, 2017 | [3.0.0](https://github.com/vega/vega/releases/tag/v3.0.0) | Changed the specification syntax and View API. See the [Vega 2 to 3 porting guide](../../docs/porting-guide/). |
-| July 14, 2015 | [2.0.0](https://github.com/vega/vega/releases/tag/v2.0.0) | Introduced signals for declarative interaction. |
-| April 2, 2013 | [1.0.0](https://github.com/vega/vega/tree/v1.0.0) | Rendered JSON visualization specifications as Canvas or SVG. |
+| Mar&nbsp;16,&nbsp;2026 | 5.x | Security support ended. |
+| Jan&nbsp;6,&nbsp;2026 | [5.33.1](https://github.com/vega/vega/releases/tag/v5.33.1) | Shipped a security fix in the final 5.x release. |
+| Mar&nbsp;27,&nbsp;2025 | [6.0.0](https://github.com/vega/vega/releases/tag/v6.0.0) | First 6.x release. Vega switched to ES modules. |
+| Mar&nbsp;16,&nbsp;2025 | [5.33.0](https://github.com/vega/vega/releases/tag/v5.33.0) | Began one year of security maintenance for 5.x. |
+| Mar&nbsp;5,&nbsp;2019 | [5.0.0](https://github.com/vega/vega/releases/tag/v5.0.0) | Moved the command-line utilities to `vega-cli`. |
+| Jul&nbsp;3,&nbsp;2018 | [4.0.0](https://github.com/vega/vega/releases/tag/v4.0.0) | Vega 3 specifications still rendered, but some needed changes to pass schema validation. |
+| Aug&nbsp;10,&nbsp;2017 | [3.0.0](https://github.com/vega/vega/releases/tag/v3.0.0) | Changed the specification syntax and View API. See the [Vega 2 to 3 porting guide](../../docs/porting-guide/). |
+| Jul&nbsp;14,&nbsp;2015 | [2.0.0](https://github.com/vega/vega/releases/tag/v2.0.0) | Introduced signals for declarative interaction. |
+| Apr&nbsp;2,&nbsp;2013 | [1.0.0](https://github.com/vega/vega/tree/v1.0.0) | Rendered JSON visualization specifications as Canvas or SVG. |
 
 ## Version numbers and deprecation
 
