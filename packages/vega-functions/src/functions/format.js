@@ -9,14 +9,10 @@ export const utcFormat = wrap('utcFormat');
 export const timeParse = wrap('timeParse');
 export const utcParse = wrap('utcParse');
 
-const dateObj = new Date(2000, 0, 1);
-
+// Month and day names do not depend on the time zone, so format in UTC.
 function time(month, day, specifier) {
   if (!Number.isInteger(month) || !Number.isInteger(day)) return '';
-  dateObj.setYear(2000);
-  dateObj.setMonth(month);
-  dateObj.setDate(day);
-  return timeFormat.call(this, dateObj, specifier);
+  return utcFormat.call(this, Date.UTC(2000, month, day), specifier);
 }
 
 export function monthFormat(month) {

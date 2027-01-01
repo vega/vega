@@ -1,9 +1,9 @@
 import {inferTypes, typeParsers} from './type.js';
 import {formats} from './formats/index.js';
 import {timeFormatDefaultLocale} from 'vega-format';
-import {error, hasOwnProperty, isArray, isPrototypeOrBuiltin, isString, setProperty} from 'vega-util';
+import {error, hasOwnProperty, isArray, isPrototypeOrBuiltin, isString, setProperty, toDate} from 'vega-util';
 
-export default function(data, schema, timeParser, utcParser) {
+export default function(data, schema, timeParser, utcParser, dateParser) {
   schema = schema || {};
 
   if (schema.type != null && !isString(schema.type)) {
@@ -16,13 +16,14 @@ export default function(data, schema, timeParser, utcParser) {
   data = reader(data, schema);
   // Array.prototype is an array, too
   if (isPrototypeOrBuiltin(data)) error('Data must not be a function or prototype.');
-  if (schema.parse) parse(data, schema.parse, timeParser, utcParser);
+  if (schema.parse) parse(data, schema.parse, timeParser, utcParser, dateParser);
 
   if (hasOwnProperty(data, 'columns')) delete data.columns;
   return data;
 }
 
-function parse(data, types, timeParser, utcParser) {
+// The optional dateParser reads values of type 'date' (for example, in a time zone).
+function parse(data, types, timeParser, utcParser, dateParser) {
   if (!data.length) return; // early exit for empty data or a single object
   if (!isArray(data)) error('Loaded data must be an array.');
 
@@ -65,7 +66,9 @@ function parse(data, types, timeParser, utcParser) {
       throw Error('Illegal format pattern: ' + field + ':' + type);
     }
 
-    return typeParsers[type];
+    return type === 'date' && dateParser
+      ? _ => toDate(_, dateParser)
+      : typeParsers[type];
   });
 
   for (i=0, n=data.length, m=fields.length; i<n; ++i) {

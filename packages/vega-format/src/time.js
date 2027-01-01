@@ -131,7 +131,10 @@ function timeLocale(locale, timezone) {
       ? utcFormat(spec)
       : timeMultiFormat(utcFormat, utcInterval, spec),
     timeParse,
-    utcParse
+    utcParse,
+    // parser for date values without a pattern: reads strings without an
+    // offset in the time zone, otherwise like Date.parse
+    dateParse: tz.parse
   };
 }
 

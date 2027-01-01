@@ -96,6 +96,8 @@ export interface LocaleFormatters {
   utcParse: (spec: string) => TimeParse;
   /** Experimental: "local", "utc" or an IANA time zone name. */
   timezone?: string;
+  /** Experimental: parses date values without a format pattern in the time zone. */
+  dateParse?: (value: unknown) => Date | number;
 }
 
 export interface ToCanvasOptions {

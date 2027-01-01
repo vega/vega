@@ -288,3 +288,66 @@ tape('timezone matches local time when the host uses the same zone', t => {
   }
   t.end();
 });
+
+tape('timezone parses date strings without an offset in the zone', t => {
+  const ny = vega.timezone('America/New_York'),
+        u = vega.timezone('utc'),
+        local = vega.timezone('local');
+
+  // local date-time strings use the zone
+  t.equal(ny.parse('2024-07-01T09:00'), Date.UTC(2024, 6, 1, 13));
+  t.equal(ny.parse('2024-07-01 09:00:30.5'), Date.UTC(2024, 6, 1, 13, 0, 30, 500));
+  t.equal(ny.parse('Jan 1 2024 09:00'), Date.UTC(2024, 0, 1, 14));
+  t.equal(ny.parse('2024/01/01'), Date.UTC(2024, 0, 1, 5));
+  t.equal(ny.parse('2024-03-10T02:30'), Date.UTC(2024, 2, 10, 7, 30)); // skipped
+  t.equal(u.parse('2024-07-01T09:00'), Date.UTC(2024, 6, 1, 9));
+
+  // strings with an offset and ISO date-only strings keep their meaning
+  t.equal(ny.parse('2024-07-01T09:00Z'), Date.UTC(2024, 6, 1, 9));
+  t.equal(ny.parse('2024-07-01T09:00:00.000+05:30'), Date.UTC(2024, 6, 1, 3, 30));
+  t.equal(ny.parse('Mon Jul 01 2024 09:00:00 GMT-0700'), Date.UTC(2024, 6, 1, 16));
+  t.equal(ny.parse('2024-07-01'), Date.UTC(2024, 6, 1));
+
+  // non-strings pass through, and invalid strings give NaN
+  t.equal(ny.parse(5), 5);
+  const d = new Date(0);
+  t.equal(ny.parse(d), d);
+  t.ok(Number.isNaN(ny.parse('not a date')));
+  t.equal(local.parse('2024-07-01T09:00'), Date.parse('2024-07-01T09:00'));
+  t.end();
+});
+
+tape('timezone builds dates and reads date fields in the zone', t => {
+  const ny = vega.timezone('America/New_York'),
+        f = ny.fields,
+        d = Date.UTC(2024, 6, 1, 3, 5, 9, 7); // 2024-06-30 23:05:09.007 EDT
+
+  t.equal(+ny.datetime(2024, 6, 1, 9, 5), Date.UTC(2024, 6, 1, 13, 5));
+  t.equal(+ny.datetime(2024, 0), Date.UTC(2024, 0, 1, 5));
+  t.equal(+ny.datetime(99, 0), Date.UTC(1999, 0, 1, 5)); // like the Date constructor
+  t.equal(+ny.datetime(d), d);
+  t.equal(+ny.datetime('2024-07-01T09:00'), Date.UTC(2024, 6, 1, 13));
+  t.ok(Math.abs(+ny.datetime() - Date.now()) < 1000);
+
+  t.equal(f.year(d), 2024);
+  t.equal(f.quarter(d), 2);
+  t.equal(f.month(d), 5);
+  t.equal(f.date(d), 30);
+  t.equal(f.day(d), 0);
+  t.equal(f.hours(d), 23);
+  t.equal(f.minutes(d), 5);
+  t.equal(f.seconds(d), 9);
+  t.equal(f.milliseconds(d), 7);
+  t.equal(f.time(d), d);
+  t.equal(f.timezoneoffset(d), 240);
+  t.equal(f.timezoneoffset(Date.UTC(2024, 0, 1)), 300);
+  t.equal(f.hours('2024-07-01T09:00'), 9);
+  t.ok(Number.isNaN(f.hours(NaN)));
+  t.ok(Number.isNaN(f.timezoneoffset(NaN)));
+
+  t.equal(vega.timezone('Asia/Kathmandu').fields.timezoneoffset(d), -345);
+  t.equal(vega.timezone('utc').fields.hours(d), 3);
+  t.equal(vega.timezone('utc').fields.timezoneoffset(d), 0);
+  t.equal(vega.timezone('local').fields.hours(d), new Date(d).getHours());
+  t.end();
+});

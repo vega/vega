@@ -170,7 +170,7 @@ Returns the [ISO 8601](https://en.wikipedia.org/wiki/ISO_week_date) week number 
 
 ### Time Zone Utilities (Experimental)
 
-These utilities are a prototype and may change. Vega uses them for the experimental `timezone` View option and `config.locale.timezone` setting, which set the time zone for time scales, time formats and the TimeUnit transform.
+These utilities are a prototype and may change. Vega uses them for the experimental `timezone` View option and `config.locale.timezone` setting. When set, everything that means local time uses that time zone: time scales, time formats, the TimeUnit transform, date expression functions and date parsing.
 
 <a name="timezone" href="#timezone">#</a>
 vega.<b>timezone</b>([<i>name</i>])
@@ -185,6 +185,10 @@ Returns time unit operations for the time zone _name_, which may be `"local"` (t
 - _sequence_(_unit_, _start_, _stop_[, _step_]): like [timeSequence](#timeSequence), in the time zone.
 - _dayofyear_(_date_), _week_(_date_), _isoweek_(_date_): like [dayofyear](#dayofyear), [week](#week) and [isoweek](#isoweek), in the time zone.
 - _detect_(_data_, _field_): like [detectTimeUnits](#detectTimeUnits), in the time zone.
+- _parse_(_value_): like `Date.parse` for strings, but reads strings that `Date.parse` treats as local time (no offset or zone name, and not an ISO date-only string) in the time zone. Numbers and dates pass through unchanged.
+- _datetime_(…_args_): like the `Date` constructor, but reads year, month, day and time fields in the time zone.
+- _fields_: functions that read date values in the time zone, like the matching `Date` methods: _year_, _quarter_ (one-based), _month_, _date_, _day_, _hours_, _minutes_, _seconds_, _milliseconds_, _time_ and _timezoneoffset_ (minutes, positive west of UTC).
+- _zone_: the [ianaZone](#ianaZone)-style conversion functions, or `null` for `"local"`.
 
 For an IANA time zone, the results match the local time utilities when the host uses that time zone. Days and longer units follow the wall clock, so a day can be 23 or 25 hours long across a daylight saving time transition. Hours and shorter units step in elapsed time. A wall time that is skipped by a transition moves forward (02:30 becomes 03:30), and a wall time that repeats resolves to the earlier instant, like the JavaScript `Date` constructor.
 
