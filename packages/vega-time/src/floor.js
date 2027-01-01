@@ -30,7 +30,8 @@ const REFERENCE_YEAR = 2012;
 // week that formats back to the same number.
 const ISOWEEK_REFERENCE_YEAR = 2015;
 
-function floor(units, step, get, inv, newDate) {
+// If provided, toWall maps an instant to the wall time that the getters read.
+function floor(units, step, get, inv, newDate, toWall) {
   const s = step || 1,
         b = peek(units),
         _ = (unit, p, key) => {
@@ -59,7 +60,7 @@ function floor(units, step, get, inv, newDate) {
         L = u[MILLISECONDS] ? _(MILLISECONDS) : zero;
 
   return function(v) {
-    t.setTime(+v);
+    t.setTime(toWall ? toWall(v) : +v);
     const year = y(t);
     return newDate(year, m(t), d(t, year), H(t), M(t), S(t), L(t));
   };
@@ -149,4 +150,13 @@ const utcInv = {
 
 export function utcFloor(units, step) {
   return floor(units, step || 1, utcGet, utcInv, utcDate);
+}
+
+// -- IANA TIME ZONE --
+
+// Wall times use the UTC getters and calendar helpers (see zone.js).
+export function zoneFloor(units, step, zone) {
+  const {fromWall, toWall} = zone,
+        newDate = (y, m, d, H, M, S, L) => new Date(fromWall(utcDate(y, m, d, H, M, S, L)));
+  return floor(units, step || 1, utcGet, utcInv, newDate, toWall);
 }

@@ -46,3 +46,11 @@ export {
 export {
   default as detectTimeUnits
 } from './src/detectTimeUnits.js';
+
+export {
+  timezone
+} from './src/timezone.js';
+
+export {
+  ianaZone
+} from './src/zone.js';
