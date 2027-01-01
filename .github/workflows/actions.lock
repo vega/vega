@@ -9,12 +9,9 @@ workflows:
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         - 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
-    '.github/workflows/bundle-size.yml':
-        - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
-        - 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
     '.github/workflows/check-pr.yml':
         - 'actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3'
-        - 'amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5'
+        - 'amannn/action-semantic-pull-request@b0fd9c20aede61f407aa35cbbc880859a51ceac5'
     '.github/workflows/deploy-pages.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d'
@@ -29,7 +26,7 @@ workflows:
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         - 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
-        - 'ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e'
+        - 'ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b'
     '.github/workflows/editor-preview-build.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
@@ -103,9 +100,9 @@ dependencies:
         repo_id: 496012378
         uses:
             - 'actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a'
-    'amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5':
-        ref: 'v6.1.4'
-        commit: 'sha1-66e72920af32222769c386d81f89656ebcb6d6d5'
+    'amannn/action-semantic-pull-request@b0fd9c20aede61f407aa35cbbc880859a51ceac5':
+        ref: 'v6.1.5'
+        commit: 'sha1-b0fd9c20aede61f407aa35cbbc880859a51ceac5'
         owner_id: 4038316
         repo_id: 220418983
     'cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0':
@@ -118,8 +115,8 @@ dependencies:
         commit: 'sha1-25dd0e34f4fe68f24cc83900b1fe3fe149efef98'
         owner_id: 27347476
         repo_id: 371068214
-    'ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e':
-        ref: 'v1.351.0'
-        commit: 'sha1-c04864c8440636611d91260c6d4f607989d5d39e'
+    'ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b':
+        ref: 'v1.353.0'
+        commit: 'sha1-34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b'
         owner_id: 210414
         repo_id: 231208785

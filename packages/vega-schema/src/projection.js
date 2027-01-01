@@ -1,6 +1,6 @@
 import {
-  array, arrayType, numberOrSignal, object,
-  objectType, oneOf, orSignal, stringOrSignal, stringType
+  array, arrayType, nullType, numberOrSignal, numberType, object,
+  objectType, oneOf, orSignal, signalRef, stringOrSignal, stringType
 } from './util.js';
 
 const array2 = orSignal(array(numberOrSignal, {minItems: 2, maxItems: 2}));
@@ -10,7 +10,7 @@ const extent = orSignal(array(array2, {minItems: 2, maxItems: 2}));
 const projection = object({
   _name_: stringType,
   type: stringOrSignal,
-  clipAngle: numberOrSignal,
+  clipAngle: oneOf(nullType, numberType, signalRef),
   clipExtent: extent,
   scale: numberOrSignal,
   translate: array2,

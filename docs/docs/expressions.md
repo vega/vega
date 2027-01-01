@@ -417,7 +417,7 @@ Returns the year for the given _datetime_ value, in local time.
 
 <a name="quarter" href="#quarter">#</a>
 <b>quarter</b>(<i>datetime</i>)<br/>
-Returns the quarter of the year (0-3) for the given _datetime_ value, in local time.
+Returns the quarter of the year (1-4) for the given _datetime_ value, in local time.
 
 <a name="month" href="#month">#</a>
 <b>month</b>(<i>datetime</i>)<br/>
@@ -485,7 +485,7 @@ Returns the year for the given _datetime_ value, in UTC time.
 
 <a name="utcquarter" href="#utcquarter">#</a>
 <b>utcquarter</b>(<i>datetime</i>)<br/>
-Returns the quarter of the year (0-3) for the given _datetime_ value, in UTC time.
+Returns the quarter of the year (1-4) for the given _datetime_ value, in UTC time.
 
 <a name="utcmonth" href="#utcmonth">#</a>
 <b>utcmonth</b>(<i>datetime</i>)<br/>

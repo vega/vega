@@ -8,17 +8,16 @@
     "url": "git+https://github.com/vega/vega.git"
   },
   "scripts": {
-    "build": "lerna run build && npm run docsbuild",
+    "build": "node scripts/workspaces.js run build && npm run docsbuild",
     "build-editor-preview": "scripts/build-editor-preview.sh",
-    "clean": "lerna clean --yes && lerna exec -- del-cli build && lerna exec -- del-cli LICENSE && del-cli node_modules package-lock.json",
+    "clean": "del-cli 'packages/*/node_modules' 'packages/*/build' 'packages/*/LICENSE' node_modules package-lock.json",
     "data": "rsync -r node_modules/vega-datasets/data/* docs/data",
     "docs": "cd docs && bundle exec jekyll serve -I -l",
     "docsbuild": "bash scripts/docs-bundles.sh",
-    "license": "lerna exec -- cp ../../LICENSE .",
+    "license": "for dir in packages/*/; do cp LICENSE \"$dir\"; done",
     "release": "node scripts/publish.js",
     "release:changelog": "node scripts/release/changelog.js",
     "release:check": "node scripts/release/check.js",
-    "release:lerna": "npm run license && lerna publish from-package",
     "release:plan": "node scripts/release/plan.js",
     "release:purge": "node scripts/release/purge.js",
     "release:schema": "node scripts/publish-schema.js",
@@ -26,8 +25,8 @@
     "serve": "serve packages/vega/ -l 8080",
     "size": "node scripts/bundle-size.js",
     "test": "npm run test:no-lint && npm run lint",
-    "test:no-lint": "lerna run test --ignore vega-typings && lerna run test --scope vega-typings",
-    "test:built": "npm_config_ignore_scripts=true lerna run test --ignore vega-schema --ignore vega-typings && lerna run test --scope vega-typings",
+    "test:no-lint": "node scripts/workspaces.js run test --ignore vega-typings && node scripts/workspaces.js run test --scope vega-typings",
+    "test:built": "npm_config_ignore_scripts=true node scripts/workspaces.js run test --ignore vega-schema --ignore vega-typings && node scripts/workspaces.js run test --scope vega-typings",
     "test:coverage": "c8 npm run test:no-lint",
     "typecheck": "tsc",
     "lint": "eslint -c eslint.config.js . --cache --cache-strategy content --cache-location .cache/eslint/.eslintcache",
@@ -45,7 +44,7 @@
     "@rollup/plugin-json": "^6.1.0",
     "@rollup/plugin-node-resolve": "^16.0.3",
     "@rollup/plugin-terser": "^1.0.0",
-    "@types/node": "^26.6.3",
+    "@types/node": "^26.6.12",
     "@typescript/native": "npm:typescript@^7.0.2",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
@@ -56,7 +55,6 @@
     "globals": "^17.7.0",
     "husky": "^9.1.7",
     "jsdom": "^30.1.1",
-    "lerna": "^10.1.3",
     "lint-staged": "^16.4.0",
     "monocart-coverage-reports": "^2.13.2",
     "pngjs": "^7.0.0",
@@ -68,8 +66,14 @@
     "tape": "^5.10.2",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "^8.79.0",
-    "vega-datasets": "^3.2.1",
+    "vega-datasets": "^3.3.1",
     "yaml": "^2.9.0"
+  },
+  "overrides": {
+    "test-exclude": {
+      "glob": "^15.0.14",
+      "minimatch": "^11.0.25"
+    }
   },
   "workspaces": [
     "packages/*"

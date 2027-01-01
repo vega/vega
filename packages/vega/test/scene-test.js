@@ -13,16 +13,14 @@ const loader = vega.loader({ baseURL: 'test/' });
 const specs = specsValid.filter(spec => // filter wordcloud due to cross-platform canvas issues
  spec !== 'wordcloud');
 
- // Plug-in a seeded random number generator for testing.
-vega.setRandom(vega.randomLCG(123456789));
-
 // Standardize font metrics to suppress cross-platform variance.
 vega.textMetrics.canvas(false);
 
-tape('Vega generates scenegraphs for specifications', t => {
-  let count = specs.length;
+tape('Vega generates scenegraphs for specifications', async t => {
+  // Keep each spec's random draws independent of other specs' load order.
+  for (const [index, name] of specs.entries()) {
+    vega.setRandom(vega.randomLCG(123456789));
 
-  specs.forEach(async function(name, index) {
     try {
       const path = testdir + name + '.json',
             spec = JSON.parse(fs.readFileSync(specdir + name + '.vg.json')),
@@ -60,8 +58,6 @@ tape('Vega generates scenegraphs for specifications', t => {
       // eslint-disable-next-line no-console
       console.error('ERROR', err);
       t.fail(name);
-    } finally {
-      if (--count === 0) t.end();
     }
-  });
+  }
 });
