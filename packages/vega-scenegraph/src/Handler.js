@@ -1,4 +1,6 @@
+import {CanvasSize} from './internals.js';
 import {domCreate} from './util/dom.js';
+import {rectTransform} from './util/point.js';
 import resolveItem from './util/resolveItem.js';
 import {loader} from 'vega-loader';
 import {hasOwnProperty, isString} from 'vega-util';
@@ -175,15 +177,22 @@ export default class Handler {
     const el = this.canvas();
     if (!el) return;
 
-    const rect = el.getBoundingClientRect(), origin = this._origin, bounds = item.bounds, width = bounds.width(), height = bounds.height();
+    const rect = el.getBoundingClientRect(),
+          {left, top, sx = 1, sy = 1} = el[CanvasSize] ? rectTransform(el, rect) : rect,
+          bounds = item.bounds,
+          width = bounds.width() * sx,
+          height = bounds.height() * sy;
 
-    let x = bounds.x1 + origin[0] + rect.left, y = bounds.y1 + origin[1] + rect.top;
+    let x = bounds.x1 + this._origin[0], y = bounds.y1 + this._origin[1];
 
     // translate coordinate for each parent group
     while (item.mark && (item = item.mark.group)) {
       x += item.x || 0;
       y += item.y || 0;
     }
+
+    x = left + x * sx;
+    y = top + y * sy;
 
     // return DOMRect-compatible bounding box
     return {
