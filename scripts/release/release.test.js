@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {test} from 'node:test';
 import {parse} from 'yaml';
+import {overrideWarning} from './overrides.js';
 import {formatPurgeResult, purgeUrls} from './purge.js';
 import {markdownChangelog} from './report.js';
 
@@ -138,4 +139,20 @@ test('CDN purge output surfaces pending status URLs and failed providers', () =>
     }),
     `${url}: finished (failed providers: cloudflare)`
   );
+});
+
+test('release check warns once the latest c8 no longer needs the test-exclude override', () => {
+  const override = {overrides: {'test-exclude': {}}};
+  const warning = (glob, minimatch, range = '^9.0.0') => overrideWarning(override, spec => spec.startsWith('c8')
+    ? {version: '13.0.0', dependencies: {'test-exclude': range}}
+    : {version: '9.0.0', dependencies: {glob, minimatch}});
+  assert.equal(warning('^15.0.5', '^11.0.8'), undefined);
+  assert.equal(warning('^15.0.14', '^10.2.2'), undefined);
+  assert.equal(warning('^15.0.14', '^11.0.8', '^8.0.0'), undefined);
+  assert.match(warning('^15.0.14', '^11.0.8'), /^test-exclude 9\.0\.0 and c8 13\.0\.0 no longer need/);
+  assert.equal(overrideWarning({}, () => assert.fail('queried npm')), undefined);
+  const lookupError = () => {
+    throw new Error('Command failed: npm view c8@latest\nnpm error code ENOTFOUND\nnpm error stack');
+  };
+  assert.match(overrideWarning(override, lookupError), /^Could not check .*: npm error code ENOTFOUND$/);
 });
