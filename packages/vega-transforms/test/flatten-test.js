@@ -139,3 +139,32 @@ tape('Flatten flattens and adds index field', t => {
 
   t.end();
 });
+
+tape('Flatten treats null and missing arrays as empty', t => {
+  const data = [
+    { k: 'a', a: [ 1, 2 ], b: [ 'A', 'B' ] },
+    { k: 'b', a: null, b: null },
+    { k: 'c' },
+    { k: 'd', a: null, b: [ 'C', 'D' ] },
+    { k: 'e', a: [ 3 ] }
+  ];
+
+  const df = new Dataflow(),
+        c0 = df.add(Collect),
+        fl = df.add(Flatten, {fields: [field('a'), field('b')], pulse: c0}),
+        out = df.add(Collect, {pulse: fl}),
+        rows = () => out.value.map(({k, a, b}) => [k, a, b]);
+
+  df.pulse(c0, changeset().insert(data)).run();
+  t.deepEqual(rows(), [
+    ['a', 1, 'A'], ['a', 2, 'B'],
+    ['d', null, 'C'], ['d', null, 'D'],
+    ['e', 3, null]
+  ]);
+
+  // an array that becomes null later removes its rows
+  df.pulse(c0, changeset().modify(data[0], 'a', null).modify(data[0], 'b', null)).run();
+  t.deepEqual(rows(), [['d', null, 'C'], ['d', null, 'D'], ['e', 3, null]]);
+
+  t.end();
+});
