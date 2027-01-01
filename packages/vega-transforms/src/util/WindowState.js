@@ -21,6 +21,7 @@ export default function WindowState(_) {
   function visitInputs(f) {
     array(accessorFields(f)).forEach(_ => inputs[_] = 1);
   }
+  array(_.groupby).forEach(visitInputs);
   visitInputs(_.sort);
 
   ops.forEach((op, i) => {
