@@ -31,7 +31,7 @@ inherits(Sample, Transform, {
 
     let res = this.value,
         cnt = this.count,
-        cap = 0;
+        retained = 0;
 
     // sample reservoir update function
     function update(t) {
@@ -40,8 +40,9 @@ inherits(Sample, Transform, {
       if (res.length < num) {
         res.push(t);
       } else {
-        idx = ~~((cnt + 1) * random());
-        if (idx < res.length && idx >= cap) {
+        // During a refill, sample only among candidates for the open slots.
+        idx = retained + Math.floor((cnt + 1 - retained) * random());
+        if (idx < res.length) {
           p = res[idx];
           if (map[tupleid(p)]) out.rem.push(p); // eviction
           res[idx] = t;
@@ -65,14 +66,18 @@ inherits(Sample, Transform, {
       res = res.filter(t => map[tupleid(t)] !== -1);
     }
 
-    if ((pulse.rem.length || mod) && res.length < num && pulse.source) {
-      // replenish sample if backing data source is available
-      cap = cnt = res.length;
+    const refill = pulse.source && (pulse.rem.length || mod) && res.length < num;
+    if (refill) {
+      // The source already includes additions. Process them once, below,
+      // after replenishing the sample from the previous population.
+      const added = new Set();
+      pulse.visit(pulse.ADD, t => added.add(tupleid(t)));
+      retained = cnt = res.length;
       pulse.visit(pulse.SOURCE, t => {
-        // update, but skip previously sampled tuples
-        if (!map[tupleid(t)]) update(t);
+        const id = tupleid(t);
+        if (!map[id] && !added.has(id)) update(t);
       });
-      cap = -1;
+      retained = 0;
     }
 
     if (mod && res.length > num) {
@@ -96,7 +101,7 @@ inherits(Sample, Transform, {
       pulse.visit(pulse.ADD, update);
     }
 
-    if (pulse.add.length || cap < 0) {
+    if (pulse.add.length || refill) {
       // output newly added tuples
       out.add = res.filter(t => !map[tupleid(t)]);
     }

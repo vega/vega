@@ -1,5 +1,6 @@
 import tape from 'tape';
 import { Dataflow, changeset, tupleid } from 'vega-dataflow';
+import { random, setRandom } from 'vega-statistics';
 import { collect as Collect, sample as Sample } from '../index.js';
 
 tape('Sample samples tuples without backing source', t => {
@@ -84,5 +85,41 @@ tape('Sample samples tuples with backing source', t => {
   df.pulse(c, changeset().remove(s.value.slice())).run();
   t.equal(s.value.length, ns);
 
+  t.end();
+});
+
+tape('Sample counts insertions once when replenishing from the source', t => {
+  const df = new Dataflow(),
+        c = df.add(Collect),
+        s = df.add(Sample, {size: 3, pulse: c}),
+        data = [{v: 1}, {v: 2}, {v: 3}];
+
+  df.pulse(c, changeset().insert(data.slice(0, 2))).run();
+  df.pulse(c, changeset().remove(data[0]).insert(data[2])).run();
+
+  t.deepEqual(s.value, data.slice(1));
+  t.deepEqual(s.pulse.add, [data[2]]);
+  t.equal(s.count, 2);
+  t.end();
+});
+
+tape('Sample draws replacements from the unsampled tuples', t => {
+  const df = new Dataflow(),
+        c = df.add(Collect),
+        s = df.add(Sample, {size: 2, pulse: c}),
+        data = [{v: 1}, {v: 2}, {v: 3}, {v: 4}],
+        previous = random;
+
+  try {
+    setRandom(() => 0.9); // keep the first two tuples
+    df.pulse(c, changeset().insert(data)).run();
+
+    // One slot for two candidates. The second replaces the first with probability 1/2.
+    setRandom(() => 0.25);
+    df.pulse(c, changeset().remove(data[0])).run();
+    t.deepEqual(s.value, [data[1], data[3]]);
+  } finally {
+    setRandom(previous);
+  }
   t.end();
 });
