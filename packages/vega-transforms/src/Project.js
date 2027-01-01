@@ -1,6 +1,6 @@
 import {fieldNames} from './util/util.js';
 import {Transform, ingest, rederive, tupleid} from 'vega-dataflow';
-import {inherits} from 'vega-util';
+import {accessorFields, inherits} from 'vega-util';
 
 /**
  * Performs a relational projection, copying selected fields from source
@@ -36,6 +36,8 @@ inherits(Project, Transform, {
             ? (s, t) => project(s, t, fields, as)
             : rederive;
 
+    const reset = this.value && _.modified();
+
     let lut;
     if (this.value) {
       lut = this.value;
@@ -50,14 +52,28 @@ inherits(Project, Transform, {
       lut[id] = null;
     });
 
+    // parameter changes can rename or drop output fields, so replace tuples
+    // source tuples without an output tuple are filtered out or in pulse.ADD
+    if (reset) pulse.visit(pulse.SOURCE, t => {
+      const id = tupleid(t);
+      if (!lut[id]) return;
+      out.rem.push(lut[id]);
+      out.add.push(lut[id] = derive(t, ingest({})));
+    });
+
     pulse.visit(pulse.ADD, t => {
       const dt = derive(t, ingest({}));
       lut[tupleid(t)] = dt;
       out.add.push(dt);
     });
 
-    pulse.visit(pulse.MOD, t => {
+    if (!reset) pulse.visit(pulse.MOD, t => {
       out.mod.push(derive(t, lut[tupleid(t)]));
+    });
+
+    // the forked pulse only knows the source field names
+    if (fields) fields.forEach((f, i) => {
+      if (pulse.modified(accessorFields(f))) out.modifies(as[i]);
     });
 
     return out;
