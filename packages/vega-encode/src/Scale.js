@@ -30,6 +30,7 @@ import {
   isContinuous,
   isInterpolating,
   isLogarithmic,
+  isTemporal,
   quantizeInterpolator,
   scaleImplicit,
   tickCount
@@ -315,6 +316,8 @@ function configureRange(scale, _, count) {
     if (isFunction(range)) {
       if (scale.interpolator) {
         return scale.interpolator(range);
+      } else if (isTemporal(type)) {
+        return configureTemporalScheme(scale, range, count);
       } else {
         error(`Scale type ${type} does not support interpolating color schemes.`);
       }
@@ -352,6 +355,13 @@ function configureRangeStep(type, _, count) {
   return [0, _.rangeStep * bandSpace(count, inner, outer)];
 }
 
+// d3 has no sequential or diverging time scales. Instead, map the domain to
+// positions within the scheme and use the scheme to interpolate over them.
+function configureTemporalScheme(scale, scheme, count) {
+  scale.interpolate((a, b) => interpolateRange(scheme, [a, b]))
+    .range(count === 3 ? [0, 0.5, 1] : [0, 1]);
+}
+
 function configureScheme(type, _, count) {
   var extent = _.schemeExtent,
       name, scheme;
@@ -365,6 +375,13 @@ function configureScheme(type, _, count) {
     name = _.scheme.toLowerCase();
     scheme = getScheme(name);
     if (!scheme) error(`Unrecognized scheme name: ${_.scheme}`);
+  }
+
+  // two or three dates span the full scheme, as in sequential / diverging scales
+  if (isTemporal(type) && (count === 2 || count === 3)) {
+    return isFunction(scheme)
+      ? adjustScheme(scheme, extent, _.reverse)
+      : interpolateColors(flip(scheme, _.reverse), _.interpolate, _.interpolateGamma);
   }
 
   // determine size for potential discrete range

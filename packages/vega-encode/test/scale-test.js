@@ -321,6 +321,103 @@ tape('Scale respects range color schemes', t => {
   t.end();
 });
 
+tape('Time scales use the full range of color schemes', t => {
+  const t0 = new Date(2010, 0, 1),
+        t1 = new Date(2010, 0, 2),
+        t2 = new Date(2010, 0, 5),
+        t3 = new Date(2010, 0, 9),
+        dates = [t0, t1, t2, t3],
+        colors = ['#ff0000', '#00ff00', '#0000ff'];
+
+  // time scales should match the colors of a linear scale
+  const check = (type, params, msg) => {
+    const s = scale(extend({type}, params)),
+          l = scale(extend({type: 'linear', zero: false}, params));
+    t.deepEqual(dates.map(s), dates.map(d => l(+d)), `${type} ${msg}`);
+  };
+
+  [vs.Time, vs.UTC].forEach(type => {
+    const viridis = vs.scheme('viridis');
+    let s = scale({type, domain: [t0, t3], scheme: 'viridis'});
+    t.equal(s(t0), viridis(0));
+    t.equal(s(t2), viridis(0.5));
+    t.equal(s(t3), viridis(1));
+    t.equal(s.type, type);
+    t.deepEqual(s.domain(), [t0, t3]);
+    t.deepEqual(dates.map(s.copy()), dates.map(s));
+
+    s = scale({type, domain: [t0, t3], scheme: colors});
+    t.deepEqual([t0, t2, t3].map(s), ['rgb(255, 0, 0)', 'rgb(0, 255, 0)', 'rgb(0, 0, 255)']);
+
+    // sequential and diverging domains
+    [
+      [{domain: [t0, t3]}, 'two dates'],
+      [{domain: [+t0, +t3]}, 'two timestamps'],
+      [{domain: [t3, t0]}, 'descending'],
+      [{domain: [t1, t2]}, 'values outside the domain'],
+      [{domain: [t1, t2], clamp: true}, 'clamp'],
+      [{domain: [t1, t1]}, 'zero span'],
+      [{domain: [t0, t3], domainMid: t1}, 'domainMid'],
+      [{domain: [t0, t1, t3]}, 'three dates'],
+      [{domain: [t3, t1, t0]}, 'three dates, descending']
+    ].forEach(([params, msg]) => {
+      ['viridis', 'category10', colors].forEach(scheme => {
+        const p = extend({scheme}, params);
+        check(type, p, `${msg}, ${scheme}`);
+        check(type, extend({reverse: true}, p), `${msg}, ${scheme}, reverse`);
+        check(type, extend({schemeExtent: [0.2, 0.9]}, p), `${msg}, ${scheme}, extent`);
+        check(type, extend({schemeExtent: [0.2, 0.9], reverse: true}, p), `${msg}, ${scheme}, extent, reverse`);
+      });
+    });
+
+    // interpolation method of an array scheme
+    check(type, {domain: [t0, t3], scheme: colors, interpolate: 'hcl'}, 'hcl');
+
+    // larger domains use one scheme color for each domain value
+    check(type, {domain: dates, scheme: 'viridis'}, 'four dates');
+  });
+
+  t.end();
+});
+
+tape('Time scales reset a color scheme across updates', t => {
+  const t0 = new Date(2010, 0, 1),
+        t1 = new Date(2010, 0, 5),
+        t2 = new Date(2010, 0, 9),
+        viridis = vs.scheme('viridis');
+
+  [vs.Time, vs.UTC].forEach(type => {
+    const df = new Dataflow(),
+          scheme = df.add('viridis'),
+          range = df.add(null),
+          domain = df.add([t0, t2]),
+          op = df.add(encode.scale, {type, domain, scheme, range}),
+          colors = () => [t0, t1, t2].map(op.value);
+
+    df.run();
+    t.deepEqual(colors(), [0, 0.5, 1].map(viridis));
+
+    // to numeric range
+    df.update(scheme, null).update(range, [0, 100]).run();
+    t.deepEqual(colors(), [0, 50, 100]);
+    t.deepEqual(op.value.invert(50), t1);
+
+    // to explicit color range
+    df.update(range, ['#000', '#f00']).run();
+    t.deepEqual(colors(), ['rgb(0, 0, 0)', 'rgb(128, 0, 0)', 'rgb(255, 0, 0)']);
+
+    // back to a scheme, then to a three value domain
+    df.update(scheme, 'viridis').update(range, null).run();
+    t.deepEqual(colors(), [0, 0.5, 1].map(viridis));
+    df.update(domain, [t0, t1, new Date(2010, 0, 21)]).run();
+    t.deepEqual(colors(), [0, 0.5, 0.625].map(viridis));
+    df.update(domain, [t0, t2]).run();
+    t.deepEqual(colors(), [0, 0.5, 1].map(viridis));
+  });
+
+  t.end();
+});
+
 tape('Scale warns for zero in log domain', t => {
   function logScale(domain) {
     return function() {
