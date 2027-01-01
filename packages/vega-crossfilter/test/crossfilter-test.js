@@ -136,6 +136,80 @@ tape('Crossfilter consolidates after remove', t => {
   t.end();
 });
 
+tape('Crossfilter propagates removals with a single field', t => {
+  const data = [{a: 1}, {a: 2}, {a: 3}];
+
+  const df = new Dataflow(),
+        q = df.add([0, 10]),
+        c0 = df.add(Collect),
+        cf = df.add(CrossFilter, {fields: [field('a')], query: [q], pulse: c0}),
+        rf = df.add(ResolveFilter, {ignore: 0, filter: cf, pulse: cf}),
+        out = df.add(Collect, {pulse: rf});
+
+  df.pulse(c0, changeset().insert(data)).run();
+  t.deepEqual(out.value.map(d => d.a), [1, 2, 3]);
+
+  df.pulse(c0, changeset().remove([data[0]])).run();
+  t.deepEqual(out.value.map(d => d.a), [2, 3]);
+
+  const row = {a: 4};
+  df.pulse(c0, changeset().insert([row])).run();
+  t.deepEqual(out.value.map(d => d.a), [2, 3, 4]);
+
+  df.pulse(c0, changeset().remove([row])).run();
+  t.deepEqual(out.value.map(d => d.a), [2, 3]);
+
+  t.end();
+});
+
+tape('ResolveFilter applies a query update alongside a removal', t => {
+  const data = [{a: 1, b: 1}, {a: 2, b: 2}, {a: 3, b: 3}, {a: 12, b: 4}];
+
+  const a = field('a'),
+        b = field('b'),
+        df = new Dataflow(),
+        qa = df.add([0, 10]),
+        qb = df.add([0, 10]),
+        c0 = df.add(Collect),
+        cf = df.add(CrossFilter, {fields: [a, b], query: [qa, qb], pulse: c0}),
+        rf = df.add(ResolveFilter, {ignore: 0, filter: cf, pulse: cf}),
+        out = df.add(Collect, {pulse: rf}),
+        values = () => out.value.map(a).sort((x, y) => x - y);
+
+  df.pulse(c0, changeset().insert(data)).run();
+  t.deepEqual(values(), [1, 2, 3]);
+
+  // a: 1 leaves the range and a: 12 enters it as a: 3 is removed
+  df.update(qa, [2, 20]).pulse(c0, changeset().remove(data[2])).run();
+  t.deepEqual(values(), [2, 12]);
+
+  t.end();
+});
+
+tape('ResolveFilter keeps removals when multiple queries update together', t => {
+  const data = [{a: 1, b: 1}, {a: 2, b: 2}, {a: 3, b: 3}, {a: 4, b: 4}];
+
+  const a = field('a'),
+        b = field('b'),
+        df = new Dataflow(),
+        qa = df.add([0, 10]),
+        qb = df.add([0, 10]),
+        c0 = df.add(Collect),
+        cf = df.add(CrossFilter, {fields: [a, b], query: [qa, qb], pulse: c0}),
+        rf = df.add(ResolveFilter, {ignore: 0, filter: cf, pulse: cf}),
+        out = df.add(Collect, {pulse: rf}),
+        values = () => out.value.map(a).sort((x, y) => x - y);
+
+  df.pulse(c0, changeset().insert(data)).run();
+  t.deepEqual(values(), [1, 2, 3, 4]);
+
+  df.update(qa, [2, 10]).update(qb, [2, 10])
+    .pulse(c0, changeset().remove(data[0])).run();
+  t.deepEqual(values(), [2, 3, 4]);
+
+  t.end();
+});
+
 tape('Crossfilter excludes null values without hiding in-range rows', t => {
   const data = [
     {day: 0, temp: -6}, {day: 1, temp: 4}, {day: 2, temp: null},
