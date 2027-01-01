@@ -321,6 +321,26 @@ tape('Scale respects range color schemes', t => {
   t.end();
 });
 
+tape('Bin-ordinal scales interpolate color ranges on request', t => {
+  const bins = [0, 1, 2, 3],
+        range = ['blue', 'red'],
+        params = {type: 'bin-ordinal', bins, interpolate: 'hcl'},
+        colors = scale({...params, range}),
+        scheme = scale({...params, scheme: range});
+
+  t.equal(colors.range().length, 3);
+  t.deepEqual(colors.range(), scheme.range());
+  t.deepEqual(scale({...params, domain: bins, reverse: true, range}).range(),
+    ['rgb(255, 0, 72)', 'rgb(245, 0, 134)', 'rgb(187, 0, 200)']);
+  for (const values of [['circle', 'square'], ['red', 'circle']]) {
+    t.deepEqual(scale({...params, range: values}).range(), values);
+  }
+  t.deepEqual(scale({type: 'bin-ordinal', bins, range}).range(), range);
+  t.deepEqual(scale({...params, range: [0, 1]}).range(), [0, 1]);
+
+  t.end();
+});
+
 tape('Scale warns for zero in log domain', t => {
   function logScale(domain) {
     return function() {
