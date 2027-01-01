@@ -320,6 +320,7 @@ export interface GroupEncodeEntry extends RectEncodeEntry {
 export type Baseline = 'top' | 'middle' | 'bottom';
 
 export interface ImageEncodeEntry extends EncodeEntry, AlignProperty {
+  angle?: ProductionRule<NumericValueRef>;
   url?: ProductionRule<StringValueRef>;
   aspect?: ProductionRule<BooleanValueRef>;
   baseline?: ProductionRule<ScaledValueRef<Baseline>>;
