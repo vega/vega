@@ -45,3 +45,37 @@ tape('View restores trigger-generated data without replaying triggers', async t 
   await target.signal('pick', {value: 3}).runAsync();
   t.deepEqual(sortedValues(target.data('picks')), [1, 2, 3], 'a new pick still fires the trigger');
 });
+
+tape('A filter can revisit input fields replaced by a later formula', async t => {
+  for (const expr of ['datum.build.branch === "main"', 'datum.primary']) {
+    const view = await runView({
+      signals: [{name: 'showAll', value: false}],
+      data: [
+        {
+          name: 'source',
+          values: [
+            {build: {branch: 'main'}, primary: true},
+            {build: {branch: 'test'}, primary: false}
+          ]
+        },
+        {
+          name: 'branches', source: 'source',
+          transform: [
+            {type: 'filter', expr: `showAll || ${expr}`},
+            {type: 'formula', expr: 'datum.build.branch', as: 'build'}
+          ]
+        }
+      ]
+    });
+
+    const branches = () => view.data('branches').map(d => d.build);
+    t.deepEqual(branches(), ['main']);
+    await view.signal('showAll', true).runAsync();
+    t.deepEqual(branches(), ['main', 'test']);
+    await view.signal('showAll', false).runAsync();
+    t.deepEqual(branches(), ['main']);
+    await view.signal('showAll', true).runAsync();
+    t.deepEqual(branches(), ['main', 'test']);
+    view.finalize();
+  }
+});

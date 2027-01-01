@@ -31,7 +31,7 @@ function analyze(data, scope, ops) {
   let source = null,
       modify = false,
       generate = false,
-      upstream, i, n, t, m;
+      revisited, upstream, i, n, t, m;
 
   if (data.values) {
     // hard-wired input data set
@@ -68,9 +68,21 @@ function analyze(data, scope, ops) {
     if (!source && !m.source) {
       output.push(source = collect());
     }
+
+    // A signal can make a filter revisit a tuple or let it pass again.
+    // Preserve fields read by the filter and by formulas that run on re-entry.
+    if (t.type === 'filter' && !revisited) revisited = new Set();
+    if (revisited && (t.type === 'filter' || t.type === 'formula')) {
+      for (const field of t.params.expr.$fields) revisited.add(field);
+    }
+    const derive = t.type === 'formula' && revisited?.has(t.params.as);
+    if (derive) output.push(Relay({derive: true}), source = collect());
     output.push(t);
 
-    if (m.generates) generate = true;
+    if (m.generates || derive) {
+      generate = true;
+      revisited = null;
+    }
     if (m.modifies && !generate) modify = true;
 
     if (m.source) source = t;
