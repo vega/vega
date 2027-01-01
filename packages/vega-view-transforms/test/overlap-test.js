@@ -1,6 +1,6 @@
 import tape from 'tape';
 import {Dataflow} from 'vega-dataflow';
-import {Bounds} from 'vega-scenegraph';
+import {Bounds, Marks} from 'vega-scenegraph';
 import {collect as Collect} from 'vega-transforms';
 import {overlap as Overlap} from '../index.js';
 
@@ -68,5 +68,43 @@ tape('Overlap removes overlapping items (greedy)', t => {
     {x1: 0, y1: 0, x2: 35, y2: 10}
   );
 
+  t.end();
+});
+
+tape('Overlap compares parallel text labels in their rotated frame', t => {
+  const style = {text: 'Long label', fontSize: 10};
+
+  function visible(method, positions, separation = 0, slope = 0) {
+    const mark = {marktype: 'text', bounds: new Bounds()};
+    const labels = positions.map(x => {
+      const item = {...style, x, y: x * slope, mark, angle: -45};
+      item.bounds = Marks.text.bound(new Bounds(), item);
+      return item;
+    });
+    const df = new Dataflow();
+    const co = df.add(Collect);
+    df.add(Overlap, {method, separation, pulse: co});
+    df.pulse(co, df.changeset().insert(labels)).run();
+    return labels.filter(item => item.opacity).map(item => item.x);
+  }
+
+  // Sixteen pixels along the axis leaves just over one pixel between lines.
+  for (const method of ['parity', 'greedy']) {
+    t.deepEqual(visible(method, [0, 16, 32]), [0, 16, 32]);
+    t.deepEqual(visible(method, [0, 16, 32], 2), [0, 32]);
+  }
+  t.deepEqual(visible('greedy', [0, 5, 24, 29, 48]), [0, 24, 48]);
+
+  // Along the text direction, leave a two-pixel gap between labels.
+  const step = (Marks.text.bound(new Bounds(), style).width() + 2) / Math.SQRT2;
+  const xs = [0, step, 2 * step];
+  t.deepEqual(visible('parity', xs, 0, -1), xs);
+  t.deepEqual(visible('parity', xs, 2, -1), xs);
+  t.deepEqual(visible('parity', xs, 3, -1), [0, 2 * step]);
+
+  // A stroked outline extends beyond the measured text rectangle.
+  style.stroke = 'black';
+  style.strokeWidth = 4;
+  t.deepEqual(visible('greedy', [0, 16, 32]), [0, 32]);
   t.end();
 });
