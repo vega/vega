@@ -4,7 +4,7 @@ title: Sankey Transform
 permalink: /docs/transforms/sankey/index.html
 ---
 
-The **sankey** transform {% include tag ver="6.5" %} computes the positions of the nodes of a [Sankey diagram](https://en.wikipedia.org/wiki/Sankey_diagram), which shows flows between nodes. The size of a node is proportional to the larger of its total incoming flow and its total outgoing flow. The input data objects are the nodes. Use the [sankeylinks](../sankeylinks) transform downstream to generate the links with their positions.
+The **sankey** transform {% include tag ver="6.6" %} computes the positions of the nodes of a [Sankey diagram](https://en.wikipedia.org/wiki/Sankey_diagram), which shows flows between nodes. The size of a node is proportional to the larger of its total incoming flow and its total outgoing flow. The input data objects are the nodes. Use the [sankeylinks](../sankeylinks) transform downstream to generate the links with their positions.
 
 The layout is a port of the [d3-sankey library](https://github.com/d3/d3-sankey). A link to a node that does not exist causes an error. The layout does not follow a link that closes a cycle, and it logs a warning. The link still counts in the `total` of its two nodes, and it can change their column if `align` is `justify` or `center`.
 
