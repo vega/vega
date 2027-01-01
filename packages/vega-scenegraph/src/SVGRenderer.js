@@ -1,4 +1,5 @@
 import Renderer from './Renderer.js';
+import {SVGNode} from './internals.js';
 import {gradientRef, isGradient, patternPrefix} from './Gradient.js';
 import marks from './marks/index.js';
 import {ariaItemAttributes, ariaMarkAttributes} from './util/aria.js';
@@ -180,8 +181,8 @@ export default class SVGRenderer extends Renderer {
    */
   isDirty(item) {
     return this._dirtyAll
-      || !item._svg
-      || !item._svg.ownerSVGElement
+      || !item[SVGNode]
+      || !item[SVGNode].ownerSVGElement
       || item.dirty === this._dirtyID;
   }
 
@@ -218,26 +219,26 @@ export default class SVGRenderer extends Renderer {
         if (mdef.nested && mark.items.length) {
           // if nested mark with remaining points, update instead
           o = mark.items[0];
-          if (o._svg) this._update(mdef, o._svg, o);
-        } else if (item._svg) {
+          if (o[SVGNode]) this._update(mdef, o[SVGNode], o);
+        } else if (item[SVGNode]) {
           // otherwise remove from DOM
-          o = item._svg.parentNode;
-          if (o) o.removeChild(item._svg);
+          o = item[SVGNode].parentNode;
+          if (o) o.removeChild(item[SVGNode]);
         }
-        item._svg = null;
+        item[SVGNode] = null;
         continue;
       }
 
       item = (mdef.nested ? mark.items[0] : item);
       if (item._update === id) continue; // already visited
 
-      if (!item._svg || !item._svg.ownerSVGElement) {
+      if (!item[SVGNode] || !item[SVGNode].ownerSVGElement) {
         // ENTER
         this._dirtyAll = false;
         dirtyParents(item, id);
       } else {
         // IN-PLACE UPDATE
-        this._update(mdef, item._svg, item);
+        this._update(mdef, item[SVGNode], item);
       }
       item._update = id;
     }
@@ -256,7 +257,7 @@ export default class SVGRenderer extends Renderer {
    */
   mark(el, scene, prev, markTypes) {
     if (!this.isDirty(scene)) {
-      return scene._svg;
+      return scene[SVGNode];
     }
 
     const svg = this._svg,
@@ -268,7 +269,7 @@ export default class SVGRenderer extends Renderer {
     const parent = bind(scene, el, prev, 'g', svg);
     if (markType !== 'group' && markTypes != null && !markTypes.includes(markType)) {
       domClear(parent, 0);
-      return scene._svg;
+      return scene[SVGNode];
     }
 
     parent.setAttribute('class', cssClass(scene));
@@ -505,13 +506,13 @@ function recurse(renderer, el, group, markTypes) {
 // Bind a scenegraph item to an SVG DOM element.
 // Create new SVG elements as needed.
 function bind(item, el, sibling, tag, svg) {
-  let node = item._svg, doc;
+  let node = item[SVGNode], doc;
 
   // create a new dom node if needed
   if (!node) {
     doc = el.ownerDocument;
     node = domCreate(doc, tag, svgns);
-    item._svg = node;
+    item[SVGNode] = node;
 
     if (item.mark) {
       node.__data__ = item;

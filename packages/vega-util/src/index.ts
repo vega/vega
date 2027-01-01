@@ -27,6 +27,13 @@ export {
 
 export {isBlockedValue} from './getter.js';
 
+export {default as isPlainData} from './isPlainData.js';
+export {default as isPrototypeOrBuiltin} from './isPrototypeOrBuiltin.js';
+
+export {default as setProperty} from './setProperty.js';
+
+export {default as eventView, setEventExtension} from './eventView.js';
+
 export {
   default as logger,
   None,

@@ -1,5 +1,5 @@
 import {offset} from './render-size.js';
-import {constant, isString} from 'vega-util';
+import {constant, isString, setEventExtension} from 'vega-util';
 import {point} from 'vega-scenegraph';
 
 /**
@@ -44,10 +44,12 @@ export default function(view, event, item) {
   // Non-writable and frozen so the extension helpers cannot be replaced or
   // altered. Configurable so repeated extensions of the same event can
   // redefine it.
+  const vega = Object.freeze(extension(item, p));
   Object.defineProperty(event, 'vega', {
-    value: Object.freeze(extension(item, p)),
+    value: vega,
     configurable: true
   });
+  setEventExtension(event, view, item, vega);
   return event;
 }
 

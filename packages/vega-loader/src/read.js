@@ -1,7 +1,7 @@
 import {inferTypes, typeParsers} from './type.js';
 import {formats} from './formats/index.js';
 import {timeFormatDefaultLocale} from 'vega-format';
-import {error, hasOwnProperty, isArray, isString} from 'vega-util';
+import {error, hasOwnProperty, isArray, isPrototypeOrBuiltin, isString, setProperty} from 'vega-util';
 
 export default function(data, schema, timeParser, utcParser) {
   schema = schema || {};
@@ -14,6 +14,8 @@ export default function(data, schema, timeParser, utcParser) {
   if (!reader) error('Unknown data format type: ' + schema.type);
 
   data = reader(data, schema);
+  // Array.prototype is an array, too
+  if (isPrototypeOrBuiltin(data)) error('Data must not be a function or prototype.');
   if (schema.parse) parse(data, schema.parse, timeParser, utcParser);
 
   if (hasOwnProperty(data, 'columns')) delete data.columns;
@@ -27,6 +29,10 @@ function parse(data, types, timeParser, utcParser) {
   const locale = timeFormatDefaultLocale();
   timeParser = timeParser || locale.timeParse;
   utcParser = utcParser || locale.utcParse;
+
+  for (let i = 0, n = data.length; i < n; ++i) {
+    if (isPrototypeOrBuiltin(data[i])) error('Data rows must not be functions or prototypes.');
+  }
 
   let fields = isArray(data.columns) ? data.columns : Object.keys(data[0]),
       datum, field, i, j, n, m;
@@ -66,7 +72,7 @@ function parse(data, types, timeParser, utcParser) {
     datum = data[i];
     for (j=0; j<m; ++j) {
       field = fields[j];
-      datum[field] = parsers[j](datum[field]);
+      setProperty(datum, field, parsers[j](datum[field]));
     }
   }
 }

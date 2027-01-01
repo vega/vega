@@ -1,5 +1,5 @@
 import {Transform, ingest} from 'vega-dataflow';
-import {accessorName, error, inherits} from 'vega-util';
+import {accessorName, error, hasOwnProperty, inherits, setProperty} from 'vega-util';
 import {max, mean, median, min} from 'd3-array';
 
 const Methods = {
@@ -52,7 +52,7 @@ Impute.Definition = {
 function getValue(_) {
   var m = _.method || Methods.value, v;
 
-  if (Methods[m] == null) {
+  if (!hasOwnProperty(Methods, m)) {
     error('Unrecognized imputation method: ' + m);
   } else if (m === Methods.value) {
     v = _.value !== undefined ? _.value : 0;
@@ -65,20 +65,6 @@ function getValue(_) {
 function getField(_) {
   const f = _.field;
   return t => t ? f(t) : NaN;
-}
-
-// Preserve __proto__ as data rather than changing the tuple's prototype.
-function setField(t, key, value) {
-  if (key === '__proto__') {
-    Object.defineProperty(t, key, {
-      value,
-      enumerable: true,
-      writable: true,
-      configurable: true
-    });
-  } else {
-    t[key] = value;
-  }
 }
 
 inherits(Impute, Transform, {
@@ -106,9 +92,9 @@ inherits(Impute, Transform, {
         kVal = groups.domain[j];
 
         t = {_impute: true};
-        for (i=0, n=gVals.length; i<n; ++i) setField(t, gNames[i], gVals[i]);
-        setField(t, kName, kVal);
-        setField(t, fName, Number.isNaN(value) ? (value = impute(group, field)) : value);
+        for (i=0, n=gVals.length; i<n; ++i) setProperty(t, gNames[i], gVals[i]);
+        setProperty(t, kName, kVal);
+        setProperty(t, fName, Number.isNaN(value) ? (value = impute(group, field)) : value);
 
         curr.push(ingest(t));
       }

@@ -28,13 +28,19 @@ const Typed = makeTransform(_ => ({probs: _.probs, step: _.step, value: _.value}
     {name: 'value'}
   ]
 });
+const Colored = makeTransform(_ => _.color, {
+  type: 'Colored',
+  params: [
+    {name: 'color', type: 'string', altTypes: ['color'], expr: true}
+  ]
+});
 
 function setup(operators) {
   const errors = [];
   const df = new Dataflow();
   df.error = e => errors.push(String(e));
   const ctx = runtime.context(df, {
-    ...transforms, invoke: Invoke, typed: Typed, scale: FakeScale, mark: FakeClip
+    ...transforms, invoke: Invoke, typed: Typed, colored: Colored, scale: FakeScale, mark: FakeClip
   });
   ctx.parse({operators});
   df.run();
@@ -172,5 +178,38 @@ tape('Runtime caches unchanged $ref array validation across sibling pulses', t =
   df.update(ctx.nodes[1], 5).run();
   t.ok(errors.some(e => /Invalid parameter value: typed\.probs/.test(e)));
 
+  t.end();
+});
+
+tape('Runtime validates color altType objects without invoking getters or methods', t => {
+  function Color(r, g, b) {
+    this.r = r; this.g = g; this.b = b; this.opacity = 1;
+  }
+  Color.prototype.rgb = function() { return this; };
+
+  const valid = new Color(255, 0, 0);
+  const {df, ctx, errors} = setup([
+    {id: 0, type: 'Operator', value: valid},
+    {id: 1, type: 'colored', params: {color: {$ref: 0}}}
+  ]);
+  t.equal(errors.length, 0);
+  t.equal(ctx.nodes[1].value, valid);
+
+  let calls = 0;
+  const recordCall = () => (++calls, valid);
+  const ownRgb = new Color(1, 2, 3);
+  ownRgb.rgb = recordCall;
+  const withSym = new Color(1, 2, 3);
+  withSym[Symbol.toPrimitive] = recordCall;
+  const getterProto = {};
+  Object.defineProperty(getterProto, 'rgb', {get: recordCall});
+  const protoGetter = Object.assign(Object.create(getterProto), {r: 1, g: 2, b: 3});
+
+  for (const invalid of [{r: 255, g: 0, b: 0}, {toString: recordCall}, ownRgb, withSym, protoGetter, Color.prototype]) {
+    errors.length = 0;
+    df.update(ctx.nodes[0], invalid).run();
+    t.ok(errors.some(e => /Invalid parameter value: colored\.color/.test(e)));
+  }
+  t.equal(calls, 0);
   t.end();
 });

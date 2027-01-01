@@ -702,3 +702,27 @@ tape('Window computes cume_dist and ntile for peers of the first row', t => {
   t.deepEqual(d.map(_ => _.ntile), [2, 2, 3, 4]);
   t.end();
 });
+
+tape('Window handles built-in property names as group values and fields', t => {
+  const data = [
+    {k: '__proto__', toString: 2},
+    {k: '__proto__', toString: 3},
+    {k: 'constructor', toString: 5},
+    {k: 'toString', toString: 7}
+  ];
+
+  const df = new Dataflow(),
+        col = df.add(Collect),
+        win = df.add(Window, {
+          groupby: [field('k')],
+          fields: [field('toString')],
+          ops: ['sum'],
+          as: ['total'],
+          pulse: col
+        }),
+        out = df.add(Collect, {pulse: win});
+
+  df.pulse(col, changeset().insert(data)).run();
+  t.deepEqual(out.value.map(d => d.total), [2, 5, 5, 7]);
+  t.end();
+});

@@ -21,6 +21,10 @@ const descending = (a, b) => b[1] - a[1];
 export function tickCount(scale, count, minStep) {
   let step;
 
+  if (isObject(minStep)) {
+    error('Invalid tick minimum step.');
+  }
+
   if (isNumber(count)) {
     if (scale.bins) {
       count = Math.max(count, scale.bins.length);
@@ -44,8 +48,9 @@ export function tickCount(scale, count, minStep) {
       if (!isAccessor(count)) error('Invalid tick count specifier.');
       return undefined;
     }
-    const nullInterval = count.interval == null && hasOwnProperty(count, 'interval');
-    if ((!nullInterval && !isString(count.interval)) || (count.step != null && !isNumber(count.step))) {
+    if ((!hasOwnProperty(count, 'interval') && !hasOwnProperty(count, 'step'))
+        || (count.interval != null && !isString(count.interval))
+        || isObject(count.step)) {
       error('Invalid tick count specifier.');
     }
     step = count.step;
@@ -56,7 +61,7 @@ export function tickCount(scale, count, minStep) {
     count = scale.type === Time ? timeInterval(count)
       : scale.type == UTC ? utcInterval(count)
       : error('Only time and utc scales accept interval strings.');
-    if (step) count = count.every(step);
+    if (step && count) count = count.every(step);
   }
 
   return count;

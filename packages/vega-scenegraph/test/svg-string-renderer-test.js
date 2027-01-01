@@ -1,7 +1,7 @@
 import fs from 'fs';
 import tape from 'tape';
 import { loader } from 'vega-loader';
-import { Bounds, SVGStringRenderer as Renderer, markup, resetSVGDefIds, sceneFromJSON, sceneToJSON } from '../index.js';
+import {Bounds, SVGStringRenderer as Renderer, markup, resetSVGDefIds, sceneFromJSON, sceneToJSON, setGroupContext} from '../index.js';
 import GENERATE from './resources/generate-tests.js';
 import './__init__.js';
 
@@ -92,19 +92,20 @@ tape('SVGStringRenderer should provide a fallback for default graphics object ro
 
 function guideScene(role, datum, description) {
   const scale = {type: 'band', domain: () => ['a', 'b', 'c']};
+  const group = {
+    datum: datum,
+    orient: 'bottom',
+    items: []
+  };
+  setGroupContext(group, {
+    scales: {x: {value: scale}, color: {value: scale}},
+    dataflow: {locale: () => null}
+  });
   return {
     marktype: 'group',
     role: role,
     description: description,
-    items: [{
-      datum: datum,
-      orient: 'bottom',
-      context: {
-        scales: {x: {value: scale}, color: {value: scale}},
-        dataflow: {locale: () => null}
-      },
-      items: []
-    }]
+    items: [group]
   };
 }
 
@@ -117,7 +118,7 @@ tape('SVGStringRenderer should generate default aria-labels for guides', t => {
 
   const legend = render(guideScene('legend', {type: 'symbol', scales: {fill: 'color'}}), 400, 200);
   t.ok(legend.includes(
-    'role="graphics-symbol" aria-roledescription="legend" '
+    'role="graphics-object group" aria-roledescription="legend" '
     + 'aria-label="Symbol legend for fill color with 3 values: a, b, c"'
   ));
 
@@ -133,10 +134,29 @@ tape('SVGStringRenderer should use guide descriptions as aria-labels', t => {
 
   const legend = render(guideScene('legend', {type: 'symbol', scales: {fill: 'color'}}, 'A custom legend description'), 400, 200);
   t.ok(legend.includes(
-    'role="graphics-symbol" aria-roledescription="legend" '
+    'role="graphics-object group" aria-roledescription="legend" '
     + 'aria-label="A custom legend description"'
   ));
 
+  t.end();
+});
+
+tape('SVGStringRenderer should group the entries of a symbol legend', t => {
+  const legend = guideScene('legend', {type: 'symbol'}, 'Actions');
+  legend.items[0].items = [{
+    marktype: 'group',
+    role: 'legend-entry',
+    items: [{items: [{marktype: 'group', role: 'scope', items: []}]}]
+  }];
+
+  const svg = render(legend, 400, 200);
+  t.ok(svg.includes('role="graphics-object group" aria-roledescription="legend" aria-label="Actions"'));
+  t.ok(svg.includes('class="mark-group role-scope" role="graphics-object group"'));
+
+  for (const type of ['gradient', 'discrete']) {
+    const gradient = render(guideScene('legend', {type}, 'Temperature'), 400, 200);
+    t.ok(gradient.includes('role="graphics-symbol" aria-roledescription="legend" aria-label="Temperature"'));
+  }
   t.end();
 });
 

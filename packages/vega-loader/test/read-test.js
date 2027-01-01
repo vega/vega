@@ -378,3 +378,25 @@ tape('Reader validates format option types before invoking string/array methods'
   t.equal(calls, 0);
   t.end();
 });
+
+tape('JSON reader does not convert fields of functions and prototypes', t => {
+  class Row {}
+  const shared = [Object.prototype, Array.prototype, Function.prototype, Row.prototype, Row, JSON];
+
+  for (const row of shared) {
+    t.throws(() => read([row], {type: 'json', parse: {vega_test: 'number'}}), /Data rows must not be/);
+    t.notOk(Object.hasOwn(row, 'vega_test'));
+    // also when it is nested below other data
+    t.throws(() => read({k: [row]}, {type: 'json', property: 'k', parse: {vega_test: 'number'}}), /Data rows must not be/);
+    t.notOk(Object.hasOwn(row, 'vega_test'));
+  }
+  t.throws(() => read(Array.prototype, {type: 'json'}), /Data must not be/);
+  t.throws(() => read([Object.prototype], {type: 'json', parse: 'auto'}), /Data rows must not be/);
+
+  const protoRow = JSON.parse('{"__proto__":"2020-01-01"}');
+  const protoSpec = JSON.parse('{"__proto__":"date:%Y-%m-%d"}');
+  const [parsed] = read([protoRow], {type: 'json', parse: protoSpec});
+  t.equal(Object.getPrototypeOf(parsed), Object.prototype, 'parsing __proto__ does not change row prototype');
+  t.ok(Object.getOwnPropertyDescriptor(parsed, '__proto__').value instanceof Date, '__proto__ stored as own parsed Date');
+  t.end();
+});

@@ -11,8 +11,8 @@ export default function WindowState(_) {
         as = array(_.as),
         outputs = this.outputs = [],
         windows = this.windows = [],
-        inputs = {},
-        map = {},
+        inputs = Object.create(null),
+        map = Object.create(null),
         counts = [],
         measures = [];
 

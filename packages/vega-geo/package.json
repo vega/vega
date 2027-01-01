@@ -1,6 +1,6 @@
 {
   "name": "vega-geo",
-  "version": "5.1.7",
+  "version": "5.2.0",
   "description": "Geographic data transforms for Vega dataflows.",
   "keywords": [
     "vega",
@@ -35,14 +35,14 @@
   "dependencies": {
     "d3-array": "^3.2.4",
     "d3-color": "^3.1.0",
-    "d3-geo": "^3.1.1",
-    "vega-canvas": "^2.0.2",
-    "vega-dataflow": "^6.1.8",
-    "vega-projection": "^2.1.7",
-    "vega-statistics": "^2.0.2",
-    "vega-util": "^2.1.7"
+    "d3-geo": "^3.1.2",
+    "vega-canvas": "^2.0.3",
+    "vega-dataflow": "^6.1.9",
+    "vega-projection": "^2.1.8",
+    "vega-statistics": "^2.0.3",
+    "vega-util": "^2.2.0"
   },
   "devDependencies": {
-    "vega-transforms": "5.2.7"
+    "vega-transforms": "5.2.8"
   }
 }

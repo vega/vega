@@ -46,6 +46,7 @@ function logMethod(method) {
 }
 
 Dataflow.prototype = {
+  constructor: Dataflow,
 
   /**
    * The current timestamp of this dataflow. This value reflects the

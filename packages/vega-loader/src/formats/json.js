@@ -1,6 +1,6 @@
 import {
   error, hasOwnProperty, identity, isArray, isDate, isFunction, isIterable, isObject,
-  isString, splitAccessPath, stringValue
+  isString, setProperty, splitAccessPath, stringValue
 } from 'vega-util';
 
 const PrototypeProperties = new Set(['__proto__', 'constructor', 'prototype']);
@@ -70,11 +70,7 @@ function copyJSON(value, seen) {
       const v = value[k];
       if (isOmitted(v)) continue;
       const cloned = copyJSON(v, seen);
-      if (k === '__proto__') {
-        Object.defineProperty(out, k, {value: cloned, enumerable: true, writable: true, configurable: true});
-      } else {
-        out[k] = cloned;
-      }
+      setProperty(out, k, cloned);
     }
   }
   seen.delete(value);

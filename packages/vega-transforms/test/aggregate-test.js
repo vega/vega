@@ -436,3 +436,53 @@ tape('Aggregate handles streaming sample variance, stdev and stderr', t => {
 
   t.end();
 });
+
+tape('Aggregate measures do not share state between dataflows', t => {
+  const run = () => {
+    const df = new Dataflow(),
+          col = df.add(Collect),
+          agg = df.add(Aggregate, {fields: [field('v')], ops: ['median'], as: ['m'], pulse: col}),
+          out = df.add(Collect, {pulse: agg});
+    df.pulse(col, changeset().insert([{v: 1}, {v: 2}, {v: 6}])).run();
+    return {agg, median: out.value[0].m};
+  };
+
+  const {agg, median} = run();
+  t.equal(median, 2);
+  // the cells are the value of the operator, which a signal can expose
+  for (const op of agg.value[''].agg[0]._ops) if (op.req) op.req.length = 0;
+  t.equal(run().median, 2);
+  t.end();
+});
+
+tape('Aggregate refuses names of built-in methods as operations', t => {
+  const df = new Dataflow(),
+        col = df.add(Collect),
+        errors = [];
+  df.error = e => errors.push(e.message);
+  df.add(Aggregate, {
+    fields: [field('v')], ops: ['__defineGetter__'], as: ['sum'], aggregate_params: [() => 1], pulse: col
+  });
+  df.pulse(col, changeset().insert([{v: 1}])).run();
+  t.deepEqual(errors, ['Unrecognized aggregate op: __defineGetter__']);
+  t.end();
+});
+
+tape('Aggregate cross-product handles built-in property names as group values', t => {
+  const df = new Dataflow(),
+        col = df.add(Collect),
+        agg = df.add(Aggregate, {
+          groupby: [field('a'), field('b')],
+          cross: true,
+          pulse: col
+        }),
+        out = df.add(Collect, {pulse: agg});
+
+  df.pulse(col, changeset().insert([
+    {a: '__proto__', b: 'x'},
+    {a: 'constructor', b: 'y'}
+  ])).run();
+
+  t.equal(out.value.length, 4, 'produces full 2x2 cross-product including __proto__');
+  t.end();
+});

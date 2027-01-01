@@ -1,6 +1,6 @@
 {
   "name": "vega-expression",
-  "version": "6.2.6",
+  "version": "6.2.7",
   "description": "Vega expression parser and code generator.",
   "keywords": [
     "vega",
@@ -35,7 +35,7 @@
     "prepublishOnly": "npm test && npm run build"
   },
   "dependencies": {
-    "vega-util": "^2.1.7",
-    "@types/estree": "^1.0.9"
+    "vega-util": "^2.2.0",
+    "@types/estree": "^1.0.11"
   }
 }

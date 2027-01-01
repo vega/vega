@@ -4,6 +4,8 @@ export default function Bounds(b) {
 }
 
 Bounds.prototype = {
+  constructor: Bounds, // identifies the prototype, see isPrototypeOrBuiltin
+
   clone() {
     return new Bounds(this);
   },

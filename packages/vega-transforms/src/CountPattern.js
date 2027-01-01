@@ -80,13 +80,13 @@ inherits(CountPattern, Transform, {
       init = true;
     }
 
-    if (init) this._counts = {};
+    if (init) this._counts = Object.create(null); // keyed by words from the data
     return init;
   },
 
   _finish(pulse, as) {
     const counts = this._counts,
-          tuples = this._tuples || (this._tuples = {}),
+          tuples = this._tuples || (this._tuples = Object.create(null)),
           text = as[0],
           count = as[1],
           out = pulse.fork(pulse.NO_SOURCE | pulse.NO_FIELDS);
