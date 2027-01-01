@@ -1,4 +1,4 @@
-import {inferTypes, typeParsers} from './type.js';
+import {inferType, inferTypes, typeParsers} from './type.js';
 import {formats} from './formats/index.js';
 import {timeFormatDefaultLocale} from 'vega-format';
 import {error, hasOwnProperty, isArray, isPrototypeOrBuiltin, isString, setProperty} from 'vega-util';
@@ -47,6 +47,8 @@ function parse(data, types, timeParser, utcParser) {
     if (!isString(type)) {
       error('Illegal format pattern: ' + field);
     }
+
+    if (type === 'auto') return typeParsers[inferType(data, field)];
 
     if (type.startsWith('date:') || type.startsWith('utc:')) {
       parts = type.split(/:(.+)?/, 2);  // split on first :

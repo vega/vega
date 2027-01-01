@@ -10,7 +10,7 @@ const onTriggerRef = def('onTrigger');
 const parseDef = oneOf(
   enums(['auto']),
   object(null, oneOf(
-    enums(['boolean', 'number', 'date', 'string']),
+    enums(['auto', 'boolean', 'number', 'date', 'string']),
     type('string', {pattern: '^(date|utc):.*$'})
   )),
   signalRef
