@@ -166,7 +166,8 @@ tape('Window processes multiple partitions', t => {
     {k:'b', v:3, key:1},
     {k:'a', v:2, key:2},
     {k:'b', v:4, key:2},
-    {k:'a', v:3, key:3}
+    {k:'a', v:3, key:3},
+    {k:'c', v:5, key:4}
   ];
 
   var val = field('v'),
@@ -238,6 +239,7 @@ tape('Window processes multiple partitions', t => {
     cume_dist: 1, ntile: 2, lag_v: 3, lead_v: null,
     first_value_v: 3, last_value_v: 4, nth_value_v: 4
   });
+  match(t, d[5], {k: 'c', percent_rank: 0});
 
   t.end();
 });
