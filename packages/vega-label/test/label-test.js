@@ -2,7 +2,7 @@ import tape from 'tape';
 import { truthy } from 'vega-util';
 import { Dataflow, changeset } from 'vega-dataflow';
 import {canvas} from 'vega-canvas';
-import {Bounds, setLoadedImage} from 'vega-scenegraph';
+import {Bounds, Marks, setLoadedImage} from 'vega-scenegraph';
 import {collect as Collect} from 'vega-transforms';
 import { label as Label } from '../index.js';
 import { markBitmaps } from '../src/util/markBitmaps.js';
@@ -120,6 +120,83 @@ tape('Label performs label layout over input points', t => {
   t.equal(out[0].opacity, 1);
   t.equal(out[1].opacity, 0);
 
+  t.end();
+});
+
+tape('Label tries the next anchor when a line of a previous label is in the way', t => {
+  const df = new Dataflow(),
+        source = df.add(Collect),
+        x = 80, y = 40, lineHeight = 16;
+
+  df.add(Label, {
+    size: [160, 100],
+    anchor: ['right', 'left'],
+    offset: [5],
+    avoidBaseMark: false,
+    pulse: source
+  });
+  df.pulse(source, changeset().insert([
+    {text: 'A|B|C', lineBreak: '|', fontSize: 10, lineHeight, x, y},
+    {text: 'D', fontSize: 10, x, y: y + lineHeight}
+  ])).run();
+
+  const [first, second] = source.value;
+  t.equal(first.opacity, 1);
+  t.equal(first.y, y - lineHeight);
+  t.equal(second.opacity, 1);
+  t.equal(second.align, 'right');
+  t.notOk(Marks.text.bound(new Bounds(), first).intersects(
+    Marks.text.bound(new Bounds(), second)
+  ));
+  t.end();
+});
+
+tape('Label measures the widest line and anchors the whole text block', t => {
+  const df = new Dataflow(),
+        source = df.add(Collect),
+        x = 20, y = 80, offset = 4;
+
+  df.add(Label, {
+    size: [160, 100],
+    anchor: ['left', 'top-right'],
+    offset: [offset],
+    avoidBaseMark: false,
+    pulse: source
+  });
+  df.pulse(source, changeset().insert({
+    text: ['A', 'longer line'], fontSize: 10, x, y
+  })).run();
+
+  const [label] = source.value;
+  t.equal(label.opacity, 1);
+  t.equal(label.align, 'left');
+  t.equal(label.baseline, 'bottom');
+  closeTo(t, Marks.text.bound(new Bounds(), label).y2, y - offset * Math.SQRT1_2);
+  t.end();
+});
+
+tape('Label includes rotated multiline text in automatic padding', t => {
+  const df = new Dataflow(),
+        source = df.add(Collect),
+        x = 100, y = 50, offset = 4;
+
+  df.add(Label, {
+    size: [x, 100],
+    anchor: ['right'],
+    offset: [offset],
+    padding: null,
+    avoidBaseMark: false,
+    pulse: source
+  });
+  df.pulse(source, changeset().insert({
+    text: ['A', 'B', 'C'], fontSize: 10, angle: 90, x, y
+  })).run();
+
+  const [label] = source.value;
+  t.equal(label.opacity, 1);
+  const bounds = Marks.text.bound(new Bounds(), label);
+  t.ok(Math.abs(bounds.x1 - (x + offset)) < 1e-10);
+  closeTo(t, label.y, y);
   t.end();
 });
 

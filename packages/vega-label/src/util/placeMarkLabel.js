@@ -20,7 +20,7 @@ export default function($, bitmaps, anchors, offsets) {
       return false;
     }
 
-    const rawHeight = d.datum.fontSize;
+    const rawHeight = d.textHeight ?? d.datum.fontSize;
     let boxHeight = rawHeight,
         boxWidth = d.textWidth ?? 0,
         dx, dy, isInside, sizeFactor, insideFactor,
@@ -81,6 +81,15 @@ export default function($, bitmaps, anchors, offsets) {
           d.y = !dy ? yc : dy * insideFactor < 0 ? y2 : y1;
           d.align = Aligns[dx * insideFactor + 1];
           d.baseline = Baselines[dy * insideFactor + 1];
+        }
+
+        // Position the first line relative to the rotated block's anchor.
+        if (d.textHeight != null && d.baseline !== 'top') {
+          const extra = d.textHeight - textMetrics.height(d.datum),
+                shift = d.baseline === 'middle' ? extra / 2 : extra,
+                radians = angle * Math.PI / 180;
+          d.x += shift * Math.sin(radians);
+          d.y -= shift * Math.cos(radians);
         }
 
         bm0.setRange(_x1, _y1, _x2, _y2);
