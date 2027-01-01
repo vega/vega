@@ -38,6 +38,6 @@
   "dependencies": {
     "canvas": "^3.2.3",
     "vega": "6.5.0",
-    "yargs": "18"
+    "yargs": "^18.2.1"
   }
 }
