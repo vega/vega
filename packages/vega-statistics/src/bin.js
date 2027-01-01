@@ -5,21 +5,33 @@ export default function(_) {
         logb = Math.log(base),
         div  = _.divide || [5, 2];
 
-  let min  = _.extent[0],
-      max  = _.extent[1],
-      step, level, minstep, v, i, n;
+  const [min, max] = _.extent,
+        nice = _.nice || _.nice === undefined;
+  let step, level, minstep, v, i, n;
 
   const span = _.span || (max - min) || Math.abs(min) || 1;
 
   if (_.step) {
     // if step size is explicitly given, use that
     step = _.step;
-  } else if (_.steps) {
-    // if provided, limit choice to acceptable step sizes
-    v = span / maxb;
-    for (i=0, n=_.steps.length; i < n && _.steps[i] < v; ++i);
-    step = _.steps[Math.max(0, i-1)];
-  } else {
+  } else if (_.steps?.length) {
+    let best, largest;
+    for (const candidate of _.steps) {
+      if (!(candidate > 0 && Number.isFinite(candidate))) continue;
+      if (largest === undefined || candidate > largest) largest = candidate;
+      if (candidate < span / maxb || (best && candidate >= best.step)) continue;
+
+      const bins = binBounds(min, max, candidate, nice, base, logb);
+      // Nice bounds can add a bin at the edges of an otherwise valid extent.
+      const count = (bins.stop - bins.start) / candidate;
+      if (_.span || (nice ? Math.round(count) : count) <= maxb) best = bins;
+    }
+    if (best) return best;
+    // If all allowed steps exceed the bin limit, the largest is the fallback.
+    if (largest !== undefined) return binBounds(min, max, largest, nice, base, logb);
+  }
+
+  if (step === undefined) {
     // else use span to determine step size
     level = Math.ceil(Math.log(maxb) / logb);
     minstep = _.minstep || 0;
@@ -38,12 +50,15 @@ export default function(_) {
     }
   }
 
-  // update precision, min and max
-  v = Math.log(step);
-  const precision = v >= 0 ? 0 : ~~(-v / logb) + 1,
-        eps = Math.pow(base, -precision - 1);
-  if (_.nice || _.nice === undefined) {
-    v = Math.floor(min / step + eps) * step;
+  return binBounds(min, max, step, nice, base, logb);
+}
+
+function binBounds(min, max, step, nice, base, logb) {
+  if (nice) {
+    const log = Math.log(step),
+          precision = log >= 0 ? 0 : ~~(-log / logb) + 1,
+          eps = Math.pow(base, -precision - 1),
+          v = Math.floor(min / step + eps) * step;
     min = min < v ? v - step : v;
     max = Math.ceil(max / step) * step;
   }
