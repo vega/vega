@@ -85,10 +85,10 @@ function comparisonSummary(measurements, baseline) {
       '</details>'
     );
   } else {
-    summary.push(`No bundle size changes of at least ${highlightSize} from the PR base.`);
+    summary.push(`No measurement reached the ${highlightSize} PR comment cutoff.`, '', ...comparisonTable(remaining));
   }
 
-  if (remaining.length) {
+  if (highlighted.length && remaining.length) {
     summary.push(
       '',
       '<details>',
@@ -136,7 +136,9 @@ export function measure({root = '.', measuresFile, summaryFile, baselineFile, co
     if (comparison) {
       summary.push(...comparison.summary);
     } else {
-      if (baselineFile) summary.push('No bundle size baseline available for the PR base commit.', '');
+      if (baselineFile) {
+        summary.push('No bundle size baseline available for the PR base commit. CI will skip the comparison and PR comment.', '');
+      }
       summary.push(
         '| Bundle | Minified | Min + gzip |',
         '| --- | ---: | ---: |',

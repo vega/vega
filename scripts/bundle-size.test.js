@@ -82,7 +82,7 @@ test('measure charts and drafts a comment for changes of at least 1 KiB', t => {
   ]);
 });
 
-test('measure folds all comparisons and skips the chart when changes are small', t => {
+test('measure shows every delta and the comment cutoff when changes are small', t => {
   const cwd = createBuild(t);
   const summaryFile = path.join(cwd, 'summary.md');
   const baselineFile = path.join(cwd, 'baseline.json');
@@ -96,12 +96,9 @@ test('measure folds all comparisons and skips the chart when changes are small',
   measure({root: cwd, summaryFile, baselineFile, commentFile});
   assert.equal(readFileSync(commentFile, 'utf8'), '');
   const summary = readFileSync(summaryFile, 'utf8');
-  const [visible, folded] = summary.split('<details>');
-  assert.doesNotMatch(summary, /Suggested PR comment/);
-  assert.match(visible, /No bundle size changes of at least 1 KiB/);
-  assert.doesNotMatch(visible, /```mermaid/);
-  assert.deepEqual(summaryRows(visible), []);
-  assert.deepEqual(summaryRows(folded), [
+  assert.match(summary, /No measurement reached the 1 KiB PR comment cutoff/);
+  assert.doesNotMatch(summary, /Suggested PR comment|```mermaid|<details>/);
+  assert.deepEqual(summaryRows(summary), [
     `| \`${vegaFile}\` | Minified | ${vega.length - 4} B | ${vega.length} B | +4 B |`,
     `| \`${vegaFile}\` | Min + gzip | ${vegaGzip} B | ${vegaGzip} B | 0 B |`,
     `| \`${coreFile}\` | Minified | ${core.length} B | ${core.length} B | 0 B |`,
@@ -122,6 +119,7 @@ test('measure reports current sizes when the baseline is missing or invalid', t 
     assert.equal(readFileSync(commentFile, 'utf8'), '');
     const summary = readFileSync(summaryFile, 'utf8');
     assert.match(summary, /No bundle size baseline available/);
+    assert.match(summary, /skip the comparison and PR comment/);
     assert.doesNotMatch(summary, /```mermaid|<details>/);
     assert.deepEqual(summaryRows(summary), currentRows);
     rmSync(summaryFile);

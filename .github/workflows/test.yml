@@ -87,6 +87,7 @@ jobs:
 
       - name: Fetch bundle sizes for the PR base
         if: ${{ github.event_name == 'pull_request' && !inputs.node_versions && matrix.node == 22 }}
+        id: bundle-size-baseline
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -96,18 +97,28 @@ jobs:
           run_ids=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow test.yml \
             --branch main --event push --commit "$BASE_SHA" --status success \
             --limit 100 --json databaseId --jq '.[].databaseId')
+          if [[ -z "$run_ids" ]]; then
+            printf 'status=no-run\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           baseline_dir="$RUNNER_TEMP/bundle-size-baseline"
           for run_id in $run_ids; do
             if gh run download "$run_id" --repo "$GITHUB_REPOSITORY" \
               --name bundle-size --dir "$baseline_dir"; then
-              break
+              printf 'status=downloaded\nrun-id=%s\n' "$run_id" >> "$GITHUB_OUTPUT"
+              exit 0
             fi
             rm -f "$baseline_dir/bundle-size-measures.json"
           done
+          printf 'status=unavailable\n' >> "$GITHUB_OUTPUT"
 
       - name: Measure bundle size
         if: ${{ !inputs.node_versions && matrix.node == 22 }}
         id: bundle-size
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASELINE_STATUS: ${{ steps.bundle-size-baseline.outputs.status }}
+          BASELINE_RUN_ID: ${{ steps.bundle-size-baseline.outputs.run-id }}
         run: |
           comment_file="$RUNNER_TEMP/bundle-size-comment.md"
           args=(--summary --measures-file "$RUNNER_TEMP/bundle-size-measures.json")
@@ -116,6 +127,19 @@ jobs:
             args+=(--comment-file "$comment_file")
           fi
           npm run size -- "${args[@]}"
+          if [[ "$GITHUB_EVENT_NAME" == 'pull_request' ]]; then
+            case "$BASELINE_STATUS" in
+              downloaded)
+                run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$BASELINE_RUN_ID"
+                baseline_note="Artifact downloaded from [main run $BASELINE_RUN_ID]($run_url)."
+                ;;
+              no-run) baseline_note='No successful main run for this exact base commit.' ;;
+              unavailable) baseline_note='A successful main run exists, but its bundle-size artifact could not be downloaded.' ;;
+              *) baseline_note='The baseline lookup did not complete. See the fetch step logs.' ;;
+            esac
+            printf '\n#### Bundle size diagnostics\n\n- **PR base** `%s`\n- **Tested commit** `%s`\n- **Baseline lookup** %s\n' \
+              "$BASE_SHA" "$GITHUB_SHA" "$baseline_note" >> "$GITHUB_STEP_SUMMARY"
+          fi
           if [[ -s "$comment_file" ]]; then
             comment=$(jq -Rs . "$comment_file")
             printf 'comment=%s\n' "$comment" >> "$GITHUB_OUTPUT"
