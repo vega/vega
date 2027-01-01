@@ -45,3 +45,8 @@ tape('quantileLogNormal matches R output', t => {
 
   t.end();
 });
+
+tape('quantileLogNormal stays positive for small lower-tail probabilities', t => {
+  closeTo(t, stats.quantileLogNormal(1e-20), Math.exp(-9.262340089798409), 1e-16);
+  t.end();
+});

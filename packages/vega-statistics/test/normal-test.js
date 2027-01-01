@@ -76,6 +76,16 @@ tape('normal approximates the inverse cdf', t => {
   t.end();
 });
 
+tape('quantileNormal resolves small lower-tail probabilities', t => {
+  // Reference values from scipy.special.ndtri.
+  closeTo(t, stats.quantileNormal(1e-8), -5.612001244174789, 1e-12);
+  closeTo(t, stats.quantileNormal(1e-12), -7.034483825301131, 1e-12);
+  closeTo(t, stats.quantileNormal(1e-20), -9.262340089798409, 1e-12);
+  closeTo(t, stats.quantileNormal(Number.MIN_VALUE), -38.467405617144344, 1e-12);
+  closeTo(t, normal(3, 2).icdf(1e-100), 3 - 2 * 21.273453560965322, 1e-12);
+  t.end();
+});
+
 tape('cumulativeNormal matches R output', t => {
   var v = [-3, -2, -1, 0, 1, 2, 3],
       R = [0.001349898, 0.022750132, 0.158655254, 0.500000000, 0.841344746, 0.977249868, 0.998650102];
