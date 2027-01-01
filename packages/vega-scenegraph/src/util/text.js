@@ -172,11 +172,15 @@ export function offset(item) {
   var baseline = item.baseline,
       h = fontSize(item);
 
+  // Center the entire axis label on its tick, keeping fractional line offsets.
+  const shift = baseline === 'middle' && item.mark?.role === 'axis-label'
+    ? multiLineOffset(item) / 2 : 0;
+
   return Math.round(
     baseline === 'top'         ?  0.79 * h :
     baseline === 'middle'      ?  0.30 * h :
     baseline === 'bottom'      ? -0.21 * h :
     baseline === 'line-top'    ?  0.29 * h + 0.5 * lineHeight(item) :
     baseline === 'line-bottom' ?  0.29 * h - 0.5 * lineHeight(item) : 0
-  );
+  ) - shift;
 }

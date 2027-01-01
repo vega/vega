@@ -74,3 +74,31 @@ tape('Axis layout includes the domain stroke without ticks or labels', async t =
   }
   t.end();
 });
+
+tape('Axis labels with a middle baseline center the full text block', async t => {
+  const spec = {
+    height: 180,
+    data: [{
+      name: 'table',
+      values: [{key: ['A', 'B']}, {key: 'C'}, {key: ['D', 'E', 'F']}]
+    }],
+    scales: [{
+      name: 'y', type: 'band', range: 'height',
+      domain: {data: 'table', field: 'key'}
+    }],
+    axes: [{
+      scale: 'y', orient: 'left', labelBaseline: 'middle',
+      labelFontSize: 10, labelLineHeight: 15
+    }]
+  };
+  const view = new vega.View(vega.parse(spec), {renderer: 'none'});
+  try {
+    await view.runAsync();
+    const axis = view.scenegraph().root.items[0].items[0].items[0];
+    const labels = axis.items.find(mark => mark.role === 'axis-label').items;
+    t.deepEqual(labels.map(({bounds, y}) => (bounds.y1 + bounds.y2) / 2 - y), [0, 0, 0]);
+  } finally {
+    view.finalize();
+  }
+  t.end();
+});
