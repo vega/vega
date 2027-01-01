@@ -485,11 +485,22 @@ ul.column-set, .column-set ul {
 .example .embed > a {
   display: none;
 }
-.example .view > * {
-  display: inline-block;
-  vertical-align: top;
+/* A centered page can use the right gutter up to its 20px padding. */
+.example-page .page-content {
+  max-width: calc(50% + 50vw - 20px);
 }
-.example .view .vega-bindings {
+.example .view {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: 1em;
+  overflow-x: auto;
+}
+.example .view .marks {
+  flex: none;
+  margin-right: 0;
+}
+.example .view .vega-bindings:not(:empty) {
   margin-top: 1em;
 }
 
@@ -628,4 +639,9 @@ nav > .dropdown:hover a:hover {
   .vega-title {
     padding-right: 51px;
   }
+}
+
+.example .view[tabindex="0"]:focus-visible {
+  outline: 2px solid #285a90;
+  outline-offset: -2px;
 }
