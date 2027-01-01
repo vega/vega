@@ -128,6 +128,22 @@ for (const [mode, ast] of [['codegen', false], ['interpreter', true]]) {
       ['load.values topojson arcs.forEach', /Invalid TopoJSON arcs/, false, withSignal({type: 'Topology', arcs: [[0, 0]], objects: {x: {type: 'Polygon', arcs: {map: arrCb, forEach: arrCb}}}}, {
         data: [{name: 'd', values: {signal: 'ref'}, format: {type: 'topojson', mesh: 'x'}}]
       })],
+      ['axis.tickMinStep object', /Invalid tick minimum step/, true, withSignal({valueOf: cb}, {
+        width: 50, height: 50,
+        scales: [{name: 'x', type: 'linear', domain: [0, 10], range: 'width'}],
+        axes: [{scale: 'x', orient: 'bottom', tickCount: 10, tickMinStep: {signal: 'ref'}}]
+      })],
+      ['heatmap.color signal object', /Invalid parameter value: heatmap\.color/, false, withSignal({toString: () => (++calls, '#f00')}, {
+        data: [{name: 'g', values: gridData, transform: [{type: 'heatmap', color: {signal: 'ref'}}]}]
+      })],
+      ['heatmap.color expr object', /Invalid heatmap color value/, false, {
+        signals: [{name: 'env', value: {obj: {toString: () => (++calls, '#f00')}}}],
+        data: [{name: 'g', values: gridData, transform: [{type: 'heatmap', color: {expr: 'env.obj'}}]}]
+      }],
+      ['heatmap.opacity expr object', /Invalid heatmap opacity value/, false, {
+        signals: [{name: 'env', value: {obj: {valueOf: cb}}}],
+        data: [{name: 'g', values: gridData, transform: [{type: 'heatmap', opacity: {expr: 'env.obj'}}]}]
+      }],
       ['load.values topojson topology.arcs[0].forEach', /Invalid TopoJSON arcs/, false, withSignal({type: 'Topology', transform: {scale: [1, 1], translate: [0, 0]}, arcs: [{length: 2, 0: [0, 0], 1: [1, 1], forEach: arrCb}, [[1, 1], [2, 2]]], objects: {x: {type: 'LineString', arcs: [0, 1]}}}, {
         data: [{name: 'd', values: {signal: 'ref'}, format: {type: 'topojson', mesh: 'x'}}]
       })]
@@ -255,6 +271,43 @@ for (const [mode, ast] of [['codegen', false], ['interpreter', true]]) {
 
     t.equal(errors.length, 0, 'all 6.4.5 compatibility controls ran cleanly');
     t.ok(/role-axis-label[\s\S]*?<text\b[^>]*>[^<]+<\/text>/.test(svg), 'null-interval tickCount renders axis tick labels');
+    t.end();
+  });
+
+  tape(`${mode} preserves bound-string tickCount/nice steps, step-only specifiers, and heatmap color objects`, async t => {
+    const timeDomain = [Date.UTC(2020, 0, 1), Date.UTC(2020, 11, 31)];
+    const {errors, svg} = await runSpec({
+      width: 200, height: 80,
+      signals: [
+        {name: 'st', value: '2'},
+        {name: 'op', value: '0.5'}
+      ],
+      scales: [
+        {name: 'x', type: 'time', domain: timeDomain, range: 'width', nice: {signal: "{interval: 'month', step: st}"}},
+        {name: 'x2', type: 'time', domain: timeDomain, range: 'width', nice: {signal: '{step: 2}'}},
+        {name: 'c', type: 'time', domain: timeDomain, range: ['#eee', '#333']}
+      ],
+      axes: [
+        {scale: 'x', orient: 'bottom', tickCount: {signal: "{interval: 'month', step: st}"}},
+        {scale: 'x2', orient: 'top', tickCount: {signal: '{step: 2}'}}
+      ],
+      legends: [
+        {fill: 'c', tickCount: {signal: "{interval: 'month', step: st}"}}
+      ],
+      data: [
+        {
+          name: 'g1', values: gridData,
+          transform: [{type: 'heatmap', color: {signal: 'rgb(255, 0, 0)'}, opacity: {signal: 'op'}}]
+        },
+        {
+          name: 'g2', values: gridData,
+          transform: [{type: 'heatmap', color: {signal: 'hsl(120, 0.5, 0.5)'}}]
+        }
+      ]
+    }, ast, true);
+
+    t.equal(errors.length, 0, 'tickCount, nice, and heatmap color controls ran cleanly');
+    t.ok(/role-axis-label[\s\S]*?<text\b[^>]*>[^<]+<\/text>/.test(svg), 'bound-string and step-only tickCount render axis labels');
     t.end();
   });
 }

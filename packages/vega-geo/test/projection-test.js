@@ -21,6 +21,27 @@ tape('Projection transform fits parameters to GeoJSON data', t => {
   t.end();
 });
 
+tape('Projection transform honors null clipAngle on orthographic projection', t => {
+  const point = {type: 'Point', coordinates: [120, 0]};
+
+  const clippedDf = new Dataflow();
+  const clippedPr = clippedDf.add(Projection, {
+    type: 'orthographic'
+  });
+  clippedDf.run();
+  t.equal(clippedPr.value.path(point), null);
+
+  const unclippedDf = new Dataflow();
+  const unclippedPr = unclippedDf.add(Projection, {
+    type: 'orthographic',
+    clipAngle: null
+  });
+  unclippedDf.run();
+  t.ok(unclippedPr.value.path(point));
+
+  t.end();
+});
+
 tape('Projection transform handles fit input with null data', t => {
   var df = new Dataflow(),
       gr = df.add(Graticule),

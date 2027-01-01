@@ -52,7 +52,7 @@ The current input data object, available within data transform and event handler
 <a name="event" href="#event">#</a>
 <b>event</b>
 
-If the expression is being invoked in response to an event, an _event_ variable is defined. This variable consists of a standard JavaScript DOM event, providing access to bound properties of the event, such as `event.metaKey` or `event.keyCode`.
+When an expression runs in response to an event, _event_ is a read-only view of the DOM event providing primitive properties (such as `event.metaKey` or `event.keyCode`), `event.item`, touch lists, and plain data from `detail`, `data`, and `state`. Methods and other object properties (such as `event.target` or `event.preventDefault`) are `undefined`, including in custom [expression functions](../api/extensibility/#expressions). Use [view.addEventListener](../api/view/#view_addEventListener) when host code needs the native DOM event.
 
 <a name="signal" href="#signal">#</a>
 <i>signal names</i>
@@ -417,7 +417,7 @@ Returns the year for the given _datetime_ value, in local time.
 
 <a name="quarter" href="#quarter">#</a>
 <b>quarter</b>(<i>datetime</i>)<br/>
-Returns the quarter of the year (0-3) for the given _datetime_ value, in local time.
+Returns the quarter of the year (1-4) for the given _datetime_ value, in local time.
 
 <a name="month" href="#month">#</a>
 <b>month</b>(<i>datetime</i>)<br/>
@@ -485,7 +485,7 @@ Returns the year for the given _datetime_ value, in UTC time.
 
 <a name="utcquarter" href="#utcquarter">#</a>
 <b>utcquarter</b>(<i>datetime</i>)<br/>
-Returns the quarter of the year (0-3) for the given _datetime_ value, in UTC time.
+Returns the quarter of the year (1-4) for the given _datetime_ value, in UTC time.
 
 <a name="utcmonth" href="#utcmonth">#</a>
 <b>utcmonth</b>(<i>datetime</i>)<br/>
@@ -961,7 +961,7 @@ Returns the current CSS box size (`[el.clientWidth, el.clientHeight]`) of the pa
 
 <a name="screen" href="#screen">#</a>
 <b>screen</b>()<br/>
-Returns the [`window.screen`](https://developer.mozilla.org/en-US/docs/Web/API/Window/screen) object, or `{}` if Vega is not running in a browser environment.
+Returns a copy of the size, color depth and orientation (`type` and `angle`) properties of the [`window.screen`](https://developer.mozilla.org/en-US/docs/Web/API/Window/screen) object, or `{}` if Vega is not running in a browser environment.
 
 <a name="windowSize" href="#windowSize">#</a>
 <b>windowSize</b>()<br/>

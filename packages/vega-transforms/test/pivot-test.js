@@ -211,3 +211,26 @@ tape('Pivot handles count aggregate', t => {
 
   t.end();
 });
+
+tape('Pivot keeps columns named after Object.prototype properties', t => {
+  const data = [
+    {a: 'A', b: 'constructor', c: 1},
+    {a: 'A', b: 'toString', c: 2},
+    {a: 'A', b: '__proto__', c: 3}
+  ];
+
+  const df = new Dataflow(),
+        c0 = df.add(Collect),
+        pd = df.add(Pivot, {groupby: [field('a')], field: field('b'), op: 'argmin', value: field('c'), pulse: c0}),
+        out = df.add(Collect, {pulse: pd});
+
+  df.pulse(c0, changeset().insert(data)).run();
+  t.equal(out.value.length, 1);
+  const row = out.value[0];
+  t.equal(Object.getPrototypeOf(row), Object.prototype, 'does not replace tuple prototype');
+  t.ok(Object.hasOwn(row, '__proto__'), '__proto__ is stored as an own property');
+  t.equal(row.constructor.c, 1);
+  t.equal(row.toString.c, 2);
+  t.equal(Object.getOwnPropertyDescriptor(row, '__proto__').value.c, 3);
+  t.end();
+});

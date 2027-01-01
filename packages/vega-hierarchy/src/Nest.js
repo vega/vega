@@ -91,8 +91,8 @@ function nest() {
 
     const n = array.length,
           key = keys[depth++],
-          valuesByKey = {},
-          result = {};
+          valuesByKey = Object.create(null),
+          result = Object.create(null);
 
     let i = -1, keyValue, value, values;
 

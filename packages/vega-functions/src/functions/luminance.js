@@ -1,13 +1,19 @@
-import {color, hcl as d3_hcl, hsl as d3_hsl, lab as d3_lab, rgb as d3_rgb} from 'd3-color';
+import * as d3Color from 'd3-color';
 import {error, isString} from 'vega-util';
 
+const COLOR_PROTOS = new Set(
+  Object.values(d3Color)
+    .map(fn => fn && fn.prototype)
+    .filter(p => p && Object.getPrototypeOf(p) === d3Color.color.prototype)
+);
+
 function isSafeColor(v) {
-  if (!(v instanceof color) || v === color.prototype) return false;
+  if (!v || !COLOR_PROTOS.has(Object.getPrototypeOf(v))) return false;
   for (const k of Object.getOwnPropertyNames(v)) {
     const d = Object.getOwnPropertyDescriptor(v, k);
     if (!('value' in d) || typeof d.value !== 'number') return false;
   }
-  return true;
+  return Object.getOwnPropertySymbols(v).length === 0;
 }
 
 function wrapColor(fn) {
@@ -29,10 +35,10 @@ function wrapColor(fn) {
   };
 }
 
-export const rgb = wrapColor(d3_rgb);
-export const hsl = wrapColor(d3_hsl);
-export const lab = wrapColor(d3_lab);
-export const hcl = wrapColor(d3_hcl);
+export const rgb = wrapColor(d3Color.rgb);
+export const hsl = wrapColor(d3Color.hsl);
+export const lab = wrapColor(d3Color.lab);
+export const hcl = wrapColor(d3Color.hcl);
 
 // https://www.w3.org/TR/2008/REC-WCAG20-20081211/#relativeluminancedef
 function channel_luminance_value(channelValue) {

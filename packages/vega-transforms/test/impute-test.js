@@ -207,3 +207,22 @@ tape('Impute imputes missing tuples without groupby', t => {
 
   t.end();
 });
+
+tape('Impute refuses built-in Object.prototype property names as method', t => {
+  for (const method of ['toString', 'constructor', '__defineGetter__']) {
+    const df = new Dataflow(),
+          co = df.add(Collect),
+          errors = [];
+    df.error = e => errors.push(e.message);
+    df.add(Impute, {
+      field: field('y'),
+      key: field('x'),
+      keyvals: [1, 2],
+      method,
+      pulse: co
+    });
+    df.pulse(co, changeset().insert([{x: 1, y: 10}])).run();
+    t.deepEqual(errors, ['Unrecognized imputation method: ' + method], method);
+  }
+  t.end();
+});

@@ -56,6 +56,8 @@ function stream(filter, apply, receive) {
 }
 
 EventStream.prototype = {
+  constructor: EventStream,
+
   _filter: truthy,
 
   _apply: identity,
