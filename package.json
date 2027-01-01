@@ -69,6 +69,12 @@
     "vega-datasets": "^3.3.1",
     "yaml": "^2.9.0"
   },
+  "overrides": {
+    "test-exclude": {
+      "glob": "^15.0.14",
+      "minimatch": "^11.0.25"
+    }
+  },
   "workspaces": [
     "packages/*"
   ],
