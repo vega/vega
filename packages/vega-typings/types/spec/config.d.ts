@@ -63,6 +63,12 @@ export interface Config
    * A delimiter, such as a newline character, upon which to break text strings into multiple lines. This property provides a global default for text marks, which is overridden by mark or style config settings, and by the "lineBreak" mark encoding channel. If signal-valued, either string or regular expression (regexp) values are valid.
    */
   lineBreak?: string | SignalRef;
+
+  /**
+   * Enable automatic text wrapping when a positive limit is set, or specify
+   * preferred break characters. Mark and style config or encoding override this default.
+   */
+  lineWrap?: boolean | string | SignalRef;
   style?: {
     [style: string]: MarkConfig;
   };
@@ -368,7 +374,7 @@ export interface MarkConfig {
   radius?: number | SignalRef;
 
   /**
-   * The maximum length of the text mark in pixels. The text value will be automatically truncated if the rendered size exceeds the limit.
+   * The maximum length of each text line in pixels. Text exceeding the limit is truncated, or wrapped if lineWrap is enabled.
    *
    * __Default value:__ `0` -- indicating no limit
    */
@@ -378,6 +384,11 @@ export interface MarkConfig {
    * A delimiter, such as a newline character, upon which to break text strings into multiple lines. This property is ignored if the text is array-valued.
    */
   lineBreak?: string | SignalRef;
+
+  /**
+   * Wrap text to the pixel limit when true, or use a string of preferred break characters.
+   */
+  lineWrap?: boolean | string | SignalRef;
 
   /**
    * The line height in pixels (the spacing between subsequent lines of text) for multi-line text marks.

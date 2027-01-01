@@ -17,7 +17,7 @@ const keys = [
   'x2', 'y2',                                                   // rule
   'size', 'shape',                                              // symbol
   'text', 'angle', 'theta', 'radius', 'dir', 'dx', 'dy',        // text
-  'ellipsis', 'limit', 'lineBreak', 'lineHeight',
+  'ellipsis', 'limit', 'lineBreak', 'lineWrap', 'lineHeight',
   'font', 'fontSize', 'fontWeight', 'fontStyle', 'fontVariant', // font
   'description', 'aria', 'ariaRole', 'ariaRoleDescription'      // aria
 ];

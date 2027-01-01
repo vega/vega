@@ -1,0 +1,91 @@
+{
+  "$schema": "https://vega.github.io/schema/vega/v6.json",
+  "description": "A compact bar chart with automatic wrapping for long category labels.",
+  "height": 225,
+  "padding": 8,
+  "background": "white",
+  "signals": [
+    {
+      "name": "chartWidth",
+      "value": 480,
+      "bind": {"input": "range","min": 300,"max": 600,"step": 10,"name": "Chart width: "}
+    },
+    {"name": "width","update": "chartWidth"},
+    {
+      "name": "wrapLabels",
+      "value": true,
+      "bind": {"input": "checkbox","name": "Wrap axis labels: "}
+    }
+  ],
+  "data": [
+    {
+      "name": "table",
+      "values": [
+        {"category": "Residential energy efficiency","amount": 64},
+        {"category": "Public transport improvements","amount": 85},
+        {"category": "Community health services","amount": 48},
+        {"category": "Water and sanitation upgrades","amount": 72}
+      ]
+    }
+  ],
+  "scales": [
+    {
+      "name": "categories",
+      "type": "band",
+      "domain": {"data": "table","field": "category"},
+      "range": "width",
+      "padding": 0.15,
+      "round": true
+    },
+    {
+      "name": "amount",
+      "domain": {"data": "table","field": "amount"},
+      "nice": true,
+      "range": "height"
+    }
+  ],
+  "axes": [
+    {
+      "orient": "bottom",
+      "scale": "categories",
+      "labelLimit": {"signal": "max(1, bandwidth('categories') - 6)"},
+      "labelLineHeight": 14,
+      "labelFontSize": 12,
+      "labelPadding": 6,
+      "labelOverlap": false,
+      "encode": {
+        "labels": {
+          "update": {
+            "lineWrap": {"signal": "wrapLabels"}
+          }
+        }
+      }
+    },
+    {
+      "orient": "left",
+      "scale": "amount",
+      "title": "Proposed projects",
+      "grid": true,
+      "gridColor": "#eeeeee",
+      "tickCount": 5
+    }
+  ],
+  "marks": [
+    {
+      "type": "rect",
+      "from": {"data": "table"},
+      "encode": {
+        "enter": {
+          "fill": {"value": "#287a76"},
+          "tooltip": {"signal": "{Project: datum.category, Proposals: datum.amount}"}
+        },
+        "update": {
+          "x": {"scale": "categories","field": "category"},
+          "width": {"scale": "categories","band": 1},
+          "y": {"scale": "amount","field": "amount"},
+          "y2": {"scale": "amount","value": 0}
+        }
+      }
+    }
+  ]
+}

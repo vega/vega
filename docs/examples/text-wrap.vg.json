@@ -1,0 +1,155 @@
+{
+  "$schema": "https://vega.github.io/schema/vega/v6.json",
+  "description": "Compare truncated and automatically wrapped annotations in a compact status report.",
+  "width": 440,
+  "height": 400,
+  "padding": 8,
+  "background": "white",
+  "config": {
+    "text": {"lineWrap": " /-","fontSize": 13,"lineHeight": 16}
+  },
+  "signals": [
+    {
+      "name": "textWidth",
+      "value": 176,
+      "bind": {"input": "range","min": 100,"max": 200,"step": 4,"name": "Text width (px): "}
+    }
+  ],
+  "data": [
+    {
+      "name": "notes",
+      "values": [
+        {
+          "row": 0,
+          "heading": "Delivery update",
+          "note": "Orders are arriving on time despite the regional transport disruption."
+        },
+        {"row": 1,"heading": "Incident reference","note": "Escalation/INC-2027-EUROPE-OPERATIONS-0174"},
+        {"row": 2,"heading": "Regional feedback","note": "配送予定を更新しました。 👩‍💻\nTeam reviewed the new schedule."}
+      ]
+    }
+  ],
+  "marks": [
+    {
+      "type": "text",
+      "encode": {
+        "enter": {
+          "x": {"value": 8},
+          "y": {"value": 8},
+          "text": {"value": "Truncate (lineWrap: false)"},
+          "baseline": {"value": "top"},
+          "fontWeight": {"value": "bold"},
+          "fill": {"value": "#475569"}
+        }
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "enter": {
+          "x": {"value": 232},
+          "y": {"value": 8},
+          "text": {"value": "Wrap to width"},
+          "baseline": {"value": "top"},
+          "fontWeight": {"value": "bold"},
+          "fill": {"value": "#126b65"}
+        }
+      }
+    },
+    {
+      "type": "rect",
+      "from": {"data": "notes"},
+      "encode": {
+        "enter": {
+          "x": {"value": 8},
+          "y": {"signal": "datum.row * 122 + 52"},
+          "height": {"value": 104},
+          "fill": {"value": "#f5f5f5"},
+          "stroke": {"value": "#d4d4d4"}
+        },
+        "update": {
+          "width": {"signal": "textWidth"}
+        }
+      }
+    },
+    {
+      "type": "rect",
+      "from": {"data": "notes"},
+      "encode": {
+        "enter": {
+          "x": {"value": 232},
+          "y": {"signal": "datum.row * 122 + 52"},
+          "height": {"value": 104},
+          "fill": {"value": "#e8f6f3"},
+          "stroke": {"value": "#9accc6"}
+        },
+        "update": {
+          "width": {"signal": "textWidth"}
+        }
+      }
+    },
+    {
+      "type": "text",
+      "from": {"data": "notes"},
+      "encode": {
+        "enter": {
+          "x": {"value": 8},
+          "y": {"signal": "datum.row * 122 + 48"},
+          "text": {"field": "heading"},
+          "fontSize": {"value": 12},
+          "baseline": {"value": "bottom"},
+          "fill": {"value": "#334155"}
+        }
+      }
+    },
+    {
+      "type": "text",
+      "from": {"data": "notes"},
+      "encode": {
+        "enter": {
+          "x": {"value": 232},
+          "y": {"signal": "datum.row * 122 + 48"},
+          "text": {"field": "heading"},
+          "fontSize": {"value": 12},
+          "baseline": {"value": "bottom"},
+          "fill": {"value": "#334155"}
+        }
+      }
+    },
+    {
+      "name": "truncatedNotes",
+      "type": "text",
+      "from": {"data": "notes"},
+      "encode": {
+        "enter": {
+          "x": {"value": 12},
+          "y": {"signal": "datum.row * 122 + 56"},
+          "baseline": {"value": "top"},
+          "text": {"field": "note"},
+          "lineBreak": {"value": "\n"},
+          "lineWrap": {"value": false}
+        },
+        "update": {
+          "limit": {"signal": "textWidth - 8"}
+        }
+      }
+    },
+    {
+      "name": "wrappedNotes",
+      "type": "text",
+      "from": {"data": "notes"},
+      "encode": {
+        "enter": {
+          "x": {"value": 236},
+          "y": {"signal": "datum.row * 122 + 56"},
+          "baseline": {"value": "top"},
+          "text": {"field": "note"},
+          "lineBreak": {"value": "\n"}
+        },
+        "update": {
+          "limit": {"signal": "textWidth - 8"}
+        }
+      }
+    }
+  ]
+}

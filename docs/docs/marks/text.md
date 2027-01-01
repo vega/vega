@@ -27,11 +27,14 @@ permalink: /docs/marks/text/index.html
 | fontStyle           | {% include type t="String" %}  | The font style (e.g., `normal` or `italic`). |
 | lineBreak           | {% include type t="String" %}  | A delimiter, such as a newline character, upon which to break text strings into multiple lines. This property will be ignored if the *text* property is array-valued. {% include tag ver="5.7" %} |
 | lineHeight          | {% include type t="Number" %}  | The height, in pixels, of each line of text in a multi-line text mark or a text mark with `"line-top"` or `"line-bottom"` baseline. {% include tag ver="5.7" %} |
-| limit               | {% include type t="Number" %}  | The maximum length of the text mark in pixels (default `0`, indicating no limit). The _text_ value will be automatically truncated if the rendered size exceeds the limit. |
+| lineWrap            | {% include type t="Boolean|String" %} | Enable automatic line wrapping when _limit_ is positive. A value of `true` prefers whitespace breaks; a string supplies a set of preferred break characters instead. Explicit lines (from _lineBreak_ or an array-valued _text_) are wrapped individually. `false` (default) preserves the existing truncation behavior. A signal may provide a boolean or string. See the [Wrapping Text example](../../../examples/text-wrap/). |
+| limit               | {% include type t="Number" %}  | The maximum width of each text line in pixels (default `0`, indicating no limit). The _text_ value is truncated if the rendered size exceeds the limit, or wrapped across lines when _lineWrap_ is enabled. |
 | radius              | {% include type t="Number" %}  | Polar coordinate radial offset in pixels, relative to the origin determined by the _x_ and _y_ properties (default `0`). |
-| text                | {% include type t="String|String[]" %}  | The text to display. This text may be truncated if the rendered length of the text exceeds the _limit_ parameter. For versions {% include tag ver="5.7" %}, a string array specifies multiple lines of text. For versions {% include tag ver="5.10" %}, all text lines are white-space trimmed prior to rendering.|
+| text                | {% include type t="String|String[]" %}  | The text to display. This text may be truncated or wrapped if the rendered length exceeds the _limit_ parameter. For versions {% include tag ver="5.7" %}, a string array specifies multiple lines of text. For versions {% include tag ver="5.10" %}, all text lines are white-space trimmed prior to rendering.|
 | theta               | {% include type t="Number" %}  | Polar coordinate angle in radians, relative to the origin determined by the _x_ and _y_ properties (default `0`). Values for `theta` follow the same convention of `arc` marks: angles are measured in radians, with `0` indicating up or "north". |
 
 The _x_ and _y_ properties determine an _anchor point_ for the text. Additional positioning parameters, including _dx_, _dy_, _radius_, and _theta_, are applied relative to this point.
+
+Automatic line wrapping applies to text mark rendering, including text marks used by guides. It does not change the [label transform](../../transforms/label/)'s collision sizing; that transform does not account for wrapped multiline text.
 
 {% include properties.md %}

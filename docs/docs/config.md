@@ -60,6 +60,7 @@ Properties defined in the top-level scope of the configuration object.
 | group         | {% include type t="Object" %}        | Default properties for the top-level group mark representing the data rectangle of a chart. Valid properties of this object are mark properties such as `"fill"`, `"stroke"` and `"strokeWidth"`. |
 | locale        | {% include type t="Object" %}        | Locale definitions for string parsing and formatting of number and date values. The locale object should contain `number` and/or `time` properties with [locale definitions](../api/locale). Locale definitions provided in the config block may be overridden by the View constructor *locale* option. {% include tag ver="5.12" %} |
 | lineBreak     | {% include type t="String|Signal" %} | A delimiter, such as a newline character, upon which to break text strings into multiple lines. This property provides a global default for text marks, which is overridden by mark or style config settings, and by the `lineBreak` mark encoding channel. If signal-valued, either string or regular expression (regexp) values are valid. {% include tag ver="5.10" %} |
+| lineWrap      | {% include type t="Boolean|String|Signal" %} | Global default for automatic [text wrapping](../marks/text/). Set to `true` to prefer whitespace breaks, or a string containing preferred break characters. A signal may provide a boolean or string. Mark and style configurations and the `lineWrap` encoding may override this default. Requires a positive text _limit_. |
 
 ### Usage
 

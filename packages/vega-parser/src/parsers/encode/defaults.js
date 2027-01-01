@@ -6,10 +6,13 @@ export default function(encode, type, role, style, config) {
   const defaults = {}, enter = {};
   let update, key, skip, props;
 
-  // if text mark, apply global lineBreak settings (#2370)
-  key = 'lineBreak';
-  if (type === 'text' && config[key] != null && !has(key, encode)) {
-    applyDefault(defaults, key, config[key]);
+  // if text mark, apply global line breaking and wrapping settings
+  if (type === 'text') {
+    for (const channel of ['lineBreak', 'lineWrap']) {
+      if (config[channel] != null && !has(channel, encode)) {
+        applyDefault(defaults, channel, config[channel]);
+      }
+    }
   }
 
   // ignore legend and axis roles

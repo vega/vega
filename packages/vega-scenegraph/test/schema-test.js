@@ -2,6 +2,7 @@ import fs from 'fs';
 import ajv from 'ajv';
 import tape from 'tape';
 import addFormats from 'ajv-formats';
+import {sceneToJSON} from '../index.js';
 
 const schemaFile = './build/vega-scenegraph-schema.json';
 const schema = JSON.parse(fs.readFileSync(schemaFile));
@@ -26,6 +27,17 @@ tape('schema should validate correct marks', t => {
   for (const name in marks) {
     t.ok(validate(marks[name]), name);
   }
+  t.end();
+});
+
+tape('schema should validate serialized text wrapping settings', t => {
+  for (const lineWrap of [true, false, '-/']) {
+    const scene = {marktype: 'text', items: [{text: 'alpha beta', limit: 60, lineWrap}]};
+    const json = JSON.parse(sceneToJSON(scene));
+    t.equal(json.items[0].lineWrap, lineWrap);
+    t.ok(validate(json));
+  }
+  t.notOk(validate({marktype: 'text', items: [{text: 'alpha beta', lineWrap: 1}]}));
   t.end();
 });
 

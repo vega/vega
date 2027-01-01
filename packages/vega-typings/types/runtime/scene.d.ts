@@ -128,6 +128,7 @@ export type SceneText = SceneItem & {
   fontWeight?: number | string;
   limit?: number;
   lineBreak?: string;
+  lineWrap?: boolean | string;
   lineHeight?: number;
   radius?: number;
   text: string;
