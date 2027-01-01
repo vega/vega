@@ -38,10 +38,10 @@ export const AggregateOps = {
     rem:  (m, v) => m.sum -= v
   },
   product: {
-    init:  m => m.product = 1,
-    value: m => m.valid ? m.product : undefined,
-    add:  (m, v) => m.product *= v,
-    rem:  (m, v) => m.product /= v
+    init:  m => (m.product = 1, m.productZeros = 0),
+    value: m => m.valid ? (m.productZeros ? m.product * 0 : m.product) : undefined,
+    add:  (m, v) => +v === 0 ? ++m.productZeros : m.product *= v,
+    rem:  (m, v) => +v === 0 ? --m.productZeros : m.product /= v
   },
   mean: {
     init:  m => m.mean = 0,
