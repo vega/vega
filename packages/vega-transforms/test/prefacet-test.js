@@ -1,6 +1,6 @@
 import tape from 'tape';
 import {field, truthy} from 'vega-util';
-import {Dataflow, changeset, tupleid} from 'vega-dataflow';
+import {Dataflow, Pulse, changeset, ingest, replace, tupleid} from 'vega-dataflow';
 import {collect as Collect, prefacet as PreFacet} from '../index.js';
 
 tape('PreFacet partitions pre-faceted tuple sets', t => {
@@ -122,4 +122,33 @@ tape('PreFacet raises error if tuple sets are modified', t => {
     .then(() => t.ok(false, 'should not reach'))
     .catch(() => t.ok(true, 'should reach'))
     .then(() => t.end());
+});
+
+tape('PreFacet cleans up after replacing repeated child references', t => {
+  const df = new Dataflow(),
+        facet = df.add(PreFacet),
+        params = {
+          field: field('rows'),
+          modified: () => false,
+          subflow: df => df.add(Collect)
+        },
+        child = {x: 1},
+        a = ingest({rows: [child, child]}),
+        b = replace(a, {rows: [child]}),
+        key = tupleid(a);
+
+  function step(stamp, rem, add) {
+    const pulse = new Pulse(df, stamp);
+    pulse.rem = rem;
+    pulse.add = add;
+    facet.transform(params, pulse);
+    return facet.value[key].count;
+  }
+
+  t.equal(step(1, [], [a]), 2);
+  t.equal(step(2, [a], [b]), 1);
+  t.equal(step(3, [b], []), 0);
+  facet.clean();
+  t.notOk(facet.value[key]);
+  t.end();
 });
