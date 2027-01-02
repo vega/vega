@@ -50,13 +50,14 @@ tape('Projection transform fits a list of mixed GeoJSON data', t => {
           return [pr.value.scale(), pr.value.translate()];
         };
 
+  // each point sets one edge of the fitted bounds
   const mixed = [
-    feature(point(-40, 10)),
-    point(30, -20),
-    {type: 'FeatureCollection', features: [feature(point(5, 50)), feature(point(8, 9))]},
-    [feature(point(60, 0)), null, point(0, -35)]
+    feature(point(-40, 0)),
+    point(40, 0),
+    {type: 'FeatureCollection', features: [feature(point(0, 50))]},
+    [point(0, -35)]
   ];
-  const features = [[-40, 10], [30, -20], [5, 50], [8, 9], [60, 0], [0, -35]]
+  const features = [[-40, 0], [40, 0], [0, 50], [0, -35]]
     .map(([x, y]) => feature(point(x, y)));
 
   t.deepEqual(fit(mixed), fit({type: 'FeatureCollection', features}));

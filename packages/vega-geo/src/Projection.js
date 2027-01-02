@@ -59,7 +59,10 @@ export function collectGeoJSON(data) {
   return data.length === 1 ? data[0]
     : {
         type: FeatureCollection,
-        features: data.flatMap(featurize)
+        features: data.reduce((features, item) => {
+          featurize(item).forEach(feature => features.push(feature));
+          return features;
+        }, [])
       };
 }
 
