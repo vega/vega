@@ -73,15 +73,54 @@ const specWith = transform => ({
 });
 
 tape('Parser rejects disallowed transform output names', t => {
-  for (const bad of ['__proto__', 'constructor', 'prototype', 'toString', 'hasOwnProperty', 'then', 'toJSON']) {
+  for (const bad of ['__proto__', 'toString', 'hasOwnProperty', 'then', 'toJSON']) {
     t.throws(() => parse(specWith([{type: 'formula', expr: 'datum.a', as: bad}])), /Illegal property/, `formula as: ${bad}`);
     t.throws(() => parse(specWith([{type: 'project', fields: ['a'], as: [bad]}])), /Illegal property/, `project as: [${bad}]`);
+  }
+
+  for (const ok of ['constructor', 'prototype']) {
+    t.ok(parse(specWith([{type: 'formula', expr: 'datum.a', as: ok}])), `formula as: ${ok}`);
+    t.ok(parse(specWith([{type: 'project', fields: ['a'], as: [ok]}])), `project as: [${ok}]`);
   }
 
   // non-string literal as and field / expr object alias forms
   t.throws(() => parse(specWith([{type: 'formula', expr: 'datum.a', as: ['__proto__']}])), /Illegal property/, 'formula non-string as');
   t.throws(() => parse(specWith([{type: 'project', fields: [{field: 'a', as: '__proto__'}]}])), /Illegal property/, 'project field alias as');
   t.throws(() => parse(specWith([{type: 'project', fields: [{expr: 'datum.a', as: '__proto__'}]}])), /Illegal property/, 'project expr alias as');
+
+  t.end();
+});
+
+const markSpecWith = (transform, signals = []) => ({
+  signals,
+  data: [{name: 'lookup', values: [{id: 1, v: 2}]}],
+  marks: [{type: 'rect', transform}]
+});
+
+tape('Parser rejects reserved and signal-valued output names on mark transforms', t => {
+  for (const bad of [
+    'bounds', 'mark', 'items', 'datum', 'context', '_svg', '_bounds',
+    'pathCache', 'dirty', 'exit', 'clip_id', 'constructor', 'prototype', '__proto__'
+  ]) {
+    t.throws(() => parse(markSpecWith([{type: 'formula', expr: '1', as: bad}])), /Illegal property/, `mark formula as: ${bad}`);
+    t.throws(() => parse(markSpecWith([{type: 'lookup', from: 'lookup', key: 'id', fields: ['x'], as: [bad]}])), /Illegal property/, `mark lookup as: [${bad}]`);
+  }
+
+  // signal-valued as on mark transforms (scalar, whole array, array element)
+  for (const [tx, signals] of [
+    [[{type: 'formula', expr: '1', as: {signal: "'bounds'"}}]],
+    [[{type: 'lookup', from: 'lookup', key: 'id', fields: ['x'], as: {signal: 'names'}}], [{name: 'names', value: ['bounds']}]],
+    [[{type: 'lookup', from: 'lookup', key: 'id', fields: ['x', 'y'], as: ['ok', {signal: "'bounds'"}]}]]
+  ]) {
+    t.throws(() => parse(markSpecWith(tx, signals)), /Mark transform output names cannot be signals/);
+  }
+
+  // controls: legitimate mark and data transform outputs still parse
+  t.ok(parse(markSpecWith([{type: 'formula', expr: '10', as: 'x'}])));
+  t.ok(parse(markSpecWith([{type: 'lookup', from: 'lookup', key: 'id', fields: ['x', 'y'], as: ['sourceNode', 'targetNode']}])));
+  for (const ok of ['bounds', 'mark', 'items', 'datum', 'context', '_svg', 'constructor', 'prototype']) {
+    t.ok(parse(specWith([{type: 'formula', expr: 'datum.a', as: ok}])), `data formula as: ${ok}`);
+  }
 
   t.end();
 });

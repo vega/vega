@@ -70,6 +70,7 @@ function addFilter(a, b) {
 }
 
 Pulse.prototype = {
+  constructor: Pulse,
 
   /**
    * Sentinel value indicating pulse propagation should stop.

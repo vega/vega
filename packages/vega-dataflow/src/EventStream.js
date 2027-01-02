@@ -3,8 +3,38 @@ import {debounce, id, identity, truthy} from 'vega-util';
 
 let STREAM_ID = 0;
 
+// Events are passed to expressions. Keep the dataflow reference off them.
+const streamDataflow = new WeakMap();
+
+function inherit(parent, child) {
+  const df = streamDataflow.get(parent);
+  if (df) streamDataflow.set(child, df);
+  return child;
+}
+
+function pipe(parent, filter, apply) {
+  const s = inherit(parent, stream(filter, apply));
+  parent.targets().add(s);
+  return s;
+}
+
+/**
+ * Create an EventStream associated with a Dataflow.
+ * @param {Dataflow} df - The owning dataflow instance.
+ * @param {function(Object, number): boolean} [filter] - Event filter predicate.
+ * @param {function(Object): *} [apply] - Applied to input events to produce
+ *   new event values.
+ * @return {EventStream}
+ */
+export function createEventStream(df, filter, apply) {
+  const s = stream(filter, apply);
+  if (df) streamDataflow.set(s, df);
+  return s;
+}
+
 /**
  * Models an event stream.
+ * Prefer {@link createEventStream} when the stream belongs to a Dataflow.
  * @constructor
  * @param {function(Object, number): boolean} [filter] - Filter predicate.
  *   Events pass through when truthy, events are suppressed when falsy.
@@ -21,20 +51,13 @@ export default function EventStream(filter, apply, receive) {
   if (apply) this._apply = apply;
 }
 
-/**
- * Creates a new event stream instance with the provided
- * (optional) filter, apply and receive functions.
- * @param {function(Object, number): boolean} [filter] - Filter predicate.
- *   Events pass through when truthy, events are suppressed when falsy.
- * @param {function(Object): *} [apply] - Applied to input events to produce
- *   new event values.
- * @see EventStream
- */
-export function stream(filter, apply, receive) {
+function stream(filter, apply, receive) {
   return new EventStream(filter, apply, receive);
 }
 
 EventStream.prototype = {
+  constructor: EventStream,
+
   _filter: truthy,
 
   _apply: identity,
@@ -65,25 +88,19 @@ EventStream.prototype = {
   },
 
   filter(filter) {
-    const s = stream(filter);
-    this.targets().add(s);
-    return s;
+    return pipe(this, filter);
   },
 
   apply(apply) {
-    const s = stream(null, apply);
-    this.targets().add(s);
-    return s;
+    return pipe(this, null, apply);
   },
 
   merge() {
-    const s = stream();
-
-    this.targets().add(s);
+    const s = pipe(this);
     for (let i=0, n=arguments.length; i<n; ++i) {
       arguments[i].targets().add(s);
+      if (!streamDataflow.has(s)) inherit(arguments[i], s);
     }
-
     return s;
   },
 
@@ -101,11 +118,11 @@ EventStream.prototype = {
   },
 
   debounce(delay) {
-    const s = stream();
+    const s = inherit(this, stream());
 
     this.targets().add(stream(null, null,
       debounce(delay, e => {
-        const df = e.dataflow;
+        const df = streamDataflow.get(this);
         s.receive(e);
         if (df && df.run) df.run();
       })

@@ -1,11 +1,33 @@
 import {max} from 'd3-array';
-import {rgb} from 'd3-color';
-import {canvas} from 'vega-canvas';
+import * as d3Color from 'd3-color';
+import {canvas, createCanvasHandle} from 'vega-canvas';
 import {Transform} from 'vega-dataflow';
 import {
-  accessorFields, constant, extend, identity,
-  inherits, isFunction, toSet, zero
+  accessorFields, constant, error, extend, identity,
+  inherits, isFunction, isObject, toSet, zero
 } from 'vega-util';
+
+const COLOR_PROTOS = new Set(
+  Object.values(d3Color)
+    .map(fn => fn && fn.prototype)
+    .filter(p => p && Object.getPrototypeOf(p) === d3Color.color.prototype)
+);
+
+function isSafeColor(v) {
+  if (!COLOR_PROTOS.has(Object.getPrototypeOf(v))) return false;
+  for (const k of Object.getOwnPropertyNames(v)) {
+    const d = Object.getOwnPropertyDescriptor(v, k);
+    if (!('value' in d) || typeof d.value !== 'number') return false;
+  }
+  return Object.getOwnPropertySymbols(v).length === 0;
+}
+
+function toRgb(v) {
+  if (isObject(v) && !isSafeColor(v)) {
+    error('Invalid heatmap color value.');
+  }
+  return d3Color.rgb(v);
+}
 
 /**
  * Render a heatmap image for input raster grid data.
@@ -35,7 +57,7 @@ Heatmap.Definition = {
   'metadata': {'modifies': true},
   'params': [
     { 'name': 'field', 'type': 'field' },
-    { 'name': 'color', 'type': 'string', 'expr': true},
+    { 'name': 'color', 'type': 'string', 'altTypes': ['color'], 'expr': true },
     { 'name': 'opacity', 'type': 'number', 'expr': true},
     { 'name': 'resolve', 'type': 'enum', 'values': ['shared', 'independent'], 'default': 'independent' },
     { 'name': 'as', 'type': 'string', 'default': 'image' }
@@ -83,11 +105,11 @@ inherits(Heatmap, Transform, {
 function color_(color, _) {
   let f;
   if (isFunction(color)) {
-    f = obj => rgb(color(obj, _));
+    f = obj => toRgb(color(obj, _));
     f.dep = dependency(color);
   } else {
     // default to mid-grey
-    f = constant(rgb(color || '#888'));
+    f = constant(toRgb(color || '#888'));
   }
   return f;
 }
@@ -96,9 +118,14 @@ function color_(color, _) {
 function opacity_(opacity, _) {
   let f;
   if (isFunction(opacity)) {
-    f = obj => opacity(obj, _);
+    f = obj => {
+      const v = opacity(obj, _);
+      if (isObject(v)) error('Invalid heatmap opacity value.');
+      return v;
+    };
     f.dep = dependency(opacity);
   } else if (opacity) {
+    if (isObject(opacity)) error('Invalid heatmap opacity value.');
     f = constant(opacity);
   } else {
     // default to [0, max] opacity gradient
@@ -145,5 +172,5 @@ function toCanvas(grid, obj, color, opacity) {
   }
 
   ctx.putImageData(img, 0, 0);
-  return can;
+  return createCanvasHandle(can);
 }

@@ -1,12 +1,12 @@
 import {hasCornerRadius, rectangle} from '../../path/shapes.js';
-import {isFunction} from 'vega-util';
+import {isClipFunction} from '../clip.js';
 
 export default function(context, scene) {
   var clip = scene.clip;
 
   context.save();
 
-  if (isFunction(clip)) {
+  if (isClipFunction(clip)) {
     context.beginPath();
     clip(context);
     context.clip();

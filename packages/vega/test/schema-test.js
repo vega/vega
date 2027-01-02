@@ -44,3 +44,8 @@ tape('JSON schema recognizes invalid specifications', t => {
 
   t.end();
 });
+
+tape('JSON schema accepts a null projection clipAngle', t => {
+  t.ok(validate({projections: [{name: 'p', type: 'orthographic', clipAngle: null}]}));
+  t.end();
+});

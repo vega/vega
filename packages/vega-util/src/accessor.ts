@@ -1,3 +1,5 @@
+const ACCESSORS = new WeakSet<object>();
+
 export interface Accessor<T = unknown> {
   (obj: unknown, ...args: unknown[]): T;
   fields?: readonly string[];
@@ -5,10 +7,16 @@ export interface Accessor<T = unknown> {
 }
 
 export default function accessor<T = unknown>(fn: (obj: unknown, ...args: unknown[]) => T, fields?: readonly string[], name?: string): Accessor<T> {
-  return Object.assign(fn, {
+  const acc = Object.assign(fn, {
     fields: fields || [],
     fname: name
   });
+  ACCESSORS.add(acc);
+  return acc;
+}
+
+export function isAccessor(fn: unknown): fn is Accessor {
+  return typeof fn === 'function' && ACCESSORS.has(fn);
 }
 
 export function accessorName(fn: Accessor | null | undefined): string | null | undefined {

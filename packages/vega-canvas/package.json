@@ -1,6 +1,6 @@
 {
   "name": "vega-canvas",
-  "version": "2.0.0",
+  "version": "2.0.3",
   "description": "Canvas and Image utilities.",
   "keywords": [
     "vega",
@@ -24,6 +24,9 @@
   "homepage": "https://github.com/vega/vega/tree/main/packages/vega-canvas#readme",
   "bugs": {
     "url": "https://github.com/vega/vega/issues"
+  },
+  "dependencies": {
+    "vega-util": "^2.2.0"
   },
   "scripts": {
     "prebuild": "del-cli build",

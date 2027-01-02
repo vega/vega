@@ -1,8 +1,14 @@
 export {
   default as accessor,
   accessorName,
-  accessorFields
+  accessorFields,
+  isAccessor
 } from './accessor.js';
+
+export {
+  registerScale,
+  isRegisteredScale
+} from './registerScale.js';
 
 export {
   id,
@@ -14,8 +20,19 @@ export {
 } from './accessors.js';
 
 export {
-  DisallowedObjectProperties
+  DisallowedObjectProperties,
+  ExpressionScopeNames,
+  isReservedItemProperty
 } from './interpreter.js';
+
+export {isBlockedValue} from './getter.js';
+
+export {default as isPlainData} from './isPlainData.js';
+export {default as isPrototypeOrBuiltin} from './isPrototypeOrBuiltin.js';
+
+export {default as setProperty} from './setProperty.js';
+
+export {default as eventView, setEventExtension} from './eventView.js';
 
 export {
   default as logger,
@@ -49,6 +66,7 @@ export {
 } from './quarter.js';
 
 export {default as array} from './array.js';
+export {default as registerPackageInstance} from './registerPackageInstance.js';
 export {default as clampRange} from './clampRange.js';
 export {default as compare, ascending} from './compare.js';
 export {default as constant} from './constant.js';
@@ -61,6 +79,10 @@ export {default as fastmap} from './fastmap.js';
 export {default as field} from './field.js';
 export {default as flush} from './flush.js';
 export {default as hasOwnProperty} from './hasOwnProperty.js';
+export {
+  registerBlockedInternal,
+  isBlockedInternal
+} from './internals.js';
 export {default as inherits} from './inherits.js';
 export {default as inrange} from './inrange.js';
 export {isArray} from './isArray.js';

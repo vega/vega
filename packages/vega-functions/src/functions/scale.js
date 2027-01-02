@@ -7,33 +7,33 @@ export function bandspace(count, paddingInner, paddingOuter) {
 }
 
 export function bandwidth(name, group) {
-  const s = getScale(name, (group || this).context);
+  const s = getScale(name, group, this);
   return s && s.bandwidth ? s.bandwidth() : 0;
 }
 
 export function copy(name, group) {
-  const s = getScale(name, (group || this).context);
+  const s = getScale(name, group, this);
   return s ? s.copy() : undefined;
 }
 
 export function domain(name, group) {
-  const s = getScale(name, (group || this).context);
+  const s = getScale(name, group, this);
   return s ? s.domain() : [];
 }
 
 export function invert(name, range, group) {
-  const s = getScale(name, (group || this).context);
+  const s = getScale(name, group, this);
   return !s ? undefined
     : isArray(range) ? (s.invertRange || s.invert)(range)
     : (s.invert || s.invertExtent)(range);
 }
 
 export function range(name, group) {
-  const s = getScale(name, (group || this).context);
+  const s = getScale(name, group, this);
   return s && s.range ? s.range() : [];
 }
 
 export function scale(name, value, group) {
-  const s = getScale(name, (group || this).context);
+  const s = getScale(name, group, this);
   return s ? s(value) : undefined;
 }

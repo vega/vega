@@ -1,21 +1,19 @@
 import {adjustSpatial} from './util.js';
-import {hasOwnProperty, stringValue} from 'vega-util';
+import {ExpressionScopeNames, hasOwnProperty, stringValue} from 'vega-util';
+
+const EXPRESSION_ARGS = ['_', ...ExpressionScopeNames];
 
 function expression(ctx, args, code) {
   // wrap code in return statement if expression does not terminate
   if (!code.endsWith(';')) {
     code = 'return(' + code + ');';
   }
-  const fn = Function(...args.concat(code));
+  // Shadow unbound scope names with var instead of trailing parameters because
+  // callers pass extra arguments such as pulse.
+  const unbound = EXPRESSION_ARGS.filter(name => !args.includes(name));
+  const body = unbound.length ? `var ${unbound.join(',')};${code}` : code;
+  const fn = Function(...args, body);
   return ctx && ctx.functions ? fn.bind(ctx.functions) : fn;
-}
-
-// generate code for comparing a single field
-function _compare(u, v, lt, gt) {
-  return `((u = ${u}) < (v = ${v}) || u == null) && v != null ? ${lt}
-  : (u > v || v == null) && u != null ? ${gt}
-  : ((v = v instanceof Date ? +v : v), (u = u instanceof Date ? +u : u)) !== u && v === v ? ${lt}
-  : v !== v && u === u ? ${gt} : `;
 }
 
 export default {
@@ -58,37 +56,5 @@ export default {
     code += 'return m;';
 
     return expression(ctx, ['item', '_'], code);
-  },
-
-  /**
-   * Optimized code generators for access and comparison.
-   */
-  codegen: {
-    get(path) {
-      const ref = `[${path.map(stringValue).join('][')}]`;
-      const get = Function('_', `return _${ref};`);
-      get.path = ref;
-      return get;
-    },
-    comparator(fields, orders) {
-      let t;
-      const map = (f, i) => {
-        const o = orders[i];
-        let u, v;
-        if (f.path) {
-          u = `a${f.path}`;
-          v = `b${f.path}`;
-        } else {
-          (t = t || {})['f'+i] = f;
-          u = `this.f${i}(a)`;
-          v = `this.f${i}(b)`;
-        }
-        return _compare(u, v, -o, o);
-      };
-
-      const fn = Function('a', 'b', 'var u, v; return '
-        + fields.map(map).join('') + '0;');
-      return t ? fn.bind(t) : fn;
-    }
   }
 };

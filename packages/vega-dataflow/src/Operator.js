@@ -4,6 +4,8 @@ import {array, error, id, isArray} from 'vega-util';
 
 let OP_ID = 0;
 
+const OPERATORS = new WeakSet();
+
 const PULSE = 'pulse',
       NO_PARAMS = new Parameters();
 
@@ -29,6 +31,8 @@ const SKIP     = 1,
  * @see parameters
  */
 export default function Operator(init, update, params, react) {
+  if (this instanceof Operator) OPERATORS.add(this);
+
   this.id = ++OP_ID;
   this.value = init;
   this.stamp = -1;
@@ -42,6 +46,11 @@ export default function Operator(init, update, params, react) {
   if (params) this.parameters(params, react);
 }
 
+/** Checks Operator identity, not just prototype inheritance. */
+export function isOperator(value) {
+  return OPERATORS.has(value);
+}
+
 function flag(bit) {
   return function(state) {
     const f = this.flags;
@@ -52,6 +61,7 @@ function flag(bit) {
 }
 
 Operator.prototype = {
+  constructor: Operator,
 
   /**
    * Returns a list of target operators dependent on this operator.

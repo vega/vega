@@ -112,3 +112,11 @@ tape('utcInterval provides utc intervals for time units', t => {
 
   t.end();
 });
+
+tape('timeInterval and utcInterval ignore inherited prototype keys', t => {
+  for (const key of ['toString', 'constructor', 'hasOwnProperty', 'valueOf']) {
+    t.equal(vega.timeInterval(key), undefined, `timeInterval(${key}) is undefined`);
+    t.equal(vega.utcInterval(key), undefined, `utcInterval(${key}) is undefined`);
+  }
+  t.end();
+});

@@ -1,4 +1,4 @@
-import {Transform, ingest, tupleid} from 'vega-dataflow';
+import {SCENEGRAPH_ITEM, Transform, ingest, tupleid} from 'vega-dataflow';
 import {error, fastmap, inherits, isArray} from 'vega-util';
 
 /**
@@ -58,6 +58,8 @@ inherits(DataJoin, Transform, {
         }
       } else {
         x = item(t);
+        // Brand items at creation. Mark initializes them only later.
+        x[SCENEGRAPH_ITEM] = true;
         map.set(k, x);
         out.add.push(x);
       }

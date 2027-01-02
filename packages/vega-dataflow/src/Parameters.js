@@ -7,7 +7,7 @@ function checkOutputName(value) {
   if (!isString(value)) {
     error('Illegal property name.');
   }
-  if (DisallowedObjectProperties.has(value) || value === 'prototype') {
+  if (value !== 'constructor' && DisallowedObjectProperties.has(value)) {
     error('Illegal property: ' + value);
   }
 }
@@ -33,6 +33,8 @@ export default function Parameters() {
 }
 
 Parameters.prototype = {
+  constructor: Parameters,
+
   /**
    * Set a parameter value. If the parameter value changes, the parameter
    * will be recorded as modified.

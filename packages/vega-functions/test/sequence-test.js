@@ -50,6 +50,30 @@ tape('replace, split, regexp, and test guard RegExp arguments', t => {
   t.end();
 });
 
+tape('sequence functions ignore own properties on arrays and typed arrays', t => {
+  let called = 0;
+  const spy = () => { ++called; return 'called'; };
+  const overrides = { join: spy, indexOf: spy, lastIndexOf: spy, slice: spy, reverse: spy, sort: spy };
+  const arr = Object.assign([3, 1, 2], overrides);
+  const ta = Object.assign(new Float64Array([3, 1, 2]), overrides);
+
+  t.equal(join(arr, '-'), '3-1-2');
+  t.equal(indexof(arr, 1), 1);
+  t.equal(lastindexof(arr, 2), 2);
+  t.deepEqual(slice(arr, 1), [1, 2]);
+  t.deepEqual(reverse(arr), [2, 1, 3]);
+  t.deepEqual(sort(arr), [1, 2, 3]);
+
+  t.equal(join(ta, '-'), '3-1-2');
+  t.equal(indexof(ta, 1), 1);
+  t.equal(lastindexof(ta, 2), 2);
+  t.deepEqual(Array.from(slice(ta, 1)), [1, 2]);
+  t.deepEqual(Array.from(reverse(ta)), [2, 1, 3]);
+  t.deepEqual(Array.from(sort(ta)), [1, 2, 3]);
+  t.equal(called, 0);
+  t.end();
+});
+
 tape('reverse reverses an array', t => {
   t.deepEqual(reverse([1, 2, 3]), [1, 2, 3].reverse());
   t.throws(() => reverse({reverse: v => v + 1}));

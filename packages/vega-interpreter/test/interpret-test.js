@@ -239,6 +239,46 @@ tape('Interpreter guards RegExp functions', t => {
   t.end();
 });
 
+tape('Interpreter sequence functions ignore own properties on arrays and non-arrays', t => {
+  const run = (expr, datum) => interpret(vega.parseExpression(expr), {}, {}, datum);
+  let called = 0;
+  const spy = () => { ++called; return 'called'; };
+  const overrides = { join: spy, indexOf: spy, lastIndexOf: spy, slice: spy, reverse: spy, sort: spy };
+  const datum = { arr: Object.assign([3, 1, 2], overrides), fake: overrides };
+
+  t.equal(run('join(datum.arr, "-")', datum), '3-1-2');
+  t.equal(run('indexof(datum.arr, 1)', datum), 1);
+  t.equal(run('lastindexof(datum.arr, 2)', datum), 2);
+  t.deepEqual(run('slice(datum.arr, 1)', datum), [1, 2]);
+  t.deepEqual(run('reverse(datum.arr)', datum), [2, 1, 3]);
+  t.deepEqual(run('sort(datum.arr)', datum), [1, 2, 3]);
+
+  for (const expr of [
+    'join(datum.fake, "-")', 'indexof(datum.fake, 1)', 'lastindexof(datum.fake, 1)',
+    'slice(datum.fake, 0)', 'reverse(datum.fake)', 'sort(datum.fake)'
+  ]) t.throws(() => run(expr, datum));
+
+  t.equal(called, 0);
+  t.end();
+});
+
+tape('View ignores own sequence properties set on array tuples in both expression modes', async t => {
+  for (const mode of ['codegen', 'interp']) {
+    let called = 0;
+    const env = { fn: () => { ++called; return env.fn; } };
+    for (const [m1, f1, m2, f2] of [['join', 'join', 'indexOf', 'indexof'], ['slice', 'slice', 'lastIndexOf', 'lastindexof']]) {
+      const {view} = await runSpec(specWith([
+        {type: 'formula', as: m1, expr: 'env.fn'},
+        {type: 'formula', as: m2, expr: `${f1}(datum, "x")`},
+        {type: 'formula', as: 'out', expr: `${f2}(datum, 0)`}
+      ], { values: [[0]], signals: [{name: 'env', value: env}] }), mode);
+      view.finalize();
+    }
+    t.equal(called, 0, `${mode}: own sequence methods on array tuples are not invoked`);
+  }
+  t.end();
+});
+
 tape('View rejects forged RegExp passed to test() in both expression modes', async t => {
   const spec = {
     data: [{ name: 'src', values: [] }],
@@ -255,5 +295,70 @@ tape('View rejects forged RegExp passed to test() in both expression modes', asy
     view.finalize();
     t.equal(called, 0, `${mode}: forged RegExp exec is never invoked`);
   }
+  t.end();
+});
+
+tape('Interpreter ignores Object.prototype methods and non-function context lookups', t => {
+  const fnCtx = Object.create({ customFn: x => x + 1 });
+  fnCtx.context = { internal: true };
+
+  for (const name of [
+    'toString', '_toString', 'valueOf', 'constructor',
+    'hasOwnProperty', 'context'
+  ]) {
+    t.throws(
+      () => interpret({
+        type: 'CallExpression',
+        callee: { type: 'Identifier', name },
+        arguments: []
+      }, fnCtx, {}, {}, {}, {}),
+      /Unrecognized function/,
+      `rejects CallExpression ${name}`
+    );
+  }
+
+  t.equal(
+    interpret({
+      type: 'CallExpression',
+      callee: { type: 'Identifier', name: 'customFn' },
+      arguments: [{ type: 'Literal', value: 41 }]
+    }, fnCtx, {}, {}, {}, {}),
+    42,
+    'allows expression functions on fn context'
+  );
+
+  t.equal(interpret({type: 'Identifier', name: 'constructor'}, fnCtx, {}, {}, {}, {}), undefined);
+  t.equal(interpret({type: 'Identifier', name: 'toString'}, fnCtx, {}, {}, {}, {}), undefined);
+  t.ok(Number.isNaN(interpret({type: 'Identifier', name: 'NaN'}, fnCtx, {}, {}, {}, {})));
+
+  t.throws(() => interpret({type: 'toString'}, fnCtx, {}, {}, {}, {}), /Unsupported AST node/);
+  t.throws(() => interpret({
+    type: 'BinaryExpression', operator: 'toString',
+    left: {type: 'Literal', value: 1}, right: {type: 'Literal', value: 2}
+  }, fnCtx, {}, {}, {}, {}), /Unsupported operator/);
+  t.throws(() => interpret({
+    type: 'UnaryExpression', operator: 'constructor',
+    argument: {type: 'Literal', value: 1}
+  }, fnCtx, {}, {}, {}, {}), /Unsupported operator/);
+  t.throws(() => interpret({
+    type: 'LogicalExpression', operator: '??',
+    left: {type: 'Literal', value: 1}, right: {type: 'Literal', value: 2}
+  }, fnCtx, {}, {}, {}, {}), /Unsupported operator/);
+  t.throws(() => interpret({
+    type: 'CallExpression', callee: null, arguments: []
+  }, fnCtx, {}, {}, {}, {}), /Unrecognized function/);
+  let startsWithCalled = 0;
+  t.throws(() => interpret({
+    type: 'CallExpression',
+    callee: {type: 'Identifier', name: {startsWith: () => { ++startsWithCalled; return false; }}},
+    arguments: []
+  }, fnCtx, {}, {}, {}, {}), /Unrecognized function/);
+  t.equal(startsWithCalled, 0);
+  t.throws(() => interpret({
+    type: 'CallExpression',
+    callee: {type: 'Identifier', name: 123},
+    arguments: []
+  }, fnCtx, {}, {}, {}, {}), /Unrecognized function/);
+
   t.end();
 });

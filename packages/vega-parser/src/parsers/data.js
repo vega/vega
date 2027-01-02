@@ -1,7 +1,8 @@
 import parseTransform from './transform.js';
 import parseTrigger from './trigger.js';
 import {Collect, Load, Relay, Sieve} from '../transforms.js';
-import {hasSignal, isSignal, ref} from '../util.js';
+import {ingestDirective, ref, requestDirective} from '../directives.js';
+import {hasSignal, isSignal} from '../util.js';
 import {array} from 'vega-util';
 
 export default function parseData(data, scope) {
@@ -40,10 +41,7 @@ function analyze(data, scope, ops) {
       output.push(source = collect());
     } else {
       // otherwise, ingest upon dataflow init
-      output.push(source = collect({
-        $ingest: data.values,
-        $format: data.format
-      }));
+      output.push(source = collect(ingestDirective(data.values, data.format)));
     }
   } else if (data.url) {
     // load data from external source
@@ -53,10 +51,7 @@ function analyze(data, scope, ops) {
       output.push(source = collect());
     } else {
       // otherwise, request load upon dataflow init
-      output.push(source = collect({
-        $request: data.url,
-        $format: data.format
-      }));
+      output.push(source = collect(requestDirective(data.url, data.format)));
     }
   } else if (data.source) {
     // derives from one or more other data sets

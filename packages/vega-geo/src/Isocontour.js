@@ -1,6 +1,6 @@
 import {max} from 'd3-array';
 import {Transform, ingest, rederive} from 'vega-dataflow';
-import {identity, inherits, isArray, isFunction, isNumber} from 'vega-util';
+import {error, identity, inherits, isArray, isFunction, isNumber} from 'vega-util';
 import contours from './util/contours.js';
 import quantize from './util/quantize.js';
 
@@ -47,7 +47,7 @@ Isocontour.Definition = {
     { 'name': 'resolve', 'type': 'enum', 'values': ['shared', 'independent'], 'default': 'independent' },
     { 'name': 'zero', 'type': 'boolean', 'default': true },
     { 'name': 'smooth', 'type': 'boolean', 'default': true },
-    { 'name': 'scale', 'type': 'number', 'expr': true },
+    { 'name': 'scale', 'type': 'number', 'allowArray': true, 'expr': true },
     { 'name': 'translate', 'type': 'number', 'array': true, 'expr': true },
     { 'name': 'as', 'type': 'string', 'null': true, 'default': 'contour' }
   ]
@@ -99,10 +99,13 @@ function levels(values, f, _) {
 }
 
 function transformPaths(paths, grid, datum, _) {
-  let s = _.scale || grid.scale,
-      t = _.translate || grid.translate;
-  if (isFunction(s)) s = s(datum, _);
-  if (isFunction(t)) t = t(datum, _);
+  let s = _.scale,
+      t = _.translate;
+  s = isFunction(s) ? s(datum, _) : (s || grid.scale);
+  t = isFunction(t) ? t(datum, _) : (t || grid.translate);
+  if (isFunction(s) || isFunction(t)) {
+    error('Invalid grid transform parameter.');
+  }
   if ((s === 1 || s == null) && !t) return;
 
   const sx = (isNumber(s) ? s : s[0]) || 1,

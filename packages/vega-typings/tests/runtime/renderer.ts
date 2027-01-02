@@ -4,6 +4,7 @@ import {
   Renderers,
   Scene,
   SceneGroup,
+  SceneInternals,
   SceneItem,
   SceneLegendItem,
   SceneLine,
@@ -20,7 +21,7 @@ type SceneRenderer = (scene: Scene) => void;
 const group: SceneRenderer = (outerScene: Scene) => {
   sceneVisit(outerScene, sceneGroupOrItem => {
     const group = sceneGroupOrItem as SceneGroup;
-    group.context.background;
+    SceneInternals.groupContext(group);
     group.items.length;
     group.height;
     group.width;
@@ -28,6 +29,14 @@ const group: SceneRenderer = (outerScene: Scene) => {
       const innerScene = item as Scene;
       rootRenderer(innerScene);
     });
+  });
+};
+
+const image: SceneRenderer = (scene: Scene) => {
+  sceneVisit(scene, sceneGroupOrItem => {
+    const item = sceneGroupOrItem as SceneItem;
+    SceneInternals.loadedImage(item);
+    SceneInternals.svgNode(item);
   });
 };
 
@@ -91,6 +100,7 @@ const text: SceneRenderer = (scene: Scene) => {
 
 const sceneRenderers: { [id: string]: SceneRenderer } = {
   group,
+  image,
   legend,
   rect,
   rule,
@@ -102,6 +112,8 @@ const rootRenderer: SceneRenderer = (scene: Scene) => {
   scene.clip;
   scene.interactive;
   scene.items.length;
+  SceneInternals.markSource(scene);
+  SceneInternals.svgNode(scene);
   const renderer = sceneRenderers[scene.marktype];
   scene.name;
   scene.role;

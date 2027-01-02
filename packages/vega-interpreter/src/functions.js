@@ -1,6 +1,8 @@
-import { ascending, error, isFunction, isString } from 'vega-util';
+import { ascending, error, isArray, isFunction, isString } from 'vega-util';
 
-const slice = Array.prototype.slice;
+const ArrayProto = Array.prototype;
+const StringProto = String.prototype;
+const TypedArrayProto = Object.getPrototypeOf(Uint8Array.prototype);
 const regexpExec = RegExp.prototype.exec;
 const regexpSource = Object.getOwnPropertyDescriptor(RegExp.prototype, 'source').get;
 
@@ -20,10 +22,15 @@ function assertRegExp(v, name) {
   return v;
 }
 
-const apply = (m, args, cast) => {
-  const obj = cast ? cast(args[0]) : args[0];
-  return obj[m].apply(obj, slice.call(args, 1));
-};
+function arrayProto(seq) {
+  if (isArray(seq)) return ArrayProto;
+  if (ArrayBuffer.isView(seq) && !(seq instanceof DataView)) return TypedArrayProto;
+  error('Expected an array or typed array argument.');
+}
+
+function sequenceProto(seq) {
+  return isString(seq) ? StringProto : arrayProto(seq);
+}
 
 const datetime = (yearOrTimestring, m = 0, d = 1, H = 0, M = 0, S = 0, ms = 0) =>
    isString(yearOrTimestring)
@@ -80,19 +87,25 @@ export default {
 
   // sequence functions
   length:       x => x.length,
-  join:         function() { return apply('join', arguments); },
-  indexof:      function() { return apply('indexOf', arguments); },
-  lastindexof:  function() { return apply('lastIndexOf', arguments); },
-  slice:        function() { return apply('slice', arguments); },
-  reverse:      x => x.slice().reverse(),
-  sort:         x => x.slice().sort(ascending),
+  join:         (seq, ...args) => arrayProto(seq).join.apply(seq, args),
+  indexof:      (seq, ...args) => sequenceProto(seq).indexOf.apply(seq, args),
+  lastindexof:  (seq, ...args) => sequenceProto(seq).lastIndexOf.apply(seq, args),
+  slice:        (seq, ...args) => sequenceProto(seq).slice.apply(seq, args),
+  reverse:      seq => {
+    const proto = arrayProto(seq);
+    return proto.reverse.call(proto.slice.call(seq));
+  },
+  sort:         seq => {
+    const proto = arrayProto(seq);
+    return proto.sort.call(proto.slice.call(seq), ascending);
+  },
 
   // string functions
   parseFloat:   parseFloat,
   parseInt:     parseInt,
   upper:        x => String(x).toUpperCase(),
   lower:        x => String(x).toLowerCase(),
-  substring:    function() { return apply('substring', arguments, String); },
+  substring:    (s, ...args) => StringProto.substring.apply(String(s), args),
   split:        (str, sep, limit) => String(str).split(
     // clone RegExp to ignore own properties
     sep === undefined || isString(sep) ? sep : new RegExp(assertRegExp(sep, 'split')),
