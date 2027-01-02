@@ -44,12 +44,19 @@ scale1.type; // 'ordinal'
 var scale2 = ordinal().range(vega.scheme('category20'));
 ```
 
-```js
-var seq = vega.scale('sequential');
+For a Viridis ramp, use `sequential-linear` for linear spacing or
+`sequential-log` for logarithmic spacing. A log domain must stay on one side of zero.
 
-// sequential scale, using the plasma color palette
-var scale1 = seq().interpolator(vega.scheme('plasma'));
-scale1.type; // 'sequential'
+```js
+import {scale, scheme} from 'vega-scale';
+
+const viridis = scheme('viridis');
+const domain = [1, 100];
+const linearColor = scale('sequential-linear')().domain(domain).interpolator(viridis);
+const logColor = scale('sequential-log')().domain(domain).interpolator(viridis);
+
+linearColor(10); // 'rgb(72, 34, 115)'
+logColor(10);    // 'rgb(33, 145, 141)'
 ```
 
 <a name="scheme" href="#scheme">#</a>
