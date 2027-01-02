@@ -16,6 +16,7 @@ export const MouseOutEvent = 'mouseout';
 export const MouseOverEvent = 'mouseover';
 export const ClickEvent = 'click';
 export const DoubleClickEvent = 'dblclick';
+export const ContextMenuEvent = 'contextmenu';
 export const WheelEvent = 'wheel';
 export const MouseWheelEvent = 'mousewheel';
 export const TouchStartEvent = 'touchstart';
@@ -41,6 +42,7 @@ export const Events = [
   MouseOverEvent,
   ClickEvent,
   DoubleClickEvent,
+  ContextMenuEvent,
   WheelEvent,
   MouseWheelEvent,
   TouchStartEvent,

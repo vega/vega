@@ -33,6 +33,7 @@ An event stream definition can be specified in multiple ways:
 The supported DOM event types for mark items are:
 
 - [`click`](https://developer.mozilla.org/en-US/docs/Web/Events/click)
+- [`contextmenu`](https://developer.mozilla.org/en-US/docs/Web/Events/contextmenu)
 - [`dblclick`](https://developer.mozilla.org/en-US/docs/Web/Events/dblclick)
 - [`dragenter`](https://developer.mozilla.org/en-US/docs/Web/Events/dragenter)
 - [`dragleave`](https://developer.mozilla.org/en-US/docs/Web/Events/dragleave)
