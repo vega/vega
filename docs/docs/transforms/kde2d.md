@@ -4,7 +4,7 @@ title: KDE2D Transform
 permalink: /docs/transforms/kde2d/index.html
 ---
 
-The **kde2d** transform {% include tag ver="5.8" %} performs two-dimensional [kernel density estimation](https://en.wikipedia.org/wiki/Kernel_density_estimation) over an input data stream and returns the results as one or more raster grids (matrices) of density estimates. The output raster grids can be used downstream to create [isocontour](../isocontour) or [heatmap](../heatmap) visualizations. For a complete example, see the [contour plot example visualization](../../../examples/contour-plot/).
+The **kde2d** transform {% include tag ver="5.8" %} performs two-dimensional [kernel density estimation](https://en.wikipedia.org/wiki/Kernel_density_estimation) over an input data stream and returns the results as one or more raster grids (matrices) of density estimates. The output [raster grids](../../data/#raster-grids) can be used downstream to create [isocontour](../isocontour) or [heatmap](../heatmap) visualizations. For a complete example, see the [contour plot example visualization](../../../examples/contour-plot/).
 
 ## Transform Parameters
 
