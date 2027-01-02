@@ -44,21 +44,19 @@ scale1.type; // 'ordinal'
 var scale2 = ordinal().range(vega.scheme('category20'));
 ```
 
-To map numbers to a continuous color scheme, use a sequential scale. The
-`sequential` and `sequential-linear` constructors map the domain linearly.
-For logarithmic spacing, use `sequential-log` with an entirely positive or
-entirely negative domain. Other transforms are available as `sequential-pow`,
-`sequential-sqrt`, and `sequential-symlog`.
+For a Viridis ramp, use `sequential-linear` for linear spacing or
+`sequential-log` for logarithmic spacing. A log domain must stay on one side of zero.
 
 ```js
 import {scale, scheme} from 'vega-scale';
 
 const viridis = scheme('viridis');
-const linearColor = scale('sequential-linear')().domain([1, 100]).interpolator(viridis);
-const logColor = scale('sequential-log')().domain([1, 100]).interpolator(viridis);
+const domain = [1, 100];
+const linearColor = scale('sequential-linear')().domain(domain).interpolator(viridis);
+const logColor = scale('sequential-log')().domain(domain).interpolator(viridis);
 
-linearColor(50.5); // viridis(0.5): the arithmetic midpoint
-logColor(10);      // viridis(0.5): the geometric midpoint
+linearColor(10); // 'rgb(72, 34, 115)'
+logColor(10);    // 'rgb(33, 145, 141)'
 ```
 
 <a name="scheme" href="#scheme">#</a>
