@@ -28,13 +28,13 @@ for (const result of sameSignature('[start, end] > [enter, leave] > panel:activa
 
 // @ts-expect-error The selector must be a string.
 parseSelector({type: 'click'});
-// @ts-expect-error The top-level selector must also be a string.
+// @ts-expect-error The selector must be a string.
 parseVegaSelector({type: 'click'});
 // @ts-expect-error A default source must be a string or null.
 parseSelector('click', 123);
 // @ts-expect-error A custom mark map must be an object or null.
 parseSelector('click', undefined, 'rect');
-// @ts-expect-error The direct package returns concrete results.
+// @ts-expect-error Parsed streams have no unknownField property.
 parseSelector('click')[0].unknownField;
-// @ts-expect-error The top-level export returns concrete results too.
+// @ts-expect-error Parsed streams have no unknownField property.
 parseVegaSelector('click')[0].unknownField;

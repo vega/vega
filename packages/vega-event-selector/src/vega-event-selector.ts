@@ -28,15 +28,15 @@ const VIEW    = 'view',
 type Between = [SelectorStream, SelectorStream];
 type StreamWithBetween = SelectorStream & {between: Between};
 
-/** A parsed event with an optional `between` pair. */
+/** An event stream parsed from a selector. */
 interface EventStream {
-  /** The source named in the selector, or the default source if omitted. */
+  /** Explicit source or the default supplied to the parser. */
   source: string;
-  /** The parsed event name with the trailing `!` modifier removed, if present. */
+  /** Event name with a trailing `!` removed. */
   type: string;
-  /** The mark name from an `@name:` prefix. */
+  /** Mark name from an `@name:` prefix. */
   markname?: string;
-  /** The mark type from a prefix recognized by the mark map. */
+  /** Mark type recognized by the mark map. */
   marktype?: string;
   /** Set to `true` by a trailing `!` on the event name. */
   consume?: true;
@@ -46,29 +46,32 @@ interface EventStream {
   throttle?: number;
   /** Debounce interval in milliseconds. */
   debounce?: number;
-  /** The start and end streams that bound when this event is captured. */
+  /** Start and end streams for capturing events. */
   between?: Between;
 }
 
-/** A wrapper added when a `between` selector encloses a stream that already has a `between` pair. */
+/** A nested between selector, such as `[a, b] > [c, d] > e`. */
 interface BetweenStream {
   between: Between;
   stream: StreamWithBetween;
 }
 
-/** A stream produced by `parseSelector`. Use `'stream' in result` to identify a nested wrapper. */
+/**
+ * A parsed event stream or nested between selector.
+ * Use `'stream' in result` to distinguish a nested selector.
+ */
 export type SelectorStream = EventStream | BetweenStream;
 
 let DEFAULT_SOURCE: string,
     MARKS: object;
 
 /**
- * Parse a Vega event selector string into event streams.
+ * Parse an event selector string.
  *
  * @param selector - A selector or a comma-separated list of selectors.
- * @param source - The default event source, which falls back to `view`.
- * @param marks - An optional replacement for the built-in mark map. Keys with truthy values are recognized as mark types.
- * @returns The parsed streams in selector order.
+ * @param source - Default event source. Defaults to `view`.
+ * @param marks - Replaces the built-in mark map. Keys with truthy values are mark types.
+ * @returns An array of event streams in selector order.
  */
 function eventSelector(
   selector: string,
