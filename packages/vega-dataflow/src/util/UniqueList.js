@@ -17,7 +17,7 @@ export default function UniqueList(idFunc) {
   list.remove = _ => {
     const id = $(_);
     if (ids[id]) {
-      ids[id] = 0;
+      delete ids[id];
       const idx = list.indexOf(_);
       if (idx >= 0) list.splice(idx, 1);
     }
