@@ -118,7 +118,7 @@
             {"force": "center", "x": {"signal": "cx"}, "y": {"signal": "cy"}},
             {"force": "collide", "radius": {"signal": "nodeRadius"}},
             {"force": "nbody", "strength": {"signal": "nodeCharge"}},
-            {"force": "link", "links": "link-data", "distance": {"signal": "linkDistance"}}
+            {"force": "link", "links": "link-data", "id": "datum.index", "distance": {"signal": "linkDistance"}}
           ]
         }
       ]
