@@ -1,5 +1,5 @@
 import {Transform, ingest} from 'vega-dataflow';
-import {array, inherits} from 'vega-util';
+import {array, error, inherits, isArray, isFunction, isObject, isString} from 'vega-util';
 
 /**
  * Load and parse data from an external source. Marshalls parameter
@@ -25,10 +25,20 @@ inherits(Load, Transform, {
 
     if (stop(_)) return pulse.StopPropagation;
 
+    if (_.format != null && !isString(_.format) && (!isObject(_.format) || isFunction(_.format))) {
+      error('Load format must be an object or string.');
+    }
+
     if (_.values) {
       // parse and ingest values, return output pulse
       return output(this, pulse, df.parse(_.values, _.format));
-    } else if (_.async) {
+    }
+
+    if (_.url != null && !isString(_.url)) {
+      error('Load url must be a string.');
+    }
+
+    if (_.async) {
       // return promise for non-blocking async loading
       const p = df.request(_.url, _.format).then(res => {
         this._pending = array(res.data);
@@ -50,6 +60,9 @@ function stop(_) {
 }
 
 function output(op, pulse, data) {
+  if (!isArray(data)) {
+    error('Loaded data must be an array.');
+  }
   data.forEach(ingest);
   const out = pulse.fork(pulse.NO_FIELDS & pulse.NO_SOURCE);
   out.rem = op.value;

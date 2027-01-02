@@ -1,6 +1,6 @@
 import {canvas} from 'vega-canvas';
 import {rederive} from 'vega-dataflow';
-import {Marks} from 'vega-scenegraph';
+import {Marks, copyLoadedImage} from 'vega-scenegraph';
 
 // bit mask for getting first 2 bytes of alpha value
 const ALPHA_MASK = 0xff000000;
@@ -81,6 +81,7 @@ function draw(context, items, interior) {
  */
 function prepare(source) {
   const item = rederive(source, {});
+  copyLoadedImage(item, source);
 
   if (
     (item.stroke && item.strokeOpacity !== 0) ||

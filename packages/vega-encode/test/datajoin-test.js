@@ -1,8 +1,10 @@
 import tape from 'tape';
 import { field, truthy } from 'vega-util';
-import { Dataflow, changeset } from 'vega-dataflow';
+import { Dataflow, SCENEGRAPH_ITEM, changeset, tupleid } from 'vega-dataflow';
 import { collect as Collect } from 'vega-transforms';
 import { datajoin as DataJoin } from '../index.js';
+
+const isItem = value => value[SCENEGRAPH_ITEM];
 
 tape('DataJoin joins tuples and items', t => {
   const data = [
@@ -58,6 +60,20 @@ tape('DataJoin joins tuples and items', t => {
   t.equal(dj.pulse.mod.length, 1);
   t.equal(dj.pulse.mod[0].datum, data[1]);
 
+  t.end();
+});
+
+tape('DataJoin flags its items', t => {
+  const df = new Dataflow(),
+        c = df.add(Collect),
+        j = df.add(DataJoin, {pulse: c}),
+        g = df.add(DataJoin, {pulse: c, item: () => ({})});
+  df.pulse(c, changeset().insert([{x: 1}])).run();
+  t.ok(isItem(j.pulse.add[0]));
+  t.ok(tupleid(j.pulse.add[0]));
+  t.ok(isItem(g.pulse.add[0]));
+  t.notOk(tupleid(g.pulse.add[0]), 'custom item generators retain their ingestion behavior');
+  t.notOk(isItem(c.value[0]));
   t.end();
 });
 

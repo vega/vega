@@ -1,15 +1,16 @@
 import Renderer from './Renderer.js';
+import {SVGNode} from './internals.js';
 import {gradientRef, isGradient, patternPrefix} from './Gradient.js';
 import marks from './marks/index.js';
 import {ariaItemAttributes, ariaMarkAttributes} from './util/aria.js';
 import {cssClass, domChild, domClear, domCreate} from './util/dom.js';
-import {serializeXML} from './util/markup.js';
+import {serializeXML, svgValue} from './util/markup.js';
 import {fontFamily, fontSize, lineHeight, textLines, textValue} from './util/text.js';
 import {visit} from './util/visit.js';
 import clip from './util/svg/clip.js';
 import metadata from './util/svg/metadata.js';
 import {rootAttributes, stylesAttr, stylesCss} from './util/svg/styles.js';
-import {isArray} from 'vega-util';
+import {hasOwnProperty, isArray} from 'vega-util';
 
 const RootIndex = 0,
       xmlns = 'http://www.w3.org/2000/xmlns/',
@@ -71,7 +72,7 @@ export default class SVGRenderer extends Renderer {
    */
   background(bgcolor) {
     if (arguments.length && this._svg) {
-      this._svg.style.setProperty('background-color', bgcolor);
+      this._svg.style.setProperty('background-color', svgValue(bgcolor) ?? '');
     }
     return super.background(...arguments);
   }
@@ -180,8 +181,8 @@ export default class SVGRenderer extends Renderer {
    */
   isDirty(item) {
     return this._dirtyAll
-      || !item._svg
-      || !item._svg.ownerSVGElement
+      || !item[SVGNode]
+      || !item[SVGNode].ownerSVGElement
       || item.dirty === this._dirtyID;
   }
 
@@ -218,26 +219,26 @@ export default class SVGRenderer extends Renderer {
         if (mdef.nested && mark.items.length) {
           // if nested mark with remaining points, update instead
           o = mark.items[0];
-          if (o._svg) this._update(mdef, o._svg, o);
-        } else if (item._svg) {
+          if (o[SVGNode]) this._update(mdef, o[SVGNode], o);
+        } else if (item[SVGNode]) {
           // otherwise remove from DOM
-          o = item._svg.parentNode;
-          if (o) o.removeChild(item._svg);
+          o = item[SVGNode].parentNode;
+          if (o) o.removeChild(item[SVGNode]);
         }
-        item._svg = null;
+        item[SVGNode] = null;
         continue;
       }
 
       item = (mdef.nested ? mark.items[0] : item);
       if (item._update === id) continue; // already visited
 
-      if (!item._svg || !item._svg.ownerSVGElement) {
+      if (!item[SVGNode] || !item[SVGNode].ownerSVGElement) {
         // ENTER
         this._dirtyAll = false;
         dirtyParents(item, id);
       } else {
         // IN-PLACE UPDATE
-        this._update(mdef, item._svg, item);
+        this._update(mdef, item[SVGNode], item);
       }
       item._update = id;
     }
@@ -256,7 +257,7 @@ export default class SVGRenderer extends Renderer {
    */
   mark(el, scene, prev, markTypes) {
     if (!this.isDirty(scene)) {
-      return scene._svg;
+      return scene[SVGNode];
     }
 
     const svg = this._svg,
@@ -268,14 +269,13 @@ export default class SVGRenderer extends Renderer {
     const parent = bind(scene, el, prev, 'g', svg);
     if (markType !== 'group' && markTypes != null && !markTypes.includes(markType)) {
       domClear(parent, 0);
-      return scene._svg;
+      return scene[SVGNode];
     }
 
     parent.setAttribute('class', cssClass(scene));
 
     // apply aria attributes to parent container element
-    const aria = ariaMarkAttributes(scene);
-    for (const key in aria) setAttribute(parent, key, aria[key]);
+    setAttributes(parent, ariaMarkAttributes(scene));
 
     if (!isGroup) {
       setAttribute(parent, 'pointer-events', events);
@@ -349,14 +349,10 @@ export default class SVGRenderer extends Renderer {
       if (value === values[prop]) continue;
 
       const name = stylesAttr[prop];
-      if (value == null) {
-        el.removeAttribute(name);
-      } else {
-        if (isGradient(value)) {
-          value = gradientRef(value, this._defs.gradient, href());
-        }
-        el.setAttribute(name, value + '');
+      if (isGradient(value)) {
+        value = gradientRef(value, this._defs.gradient, href());
       }
+      setAttribute(el, name, value);
 
       values[prop] = value;
     }
@@ -401,8 +397,8 @@ export default class SVGRenderer extends Renderer {
    */
   _clearDefs() {
     const def = this._defs;
-    def.gradient = {};
-    def.clipping = {};
+    def.gradient = Object.create(null);
+    def.clipping = Object.create(null);
   }
 }
 
@@ -510,17 +506,17 @@ function recurse(renderer, el, group, markTypes) {
 // Bind a scenegraph item to an SVG DOM element.
 // Create new SVG elements as needed.
 function bind(item, el, sibling, tag, svg) {
-  let node = item._svg, doc;
+  let node = item[SVGNode], doc;
 
   // create a new dom node if needed
   if (!node) {
     doc = el.ownerDocument;
     node = domCreate(doc, tag, svgns);
-    item._svg = node;
+    item[SVGNode] = node;
 
     if (item.mark) {
       node.__data__ = item;
-      node.__values__ = {fill: 'default'};
+      node.__values__ = Object.assign(Object.create(null), {fill: 'default'});
 
       // if group, create background, content, and foreground elements
       if (tag === 'g') {
@@ -535,7 +531,7 @@ function bind(item, el, sibling, tag, svg) {
         const fg = domCreate(doc, 'path', svgns);
         node.appendChild(fg);
         fg.__data__ = item;
-        fg.__values__ = {fill: 'default'};
+        fg.__values__ = Object.assign(Object.create(null), {fill: 'default'});
       }
     }
   }
@@ -669,10 +665,11 @@ function emit(name, value, ns) {
 
 function setStyle(el, name, value) {
   if (value !== values[name]) {
-    if (value == null) {
+    const str = svgValue(value);
+    if (str === null) {
       el.style.removeProperty(name);
     } else {
-      el.style.setProperty(name, value + '');
+      el.style.setProperty(name, str);
     }
     values[name] = value;
   }
@@ -680,14 +677,17 @@ function setStyle(el, name, value) {
 
 function setAttributes(el, attrs) {
   for (const key in attrs) {
-    setAttribute(el, key, attrs[key]);
+    if (hasOwnProperty(attrs, key)) {
+      setAttribute(el, key, attrs[key]);
+    }
   }
 }
 
 function setAttribute(el, name, value) {
-  if (value != null) {
+  const str = svgValue(value);
+  if (str !== null) {
     // if value is provided, update DOM attribute
-    el.setAttribute(name, value);
+    el.setAttribute(name, str);
   } else {
     // else remove DOM attribute
     el.removeAttribute(name);
@@ -695,9 +695,10 @@ function setAttribute(el, name, value) {
 }
 
 function setAttributeNS(el, name, value, ns) {
-  if (value != null) {
+  const str = svgValue(value);
+  if (str !== null) {
     // if value is provided, update DOM attribute
-    el.setAttributeNS(ns, name, value);
+    el.setAttributeNS(ns, name, str);
   } else {
     // else remove DOM attribute
     el.removeAttributeNS(ns, name);

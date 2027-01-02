@@ -1,5 +1,6 @@
+import {isBitmaps} from './Bitmaps.js';
 import {Transform} from 'vega-dataflow';
-import {inherits} from 'vega-util';
+import {error, inherits} from 'vega-util';
 
 /**
  * Selectively filters tuples by resolving against a filter bitmap.
@@ -28,8 +29,13 @@ ResolveFilter.Definition = {
 inherits(ResolveFilter, Transform, {
   transform(_, pulse) {
     const ignore = ~(_.ignore || 0), // bit mask where zeros -> dims to ignore
-          bitmap = _.filter,
-          mask = bitmap.mask;
+          bitmap = _.filter;
+
+    if (!isBitmaps(bitmap)) {
+      error('ResolveFilter filter must be a CrossFilter bitmap.');
+    }
+
+    const mask = bitmap.mask;
 
     // exit early if no relevant filter changes
     if ((mask & ignore) === 0) return pulse.StopPropagation;

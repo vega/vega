@@ -1,5 +1,5 @@
 import {Transform, ingest} from 'vega-dataflow';
-import {accessorName, error, inherits} from 'vega-util';
+import {accessorName, error, hasOwnProperty, inherits, setProperty} from 'vega-util';
 import {max, mean, median, min} from 'd3-array';
 
 const Methods = {
@@ -52,7 +52,7 @@ Impute.Definition = {
 function getValue(_) {
   var m = _.method || Methods.value, v;
 
-  if (Methods[m] == null) {
+  if (!hasOwnProperty(Methods, m)) {
     error('Unrecognized imputation method: ' + m);
   } else if (m === Methods.value) {
     v = _.value !== undefined ? _.value : 0;
@@ -92,9 +92,9 @@ inherits(Impute, Transform, {
         kVal = groups.domain[j];
 
         t = {_impute: true};
-        for (i=0, n=gVals.length; i<n; ++i) t[gNames[i]] = gVals[i];
-        t[kName] = kVal;
-        t[fName] = Number.isNaN(value) ? (value = impute(group, field)) : value;
+        for (i=0, n=gVals.length; i<n; ++i) setProperty(t, gNames[i], gVals[i]);
+        setProperty(t, kName, kVal);
+        setProperty(t, fName, Number.isNaN(value) ? (value = impute(group, field)) : value);
 
         curr.push(ingest(t));
       }
@@ -113,8 +113,9 @@ function partition(data, groupby, key, keyvals) {
   var get = f => f(t),
       groups = [],
       domain = keyvals ? keyvals.slice() : [],
-      kMap = {},
-      gMap = {}, gVals, gKey,
+      // Data keys must not resolve inherited properties.
+      kMap = Object.create(null),
+      gMap = Object.create(null), gVals, gKey,
       group, i, j, k, n, t;
 
   domain.forEach((k, i) => kMap[k] = i + 1);

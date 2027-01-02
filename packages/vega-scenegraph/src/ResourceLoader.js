@@ -1,6 +1,6 @@
 import {image} from 'vega-canvas';
 import {loader} from 'vega-loader';
-import {hasOwnProperty} from 'vega-util';
+import {hasOwnProperty, isString} from 'vega-util';
 
 export default class ResourceLoader {
   constructor(customLoader) {
@@ -14,6 +14,7 @@ export default class ResourceLoader {
 
   sanitizeURL(uri) {
     const loader = this;
+    if (!isString(uri)) return Promise.resolve(null);
     increment(loader);
 
     return loader._loader.sanitize(uri, { context: 'href' })
@@ -29,6 +30,9 @@ export default class ResourceLoader {
 
   loadImage(uri) {
     const loader = this, Image = image();
+    if (!isString(uri)) {
+      return Promise.resolve({complete: false, width: 0, height: 0, src: ''});
+    }
     increment(loader);
 
     return loader._loader

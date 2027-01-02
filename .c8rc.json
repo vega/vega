@@ -1,0 +1,8 @@
+{
+  "experimentalMonocart": true,
+  "excludeAfterRemap": true,
+  "reporter": ["lcovonly", "text-summary"],
+  "reportsDirectory": "coverage",
+  "include": ["packages/*/build/**", "packages/*/src/**", "packages/*/index.js"],
+  "exclude": ["**/*.d.ts", "**/test/**", "**/node_modules/**"]
+}

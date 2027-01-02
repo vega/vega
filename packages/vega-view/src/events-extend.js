@@ -1,5 +1,5 @@
 import {offset} from './render-size.js';
-import {constant, isString} from 'vega-util';
+import {constant, isString, setEventExtension} from 'vega-util';
 import {point} from 'vega-scenegraph';
 
 /**
@@ -7,7 +7,6 @@ import {point} from 'vega-scenegraph';
  * Adds a new property ('vega') to an event that provides a number
  * of methods for querying information about the current interaction.
  * The vega object provides the following methods:
- *   view - Returns the backing View instance.
  *   item - Returns the currently active scenegraph item (if any).
  *   group - Returns the currently active scenegraph group (if any).
  *     This method accepts a single string-typed argument indicating the name
@@ -41,13 +40,20 @@ export default function(view, event, item) {
     p[1] -= translate[1];
   }
 
-  event.dataflow = view;
   event.item = item;
-  event.vega = extension(view, item, p);
+  // Non-writable and frozen so the extension helpers cannot be replaced or
+  // altered. Configurable so repeated extensions of the same event can
+  // redefine it.
+  const vega = Object.freeze(extension(item, p));
+  Object.defineProperty(event, 'vega', {
+    value: vega,
+    configurable: true
+  });
+  setEventExtension(event, view, item, vega);
   return event;
 }
 
-function extension(view, item, point) {
+function extension(item, point) {
   const itemGroup = item
     ? item.mark.marktype === 'group' ? item : item.mark.group
     : null;
@@ -74,7 +80,6 @@ function extension(view, item, point) {
   }
 
   return {
-    view:  constant(view),
     item:  constant(item || {}),
     group: group,
     xy:    xy,

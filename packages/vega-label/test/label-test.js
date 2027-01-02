@@ -1,9 +1,12 @@
 import tape from 'tape';
 import { truthy } from 'vega-util';
 import { Dataflow, changeset } from 'vega-dataflow';
-import {Bounds} from 'vega-scenegraph';
+import {canvas} from 'vega-canvas';
+import {Bounds, setLoadedImage} from 'vega-scenegraph';
 import {collect as Collect} from 'vega-transforms';
 import { label as Label } from '../index.js';
+import { markBitmaps } from '../src/util/markBitmaps.js';
+import scaler from '../src/util/scaler.js';
 
 function closeTo(t, a, b) {
   t.equal(a && a.toFixed(14), b && b.toFixed(14));
@@ -546,5 +549,23 @@ tape('Label gives unplaced labels a position at the base mark center', t => {
   t.equal(out[1].align, 'center');
   t.equal(out[1].baseline, 'middle');
 
+  t.end();
+});
+
+tape('Label avoids the loaded image of image marks', t => {
+  const image = canvas(10, 10);
+  image.getContext('2d').fillRect(0, 0, 10, 10);
+  image.url = 'a';
+
+  const item = {
+          mark: {marktype: 'image'}, bounds: new Bounds().set(5, 5, 15, 15),
+          x: 5, y: 5, width: 10, height: 10, url: 'a'
+        };
+  setLoadedImage(item, image);
+  const [fill, border] = markBitmaps(scaler(20, 20, 0), [item], [], true, false);
+
+  t.ok(fill.get(10, 10), 'fill');
+  t.ok(border.get(10, 10), 'border');
+  t.notOk(border.get(2, 2));
   t.end();
 });

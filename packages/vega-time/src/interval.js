@@ -34,7 +34,7 @@ import {
   utcYear
 } from 'd3-time';
 
-const timeIntervals = {
+const timeIntervals = Object.assign(Object.create(null), {
   [YEAR]:         timeYear,
   [QUARTER]:      timeMonth.every(3),
   [MONTH]:        timeMonth,
@@ -47,9 +47,9 @@ const timeIntervals = {
   [MINUTES]:      timeMinute,
   [SECONDS]:      timeSecond,
   [MILLISECONDS]: timeMillisecond
-};
+});
 
-const utcIntervals = {
+const utcIntervals = Object.assign(Object.create(null), {
   [YEAR]:         utcYear,
   [QUARTER]:      utcMonth.every(3),
   [MONTH]:        utcMonth,
@@ -62,7 +62,7 @@ const utcIntervals = {
   [MINUTES]:      utcMinute,
   [SECONDS]:      utcSecond,
   [MILLISECONDS]: utcMillisecond
-};
+});
 
 export function timeInterval(unit) {
   return timeIntervals[unit];

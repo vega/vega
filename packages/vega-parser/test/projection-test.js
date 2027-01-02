@@ -39,6 +39,24 @@ tape('Parser parses Vega specs with projection', t => {
   t.end();
 });
 
+tape('Parser applies projection config only when property is omitted', t => {
+  const inherited = parse({
+    config: { projection: { clipAngle: 45 } },
+    projections: [{ name: 'globe', type: 'orthographic' }]
+  });
+  const inheritedOp = inherited.operators.find(op => op.type === 'projection');
+  t.equal(inheritedOp.params.clipAngle, 45);
+
+  const explicitNull = parse({
+    config: { projection: { clipAngle: 45 } },
+    projections: [{ name: 'globe', type: 'orthographic', clipAngle: null }]
+  });
+  const explicitNullOp = explicitNull.operators.find(op => op.type === 'projection');
+  t.equal(explicitNullOp.params.clipAngle, null);
+
+  t.end();
+});
+
 tape('Parser parses projection extents with nested signals', t => {
   const literal = [[0, 0], [600, 300]];
   const extents = p => p.operators.find(o => o.type === 'projection').params;

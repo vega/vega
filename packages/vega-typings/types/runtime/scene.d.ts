@@ -1,5 +1,3 @@
-import { Operator } from './dataflow.js';
-
 export interface Scene {
   bounds: Bounds;
   clip: boolean;
@@ -45,7 +43,6 @@ export interface SceneItem {
     items: SceneItem[];
     marktype: string;
     role: string;
-    source: Operator;
     zindex: number;
   };
   x: number;
@@ -75,16 +72,32 @@ export type SceneLine = SceneItem & {
   y2: number;
 };
 
+/** @deprecated Use `SceneInternals.groupContext` instead. */
 export interface SceneContext {
   background?: string;
 }
 
 export type SceneGroup = SceneItem & {
-  context: SceneContext;
   items: Scene[];
   height: number;
   width: number;
   stroke?: string;
+};
+
+/**
+ * Read-only accessors for runtime objects attached to scenegraph marks and items.
+ * Intended for host code and custom renderers. For top-level chart state, use
+ * `View` methods (`view.scale`, `view.signal`, `view.data`).
+ */
+export const SceneInternals: {
+  /** Dataflow operator that feeds a mark, if present. */
+  readonly markSource: (mark: Scene | SceneItem['mark'] | null | undefined) => unknown;
+  /** Runtime context for a group item's scoped scales, signals, and data. */
+  readonly groupContext: (group: SceneGroup | null | undefined) => unknown;
+  /** SVG DOM element bound to a mark or item, when rendered as SVG. */
+  readonly svgNode: (item: Scene | SceneItem | null | undefined) => unknown;
+  /** Image loaded from an image item's URL. */
+  readonly loadedImage: (item: SceneItem | null | undefined) => unknown;
 };
 
 export type SceneSymbol = SceneItem & {

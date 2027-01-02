@@ -1,6 +1,7 @@
 [
   "autosize",
   "padding",
+  "projection",
   "signal",
   "signal-push",
   "spec"

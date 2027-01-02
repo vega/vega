@@ -209,6 +209,15 @@ The optional *prerun* and *postrun* functions are callbacks that will be invoked
 
 In the presence of streaming data, it might be helpful to invoke [resize](#view_resize) before executing [runAsync](#view_runAsync) (see [Streaming Data](https://vega.github.io/vega-lite/tutorials/streaming.html)).
 
+For example, after resizing a chart, wait for `runAsync` before reading a signal computed from the new width:
+
+```js
+const spec = {signals: [{name: 'midpoint', update: 'width / 2'}]};
+const view = new vega.View(vega.parse(spec), {renderer: 'none'});
+await view.width(400).runAsync();
+console.log(view.signal('midpoint')); // 200
+```
+
 <a name="view_run" href="#view_run">#</a>
 view.<b>run</b>([<i>encode</i>, <i>prerun</i>, <i>postrun</i>])
 [<>](https://github.com/vega/vega/blob/master/packages/vega-dataflow/src/dataflow/run.js "Source")
@@ -224,6 +233,15 @@ view.<b>runAfter</b>(<i>callback</i>)
 Schedules a *callback* function to be invoked after the current dataflow evaluation completes. The callback function will be called with this view instance as the sole argument. The callback may be an [async function](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function).
 
 If dataflow evaluation is not currently occurring, the callback function is invoked immediately. This method is used internally to schedule follow-up operations within the dataflow runtime engine. *Most clients should not use this method*; instead call [runAsync](#view_runAsync) and perform follow-up operations when the returned Promise resolves.
+
+In the example above, a [signal listener](#view_addSignalListener) for `width` runs *during* evaluation. To read the updated midpoint from that listener, defer the read until the current evaluation finishes; there is no need to start another run:
+
+```js
+view.addSignalListener('width', () => {
+  view.runAfter(v => console.log(v.signal('midpoint')));
+});
+await view.width(600).runAsync(); // logs 300
+```
 
 <a name="view_dirty" href="#view_dirty">#</a>
 view.<b>dirty</b>(<i>item</i>)

@@ -1,4 +1,4 @@
-import {stream} from '../EventStream.js';
+import {createEventStream} from '../EventStream.js';
 import {array} from 'vega-util';
 
 /**
@@ -14,9 +14,8 @@ import {array} from 'vega-util';
  */
 export default function(source, type, filter, apply) {
   const df = this,
-        s = stream(filter, apply),
+        s = createEventStream(df, filter, apply),
         send = function(e) {
-          e.dataflow = df;
           try {
             s.receive(e);
           } catch (error) {

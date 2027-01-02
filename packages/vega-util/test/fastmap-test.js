@@ -73,3 +73,36 @@ tape('fastmap supports external clean test', t => {
   t.equal(m.get('b'), 2);
   t.end();
 });
+
+tape('fastmap handles special property names as ordinary keys', t => {
+  const m = vega.fastmap();
+  const val = {nested: 1};
+
+  m.set('__proto__', val);
+  m.set('constructor', 2);
+  m.set('toString', 3);
+  m.set('hasOwnProperty', 4);
+
+  t.equal(m.size, 4);
+  t.equal(m.has('__proto__'), true);
+  t.equal(m.get('__proto__'), val);
+  t.equal(m.has('nested'), false);
+  t.equal(m.get('constructor'), 2);
+  t.equal(m.get('toString'), 3);
+  t.equal(m.get('hasOwnProperty'), 4);
+
+  m.clean();
+  t.equal(m.size, 4);
+  t.equal(m.get('__proto__'), val);
+
+  m.delete('__proto__');
+  t.equal(m.size, 3);
+  t.equal(m.has('__proto__'), false);
+
+  m.clear();
+  m.set('__proto__', val);
+  t.equal(m.size, 1);
+  t.equal(m.get('__proto__'), val);
+
+  t.end();
+});

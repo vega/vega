@@ -11,7 +11,8 @@ import {FrameRole, MarkRole, ScopeRole} from './marks/roles.js';
 import parseTransform from './transform.js';
 import parseTrigger from './trigger.js';
 import DataScope from '../DataScope.js';
-import {fieldRef, isSignal, ref} from '../util.js';
+import {contextDirective, fieldRef, ref} from '../directives.js';
+import {isSignal} from '../util.js';
 import {error} from 'vega-util';
 import {Bound, Collect, DataJoin, Encode, Mark, Overlap, Render, Sieve, SortItems, ViewLayout} from '../transforms.js';
 
@@ -45,7 +46,7 @@ export default function(spec, scope) {
     markdef:     definition(spec),
     interactive: interactive(spec.interactive, scope),
     clip:        clip(spec.clip, scope),
-    context:     {$context: true},
+    context:     contextDirective(),
     groups:      scope.lookup(),
     parent:      scope.signals.parent ? scope.signalRef('parent') : null,
     index:       scope.markpath(),
@@ -65,7 +66,7 @@ export default function(spec, scope) {
   // add post-encoding transforms, if defined
   if (spec.transform) {
     spec.transform.forEach(_ => {
-      const tx = parseTransform(_, scope),
+      const tx = parseTransform(_, scope, true),
             md = tx.metadata;
       if (md.generates || md.changes) {
         error('Mark transforms should not generate new data.');
@@ -128,7 +129,7 @@ export default function(spec, scope) {
   // add trigger updates if defined
   if (spec.name != null) {
     name = spec.name;
-    scope.addData(name, new DataScope(scope, store, render, sieve));
+    scope.addData(name, new DataScope(scope, store, render, sieve)).mark = true;
     if (spec.on) spec.on.forEach(on => {
       if (on.insert || on.remove || on.toggle) {
         error('Marks only support modify triggers.');

@@ -1,6 +1,7 @@
-import {error, zero} from 'vega-util';
+import {error, hasOwnProperty, zero} from 'vega-util';
 
 export function WindowOp(op, field, param, as) {
+  if (!hasOwnProperty(WindowOps, op)) error('Unrecognized window op: ' + op);
   const fn = WindowOps[op](field, param);
   return {
     init:   fn.init || zero,
@@ -47,7 +48,7 @@ export const WindowOps = {
   cume_dist: function() {
     let cume;
     return {
-      init: () => cume = 0,
+      init: () => cume = -1,
       next: w => {
         const d = w.data,
               c = w.compare;

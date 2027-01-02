@@ -1154,10 +1154,6 @@ function parseGroupExpression() {
 
 // 11.1 Primary Expressions
 
-const legalKeywords = {
-  'if': 1
-};
-
 function parsePrimaryExpression() {
   var type, token, expr;
 
@@ -1177,7 +1173,8 @@ function parsePrimaryExpression() {
   index = lookahead.start;
 
 
-  if (type === TokenIdentifier || legalKeywords[lookahead.value]) {
+  // Parse if(...) as a call even though the lexer marks if as a keyword.
+  if (type === TokenIdentifier || lookahead.value === 'if') {
     expr = finishIdentifier(lex().value);
   } else if (type === TokenStringLiteral || type === TokenNumericLiteral) {
     if (lookahead.octal) {

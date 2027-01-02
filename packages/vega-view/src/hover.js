@@ -1,15 +1,17 @@
+import {SceneInternals} from 'vega-scenegraph';
+
 function itemFilter(event) {
   return event.item;
 }
 
 function markTarget(event) {
   // grab upstream collector feeding the mark operator
-  return event.item.mark.source;
+  return SceneInternals.markSource(event.item.mark);
 }
 
-function invoke(name) {
+function invoke(view, name) {
   return function(_, event) {
-    return event.vega.view()
+    return view
       .changeset()
       .encode(event.item, name);
   };
@@ -23,14 +25,14 @@ export default function(hoverSet, leaveSet) {
   this.on(
     this.events('view', 'pointerover', itemFilter),
     markTarget,
-    invoke(hoverSet)
+    invoke(this, hoverSet)
   );
 
   // invoke leave set upon pointerout
   this.on(
     this.events('view', 'pointerout', itemFilter),
     markTarget,
-    invoke(leaveSet)
+    invoke(this, leaveSet)
   );
 
   return this;
