@@ -18,6 +18,7 @@ on:
       - 'packages/vega-typings/generate-test-fixtures.js'
 
 permissions:
+  actions: read
   contents: read
 
 # Cancel superseded pull request runs

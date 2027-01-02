@@ -42,6 +42,9 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
 
     strategy:
       matrix:
@@ -80,10 +83,59 @@ jobs:
       - name: Build packages
         run: node scripts/workspaces.js run build
 
+      - name: Fetch bundle sizes for the PR base
+        if: ${{ github.event_name == 'pull_request' && !inputs.node_versions && matrix.node == 22 }}
+        id: bundle-size-baseline
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          [[ -n "$BASE_SHA" ]] || exit 0
+          run_ids=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow test.yml \
+            --branch main --event push --commit "$BASE_SHA" --status success \
+            --limit 100 --json databaseId --jq '.[].databaseId')
+          if [[ -z "$run_ids" ]]; then
+            printf 'status=no-run\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          baseline_dir="$RUNNER_TEMP/bundle-size-baseline"
+          for run_id in $run_ids; do
+            if gh run download "$run_id" --repo "$GITHUB_REPOSITORY" \
+              --name bundle-size --dir "$baseline_dir"; then
+              printf 'status=downloaded\nrun-id=%s\n' "$run_id" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            rm -f "$baseline_dir/bundle-size-measures.json"
+          done
+          printf 'status=unavailable\n' >> "$GITHUB_OUTPUT"
+
       - name: Measure bundle size
         if: ${{ !inputs.node_versions && matrix.node == 22 }}
         id: bundle-size
-        run: npm run size -- --summary --measures-file "$RUNNER_TEMP/bundle-size-measures.json"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASELINE_STATUS: ${{ steps.bundle-size-baseline.outputs.status }}
+          BASELINE_RUN_ID: ${{ steps.bundle-size-baseline.outputs.run-id }}
+        run: |
+          args=(--summary --measures-file "$RUNNER_TEMP/bundle-size-measures.json")
+          if [[ "$GITHUB_EVENT_NAME" == 'pull_request' ]]; then
+            args+=(--baseline-file "$RUNNER_TEMP/bundle-size-baseline/bundle-size-measures.json")
+          fi
+          npm run size -- "${args[@]}"
+          if [[ "$GITHUB_EVENT_NAME" == 'pull_request' ]]; then
+            case "$BASELINE_STATUS" in
+              downloaded)
+                run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$BASELINE_RUN_ID"
+                baseline_note="Artifact downloaded from [main run $BASELINE_RUN_ID]($run_url)."
+                ;;
+              no-run) baseline_note='No successful main run for this exact base commit.' ;;
+              unavailable) baseline_note='A successful main run exists, but its bundle-size artifact could not be downloaded.' ;;
+              *) baseline_note='The baseline lookup did not complete. See the fetch step logs.' ;;
+            esac
+            printf '\n#### Bundle size diagnostics\n\n- **PR base** `%s`\n- **Tested commit** `%s`\n- **Baseline lookup** %s\n' \
+              "$BASE_SHA" "$GITHUB_SHA" "$baseline_note" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Run tests
         # Use the build above in place of package pretest builds. The vega-schema
@@ -195,3 +247,12 @@ jobs:
       - name: Lint
         if: ${{ !inputs.node_versions }}
         run: npm run lint -- --cache-location "$RUNNER_TEMP/.eslintcache"
+
+      - name: Upload bundle size baseline
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && !inputs.node_versions && matrix.node == 22 }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundle-size
+          path: ${{ runner.temp }}/bundle-size-measures.json
+          if-no-files-found: error
+          overwrite: true
