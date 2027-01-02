@@ -459,7 +459,7 @@ If only one argument is provided, returns the data set with the given *name*. Th
 {% include tag ver="5.5" %} If two arguments are provided, removes the current data and inserts the input *values*, which can be either a single data object or an array of data objects. This call is equivalent to:
 
 ```js
-view.change(vega.changeset().remove(vega.truthy).insert(values));
+view.change(name, vega.changeset().remove(vega.truthy).insert(values));
 ```
 
 Data updates do not force an immediate update to the view: invoke the [runAsync](#view_runAsync) method when ready. Note also that a single argument (getter) call returns the *output* of the data transform pipeline, whereas the two argument (setter) call sets the *input* to the transform pipeline.

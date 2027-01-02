@@ -17,6 +17,7 @@ Vega can be deployed for interactive visualizations within a web browser, or to 
   - [Content Security Policy](#csp)
 - [Command Line Utilities](#cli)
 - [Server-Side Deployment](#node)
+  - [Render a batch of SVG charts](#node-batch)
 
 
 ## <a name="web"></a>Web Deployment
@@ -210,5 +211,61 @@ view.toCanvas()
   .catch(function(err) { console.error(err); });
 ```
 
+### <a name="node-batch"></a>Render a batch of SVG charts
+
+Suppose a report shows daily occupancy for each week. You can reuse one view for the whole report. The scales stay fixed, so a week with only three days of data ends on Wednesday.
+
+Save this as `weeks.mjs`. Each array holds daily percentages starting on Monday.
+
+```js
+import * as vega from 'vega';
+
+export async function renderWeeks(weeks) {
+  const spec = {
+    width: 120, height: 24, padding: 6, autosize: 'none',
+    data: [{name: 'days'}],
+    scales: [
+      {name: 'x', type: 'linear', domain: [0, 6], range: 'width'},
+      {name: 'y', type: 'linear', domain: [0, 100], range: 'height'}
+    ],
+    marks: [{
+      type: 'line',
+      from: {data: 'days'},
+      encode: {
+        update: {
+          x: {scale: 'x', field: 'day'},
+          y: {scale: 'y', field: 'percent'},
+          stroke: {value: 'steelblue'}
+        }
+      }
+    }]
+  };
+
+  const view = new vega.View(vega.parse(spec), {renderer: 'none'});
+  const charts = [];
+  try {
+    for (const week of weeks) {
+      view.data('days', week.map((percent, day) => ({day, percent})));
+      charts.push(await view.toSVG());
+    }
+    return charts;
+  } finally {
+    view.finalize();
+  }
+}
+```
+
+Save the following as `report.mjs` beside it and run `node report.mjs` to print the two SVG strings.
+
+```js
+import {renderWeeks} from './weeks.mjs';
+
+const weeks = [[25, 50, 75, 50, 25, 75, 50], [75, 50, 25]];
+const [lastWeek, thisWeek] = await renderWeeks(weeks);
+console.log(lastWeek);
+console.log(thisWeek);
+```
+
+[view.data](../docs/api/view/#view_data) replaces the previous week's rows. [view.toSVG](../docs/api/view/#view_toSVG) runs the dataflow before rendering. Wait for each SVG before changing the data again. Fixed padding and `autosize: 'none'` keep the SVG dimensions the same when the number of points changes. The `finally` block [finalizes the view](../docs/api/view/#view_finalize) even if rendering fails.
 
 [Back to reference](#reference)
