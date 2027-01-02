@@ -117,6 +117,11 @@ inherits(Scale, Transform, {
       this.value = scale = getScale(key)();
     }
 
+    // time scales default to the time zone of the dataflow locale
+    if (isFunction(scale.timezone)) {
+      scale.timezone(df.locale().timezone);
+    }
+
     for (key in _) if (!SKIP[key]) {
       // padding is a scale property for band/point but not others
       if (key === 'padding' && includePad(scale.type)) continue;

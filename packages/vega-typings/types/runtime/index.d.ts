@@ -94,6 +94,10 @@ export interface LocaleFormatters {
   utcFormat: (spec: string) => TimeFormat;
   timeParse: (spec: string) => TimeParse;
   utcParse: (spec: string) => TimeParse;
+  /** Experimental: "local", "utc" or an IANA time zone name. */
+  timezone?: string;
+  /** Experimental: parses date values without a format pattern in the time zone. */
+  dateParse?: (value: unknown) => Date | number;
 }
 
 export interface ToCanvasOptions {
@@ -113,6 +117,12 @@ export interface ViewOptions {
   renderer?: Renderers;
   tooltip?: TooltipHandler;
   locale?: Locale;
+  /**
+   * Experimental: the time zone for "local" time, such as time scales, time
+   * formats and time unit transforms. Either "local" (the default), "utc" or an
+   * IANA time zone name such as "America/New_York". Overrides locale.timezone.
+   */
+  timezone?: string;
   expr?: any;
   watchPixelRatio?: boolean;
 }

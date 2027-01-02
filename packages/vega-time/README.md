@@ -167,3 +167,45 @@ vega.<b>utcisoweek</b>(<i>date</i>)
 [<>](https://github.com/vega/vega/blob/master/packages/vega-time/src/util.js "Source")
 
 Returns the [ISO 8601](https://en.wikipedia.org/wiki/ISO_week_date) week number for the given _date_ in [Coordinated Universal Time](https://en.wikipedia.org/wiki/Coordinated_Universal_Time) (UTC), which should be either a `Date` object or timestamp value. Weeks start on Monday and week 1 is the week that contains January 4, so the result is between 1 and 53 and is numbered within the week-numbering year rather than the calendar year.
+
+### Time Zone Utilities (Experimental)
+
+These utilities are a prototype and may change. Vega uses them for the experimental `timezone` View option and `config.locale.timezone` setting. When set, everything that means local time uses that time zone: time scales, time formats, the TimeUnit transform, date expression functions and date parsing.
+
+<a name="timezone" href="#timezone">#</a>
+vega.<b>timezone</b>([<i>name</i>])
+[<>](https://github.com/vega/vega/blob/main/packages/vega-time/src/timezone.js "Source")
+
+Returns time unit operations for the time zone _name_, which may be `"local"` (the default), `"utc"`, or an [IANA time zone name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) such as `"America/New_York"`. The `"local"` and `"utc"` time zones use the local and UTC utilities above, and IANA names for UTC (such as `"UTC"` and `"Etc/UTC"`) use the UTC utilities. Throws an error if the runtime does not recognize the time zone name. The returned object has these properties:
+
+- _name_: `"local"`, `"utc"`, or the IANA time zone name as provided.
+- _floor_(_units_[, _step_]): like [timeFloor](#timeFloor), in the time zone.
+- _interval_(_unit_): like [timeInterval](#timeInterval), in the time zone.
+- _offset_(_unit_, _date_[, _step_]): like [timeOffset](#timeOffset), in the time zone.
+- _sequence_(_unit_, _start_, _stop_[, _step_]): like [timeSequence](#timeSequence), in the time zone.
+- _dayofyear_(_date_), _week_(_date_), _isoweek_(_date_): like [dayofyear](#dayofyear), [week](#week) and [isoweek](#isoweek), in the time zone.
+- _detect_(_data_, _field_): like [detectTimeUnits](#detectTimeUnits), in the time zone.
+- _parse_(_value_): like `Date.parse` for strings, but reads strings that `Date.parse` treats as local time (no offset or zone name, and not an ISO date-only string) in the time zone. Numbers and dates pass through unchanged.
+- _datetime_(…_args_): like the `Date` constructor, but reads year, month, day and time fields in the time zone.
+- _fields_: functions that read date values in the time zone, like the matching `Date` methods: _year_, _quarter_ (one-based), _month_, _date_, _day_, _hours_, _minutes_, _seconds_, _milliseconds_, _time_ and _timezoneoffset_ (minutes, positive west of UTC).
+- _zone_: the [ianaZone](#ianaZone)-style conversion functions, or `null` for `"local"`.
+
+For an IANA time zone, the results match the local time utilities when the host uses that time zone. Days and longer units follow the wall clock, so a day can be 23 or 25 hours long across a daylight saving time transition. Hours and shorter units step in elapsed time. A wall time that is skipped by a transition moves forward (02:30 becomes 03:30), and a wall time that repeats resolves to the earlier instant, like the JavaScript `Date` constructor.
+
+```js
+const ny = vega.timezone('America/New_York');
+ny.floor(['year', 'month', 'date'])(Date.UTC(2024, 0, 1, 3));
+// 2023-12-31T05:00:00.000Z (midnight on December 31 in New York)
+```
+
+<a name="ianaZone" href="#ianaZone">#</a>
+vega.<b>ianaZone</b>(<i>name</i>)
+[<>](https://github.com/vega/vega/blob/main/packages/vega-time/src/zone.js "Source")
+
+Returns conversion functions for an IANA time zone _name_, backed by [Intl.DateTimeFormat](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat). Throws an error if the runtime does not recognize the time zone name. A _wall time_ is the clock reading in the time zone, encoded as a UTC timestamp: 09:00 on 2024-07-01 in New York is `Date.UTC(2024, 6, 1, 9)`. The returned object has these properties:
+
+- _name_: the IANA time zone name as provided.
+- _isUTC_: true if the runtime resolves the time zone to UTC.
+- _offset_(_date_): the time zone offset at _date_ in milliseconds (wall time minus UTC), for example `-14400000` for 2024-07-01 in New York.
+- _toWall_(_date_): the wall time for _date_.
+- _fromWall_(_wall_): the timestamp for the _wall_ time, resolving skipped and repeated wall times as described for [timezone](#timezone).

@@ -3,6 +3,12 @@ import { Vector10, Vector12, Vector2, Vector7 } from '../index.js';
 export interface Locale {
   number?: NumberLocale;
   time?: TimeLocale;
+  /**
+   * Experimental: the time zone for "local" time, such as time scales, time
+   * formats and time unit transforms. Either "local" (the default), "utc" or an
+   * IANA time zone name such as "America/New_York".
+   */
+  timezone?: string;
 }
 
 /**

@@ -400,3 +400,16 @@ tape('JSON reader does not convert fields of functions and prototypes', t => {
   t.ok(Object.getOwnPropertyDescriptor(parsed, '__proto__').value instanceof Date, '__proto__ stored as own parsed Date');
   t.end();
 });
+
+tape('read uses the optional date parser for date fields', t => {
+  const dateParser = _ => typeof _ === 'string' ? 42 : _;
+  const data = () => [{d: '2024-07-01T09:00', e: ''}, {d: 5, e: null}];
+
+  t.deepEqual(read(data(), {type: 'json', parse: {d: 'date', e: 'date'}}, null, null, dateParser),
+    [{d: 42, e: null}, {d: 5, e: null}]);
+  t.deepEqual(read(data(), {type: 'json', parse: 'auto'}, null, null, dateParser)[0].d, 42);
+  // patterns still use the time parser
+  t.deepEqual(read([{d: '2024'}], {type: 'json', parse: {d: 'date:%Y'}}, () => () => 7, null, dateParser),
+    [{d: 7}]);
+  t.end();
+});

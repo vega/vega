@@ -33,17 +33,12 @@ import {
 } from 'vega-statistics';
 
 import {
-  dayofyear,
-  isoweek,
-  timeOffset,
-  timeSequence,
   timeUnitSpecifier,
   utcOffset,
   utcSequence,
   utcdayofyear,
   utcisoweek,
-  utcweek,
-  week
+  utcweek
 } from 'vega-time';
 
 import {
@@ -68,11 +63,9 @@ import {
   panPow,
   panSymlog,
   peek,
-  quarter,
   span,
   stringValue,
   toBoolean,
-  toDate,
   toNumber,
   toString,
   truncate,
@@ -101,6 +94,27 @@ import {
   indata,
   setdata
 } from './functions/data.js';
+
+import {
+  date,
+  datetime,
+  day,
+  dayofyear,
+  hours,
+  isoweek,
+  milliseconds,
+  minutes,
+  month,
+  quarter,
+  seconds,
+  time,
+  timeOffset,
+  timeSequence,
+  timezoneoffset,
+  toDate,
+  week,
+  year
+} from './functions/date.js';
 
 import {easeFunctions} from './functions/ease.js';
 
@@ -236,7 +250,7 @@ export const functionContext = {
   isTuple,
   isValid(_) { return _ != null && _ === _; },
   toBoolean,
-  toDate(_) { return toDate(_); }, // suppress extra arguments
+  toDate,
   toNumber,
   toString,
   indexof,
@@ -288,6 +302,18 @@ export const functionContext = {
   utcisoweek,
   dayofyear,
   utcdayofyear,
+  // date functions override the vega-expression defaults to use the time zone
+  datetime,
+  year,
+  month,
+  date,
+  day,
+  hours,
+  minutes,
+  seconds,
+  milliseconds,
+  time,
+  timezoneoffset,
   warn,
   info,
   debug,

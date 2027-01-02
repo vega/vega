@@ -3,7 +3,7 @@ import {truthy} from 'vega-util';
 
 export function parse(data, format) {
   const locale = this.locale();
-  return read(data, format, locale.timeParse, locale.utcParse);
+  return read(data, format, locale.timeParse, locale.utcParse, locale.dateParse);
 }
 
 /**
