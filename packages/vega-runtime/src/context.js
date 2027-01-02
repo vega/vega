@@ -8,7 +8,7 @@ import parseParameters from './parameters.js';
 import parseStream from './stream.js';
 import parseUpdate from './update.js';
 
-import {hasOwnProperty} from 'vega-util';
+import {eventView, hasOwnProperty, isObject, registerBlockedInternal} from 'vega-util';
 import {getState, setState} from './state.js';
 import {canonicalType, isCollect} from './util.js';
 
@@ -22,6 +22,7 @@ export default function(df, transforms, functions, expr) {
 }
 
 function Context(df, transforms, functions, expr) {
+  registerBlockedInternal(this);
   this.dataflow = df;
   this.transforms = transforms;
   this.events = df.events.bind(df);
@@ -38,6 +39,7 @@ function Context(df, transforms, functions, expr) {
 }
 
 function Subcontext(ctx) {
+  registerBlockedInternal(this);
   this.dataflow = ctx.dataflow;
   this.transforms = ctx.transforms;
   this.events = ctx.events;
@@ -54,6 +56,7 @@ function Subcontext(ctx) {
 }
 
 Context.prototype = Subcontext.prototype = {
+  constructor: Context,
   fork() {
     const ctx = new Subcontext(this);
     (this.subcontext || (this.subcontext = [])).push(ctx);
@@ -83,9 +86,9 @@ Context.prototype = Subcontext.prototype = {
     ctx.set(spec.id, op);
 
     if (isCollect(spec.type) && data) {
-      if (data.$ingest) {
+      if (isObject(data) && hasOwnProperty(data, '$ingest') && data.$ingest) {
         df.ingest(op, data.$ingest, data.$format);
-      } else if (data.$request) {
+      } else if (isObject(data) && hasOwnProperty(data, '$request') && data.$request) {
         df.preload(op, data.$request, data.$format);
       } else {
         df.pulse(op, df.changeset().insert(data));
@@ -96,7 +99,7 @@ Context.prototype = Subcontext.prototype = {
       ctx.root = op;
     }
 
-    if (spec.parent) {
+    if (isObject(spec.parent) && hasOwnProperty(spec.parent, '$ref')) {
       let p = ctx.get(spec.parent.$ref);
       if (p) {
         df.connect(p, [op]);
@@ -152,10 +155,13 @@ Context.prototype = Subcontext.prototype = {
     return this.expr.parameter(this, expr);
   },
   eventExpression(expr) {
-    return this.expr.event(this, expr);
+    // Wrap events once here for any expression evaluator (default codegen or options.expr).
+    const fn = this.expr.event(this, expr);
+    return event => fn(eventView(event, this.dataflow));
   },
   handlerExpression(expr) {
-    return this.expr.handler(this, expr);
+    const fn = this.expr.handler(this, expr);
+    return (_, event) => fn(_, eventView(event, this.dataflow));
   },
   encodeExpression(encode) {
     return this.expr.encode(this, encode);

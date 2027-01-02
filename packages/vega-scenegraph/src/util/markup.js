@@ -1,4 +1,4 @@
-import {isArray, isFunction, isString} from 'vega-util';
+import {hasOwnProperty, isArray, isFunction, isString} from 'vega-util';
 
 function isPrimitive(val) {
   const t = typeof val;
@@ -56,7 +56,9 @@ export function markup() {
             push(tag);
             outer = '<' + tag;
             for (const set of attrs) {
-              for (const key in set) attr(key, set[key]);
+              for (const key in set) {
+                if (hasOwnProperty(set, key)) attr(key, set[key]);
+              }
             }
             return m;
           },

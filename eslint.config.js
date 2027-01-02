@@ -33,6 +33,11 @@ const rules = {
   ...legacyRules
 };
 
+const D3_COLOR_WRAPPERS = [
+  'packages/vega-functions/src/functions/luminance.js',
+  'packages/vega-geo/src/Heatmap.js'
+];
+
 export default [
   js.configs.recommended,
   ...ts.configs.recommended,
@@ -63,6 +68,26 @@ export default [
       '@typescript-eslint/ban-types': 'off',
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/ban-ts-comment': 'off'
+    }
+  },
+  // Keep direct d3-color imports in validated color wrappers so spec and data
+  // inputs are type-checked before conversion.
+  {
+    files: ['packages/*/src/**/*.{js,ts}'],
+    ignores: D3_COLOR_WRAPPERS,
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'd3-color',
+              message:
+                'Validate color inputs before calling d3-color. See the allowlisted wrappers in eslint.config.js for the pattern, then add your file to that list.'
+            }
+          ]
+        }
+      ]
     }
   },
   {

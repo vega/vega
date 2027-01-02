@@ -33,6 +33,8 @@ export default function Parameters() {
 }
 
 Parameters.prototype = {
+  constructor: Parameters,
+
   /**
    * Set a parameter value. If the parameter value changes, the parameter
    * will be recorded as modified.

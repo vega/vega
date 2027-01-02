@@ -12,7 +12,6 @@ on:
       - '**/tsconfig*.json'
       - 'babel.config.js'
       - 'eslint.config.js'
-      - 'lerna.json'
       - 'scripts/**'
       - 'packages/vega-canvas/**'
       - 'packages/vega-typings/build-tests.sh'
@@ -21,8 +20,15 @@ on:
 permissions:
   contents: read
 
+# Cancel superseded pull request runs
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   compatibility:
     uses: ./.github/workflows/test.yml
     with:
       node_versions: '[24,26]'
+    secrets:
+      DD_API_KEY: ${{ secrets.DD_API_KEY }}

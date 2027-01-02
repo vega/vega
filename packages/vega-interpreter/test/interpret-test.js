@@ -297,3 +297,68 @@ tape('View rejects forged RegExp passed to test() in both expression modes', asy
   }
   t.end();
 });
+
+tape('Interpreter ignores Object.prototype methods and non-function context lookups', t => {
+  const fnCtx = Object.create({ customFn: x => x + 1 });
+  fnCtx.context = { internal: true };
+
+  for (const name of [
+    'toString', '_toString', 'valueOf', 'constructor',
+    'hasOwnProperty', 'context'
+  ]) {
+    t.throws(
+      () => interpret({
+        type: 'CallExpression',
+        callee: { type: 'Identifier', name },
+        arguments: []
+      }, fnCtx, {}, {}, {}, {}),
+      /Unrecognized function/,
+      `rejects CallExpression ${name}`
+    );
+  }
+
+  t.equal(
+    interpret({
+      type: 'CallExpression',
+      callee: { type: 'Identifier', name: 'customFn' },
+      arguments: [{ type: 'Literal', value: 41 }]
+    }, fnCtx, {}, {}, {}, {}),
+    42,
+    'allows expression functions on fn context'
+  );
+
+  t.equal(interpret({type: 'Identifier', name: 'constructor'}, fnCtx, {}, {}, {}, {}), undefined);
+  t.equal(interpret({type: 'Identifier', name: 'toString'}, fnCtx, {}, {}, {}, {}), undefined);
+  t.ok(Number.isNaN(interpret({type: 'Identifier', name: 'NaN'}, fnCtx, {}, {}, {}, {})));
+
+  t.throws(() => interpret({type: 'toString'}, fnCtx, {}, {}, {}, {}), /Unsupported AST node/);
+  t.throws(() => interpret({
+    type: 'BinaryExpression', operator: 'toString',
+    left: {type: 'Literal', value: 1}, right: {type: 'Literal', value: 2}
+  }, fnCtx, {}, {}, {}, {}), /Unsupported operator/);
+  t.throws(() => interpret({
+    type: 'UnaryExpression', operator: 'constructor',
+    argument: {type: 'Literal', value: 1}
+  }, fnCtx, {}, {}, {}, {}), /Unsupported operator/);
+  t.throws(() => interpret({
+    type: 'LogicalExpression', operator: '??',
+    left: {type: 'Literal', value: 1}, right: {type: 'Literal', value: 2}
+  }, fnCtx, {}, {}, {}, {}), /Unsupported operator/);
+  t.throws(() => interpret({
+    type: 'CallExpression', callee: null, arguments: []
+  }, fnCtx, {}, {}, {}, {}), /Unrecognized function/);
+  let startsWithCalled = 0;
+  t.throws(() => interpret({
+    type: 'CallExpression',
+    callee: {type: 'Identifier', name: {startsWith: () => { ++startsWithCalled; return false; }}},
+    arguments: []
+  }, fnCtx, {}, {}, {}, {}), /Unrecognized function/);
+  t.equal(startsWithCalled, 0);
+  t.throws(() => interpret({
+    type: 'CallExpression',
+    callee: {type: 'Identifier', name: 123},
+    arguments: []
+  }, fnCtx, {}, {}, {}, {}), /Unrecognized function/);
+
+  t.end();
+});

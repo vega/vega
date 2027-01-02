@@ -150,7 +150,7 @@ export default function(commandLineArgs) {
     }];
   }
 
-  if (bundle) {
+  if (bundle && process.env.VEGA_EDITOR_PREVIEW !== '1') {
     outputs.push({
       input: './index.js',
       onwarn,

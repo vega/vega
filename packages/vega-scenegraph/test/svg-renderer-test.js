@@ -1,7 +1,7 @@
 import tape from 'tape';
 import fs from 'fs';
 import {loader } from 'vega-loader';
-import {Bounds, SVGRenderer as Renderer, resetSVGDefIds, sceneFromJSON, sceneToJSON} from '../index.js';
+import {Bounds, SVGRenderer as Renderer, SceneInternals, resetSVGDefIds, sceneFromJSON, sceneToJSON} from '../index.js';
 import jsdom from 'jsdom';
 
 const doc = (new jsdom.JSDOM()).window.document;
@@ -216,7 +216,8 @@ tape('SVGRenderer should support exit-item redraw', function(t) {
 
   const rect = scene.items[0].items[0].items.pop();
   rect.exit = true;
-  rect._svg.remove = rect._svg.remove || function() {
+  const rectNode = SceneInternals.svgNode(rect);
+  rectNode.remove = rectNode.remove || function() {
     this.parentNode.removeChild(this);
   };
   r.render(scene);
@@ -412,5 +413,18 @@ tape('SVGRenderer should render text mark', t => {
   const svg = render(marks.text, 500, 500);
   const file = load('svg/marks-text.svg');
   t.equal(svg, file);
+  t.end();
+});
+
+tape('SVGRenderer should store SVG nodes under the internal symbol', async t => {
+  const scene = loadScene('scenegraph-rect.json');
+  const r = new Renderer(loader({mode: 'http', baseURL: './test/resources/'}))
+    .initialize(doc.body, 400, 200);
+  await r.renderAsync(scene);
+  const item = scene.items[0].items[0].items[0];
+  const node = SceneInternals.svgNode(item);
+  t.ok(node, 'svg node reachable via SceneInternals');
+  t.equal(node.namespaceURI, 'http://www.w3.org/2000/svg', 'svg node is the bound element');
+  t.equal(Object.values(item).includes(node), false, 'svg node is not exposed on any string property');
   t.end();
 });

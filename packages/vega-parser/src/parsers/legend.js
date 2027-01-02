@@ -13,10 +13,10 @@ import legendTitle from './guides/legend-title.js';
 import parseMark from './mark.js';
 import {LegendEntryRole, LegendRole} from './marks/roles.js';
 
-import {deref, ref} from '../util.js';
+import {exprDirective, ref} from '../directives.js';
+import {deref} from '../util.js';
 import {Collect, LegendEntries} from '../transforms.js';
 
-import {parseExpression} from 'vega-functions';
 import {isContinuous, isDiscretizing} from 'vega-scale';
 import {error} from 'vega-util';
 
@@ -178,7 +178,7 @@ function sizeExpression(spec, scope, marks) {
         strokeWidth = deref(getChannel('strokeWidth', spec, marks)),
         fontSize = deref(getFontSize(marks[1].encode, scope, GuideLabelStyle));
 
-  return parseExpression(
+  return exprDirective(
     `max(ceil(sqrt(${size})+${strokeWidth}),${fontSize})`,
     scope
   );

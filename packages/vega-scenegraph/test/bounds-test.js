@@ -1,5 +1,6 @@
 import tape from 'tape';
 import { Bounds } from '../index.js';
+import { isPrototypeOrBuiltin } from 'vega-util';
 
 tape('Bounds should support constructor without arguments', t => {
   const b = new Bounds();
@@ -151,5 +152,11 @@ tape('Bounds should support width', t => {
 tape('Bounds should support height', t => {
   const b = (new Bounds()).set(1,1,3,5);
   t.equal(b.height(), 4);
+  t.end();
+});
+
+tape('Bounds prototype is recognized as a prototype', t => {
+  t.true(isPrototypeOrBuiltin(Bounds.prototype));
+  t.false(isPrototypeOrBuiltin(new Bounds()));
   t.end();
 });

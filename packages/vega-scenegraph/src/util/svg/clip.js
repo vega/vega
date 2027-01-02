@@ -1,5 +1,5 @@
 import {hasCornerRadius, rectangle} from '../../path/shapes.js';
-import {isFunction} from 'vega-util';
+import {isClipFunction} from '../clip.js';
 
 var clip_id = 1;
 var clipIds = new WeakMap();
@@ -21,7 +21,7 @@ export default function(renderer, item, size) {
 
   var c = defs.clipping[id] || (defs.clipping[id] = {id: id});
 
-  if (isFunction(clip)) {
+  if (isClipFunction(clip)) {
     c.path = clip(null);
   } else if (hasCornerRadius(size)) {
     c.path = rectangle(null, size, 0, 0);

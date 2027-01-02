@@ -25,7 +25,7 @@ import {bisector} from 'd3-array';
  *   the window boundaries will be adjusted to include peer values.
  */
 export default function Window(params) {
-  Transform.call(this, {}, params);
+  Transform.call(this, Object.create(null), params);
   this._mlen = 0;
   this._mods = [];
 }
@@ -63,7 +63,7 @@ inherits(Window, Transform, {
 
     // partition input tuples
     if (mod || pulse.modified(state.inputs)) {
-      this.value = {};
+      this.value = Object.create(null);
       pulse.visit(pulse.SOURCE, t => group(t).add(t));
     } else {
       pulse.visit(pulse.REM, t => group(t).remove(t));
