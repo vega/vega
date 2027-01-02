@@ -50,6 +50,8 @@ function attr(emit, item) {
   } else {
     t = translate(x + dx, y + dy);
   }
+  emit('xml:space', / {2}/.test(item.text) ? 'preserve' : undefined,
+    'http://www.w3.org/XML/1998/namespace');
   emit('transform', t);
 }
 
