@@ -61,6 +61,30 @@ tape('Projection transform handles fit input with null data', t => {
   t.end();
 });
 
+tape('Projection transform fits a list of mixed GeoJSON data', t => {
+  const point = (x, y) => ({type: 'Point', coordinates: [x, y]}),
+        feature = geometry => ({type: 'Feature', geometry}),
+        fit = data => {
+          const df = new Dataflow(),
+                pr = df.add(Projection, {type: 'mercator', size: [500, 500], fit: data});
+          df.run();
+          return [pr.value.scale(), pr.value.translate()];
+        };
+
+  // each point sets one edge of the fitted bounds
+  const mixed = [
+    feature(point(-40, 0)),
+    point(40, 0),
+    {type: 'FeatureCollection', features: [feature(point(0, 50))]},
+    [point(0, -35)]
+  ];
+  const features = [[-40, 0], [40, 0], [0, 50], [0, -35]]
+    .map(([x, y]) => feature(point(x, y)));
+
+  t.deepEqual(fit(mixed), fit({type: 'FeatureCollection', features}));
+  t.end();
+});
+
 tape('Projection transform rejects non-string type values', t => {
   let calls = 0;
   const errors = [];

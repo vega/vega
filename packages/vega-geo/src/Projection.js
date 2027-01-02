@@ -62,7 +62,10 @@ export function collectGeoJSON(data) {
   return data.length === 1 ? data[0]
     : {
         type: FeatureCollection,
-        features: data.reduce((a, f) => a.concat(featurize(f)), [])
+        features: data.reduce((features, item) => {
+          featurize(item).forEach(feature => features.push(feature));
+          return features;
+        }, [])
       };
 }
 
