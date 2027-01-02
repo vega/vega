@@ -1,34 +1,68 @@
+import {LoadedImage} from '../internals.js';
 import {visit} from '../util/visit.js';
 import blend from '../util/canvas/blend.js';
 import {pick} from '../util/canvas/pick.js';
 import metadata from '../util/svg/metadata.js';
 import {translate} from '../util/svg/transform.js';
-import {truthy} from 'vega-util';
+import {canvas, resolveCanvas} from 'vega-canvas';
+import {isNumber, isString, truthy} from 'vega-util';
 
-function getImage(item, renderer) {
-  var image = item.image;
-  if (!image || item.url && item.url !== image.url) {
-    image = {complete: false, width: 0, height: 0};
-    renderer.loadImage(item.url).then(image => {
-      item.image = image;
-      item.image.url = item.url;
-    });
+let NodeCanvas;
+
+function isCanvas(img) {
+  if (typeof HTMLCanvasElement !== 'undefined' &&
+      img instanceof HTMLCanvasElement &&
+      img.toDataURL === HTMLCanvasElement.prototype.toDataURL) {
+    return true;
   }
-  return image;
+  if (NodeCanvas === undefined && typeof document === 'undefined') {
+    NodeCanvas = canvas(1, 1)?.constructor || null;
+  }
+  return !!(NodeCanvas &&
+    img instanceof NodeCanvas &&
+    img.toDataURL === NodeCanvas.prototype.toDataURL);
 }
 
+const isStale = (item, image) =>
+  !image || item.url && item.url !== image.url;
+
+// Prefer spec-encoded item.image unless item.url supersedes it.
+// URL-fetched images stay under LoadedImage instead of item.image.
+function currentImage(item) {
+  const image = item.image;
+  return isStale(item, image) ? item[LoadedImage] || image : image;
+}
+
+function getImage(item, renderer) {
+  let image = currentImage(item);
+  if (isStale(item, image)) {
+    image = {complete: false, width: 0, height: 0};
+    renderer.loadImage(item.url).then(image => {
+      item[LoadedImage] = image;
+      image.url = item.url;
+    });
+  }
+  return resolveCanvas(image) || image;
+}
+
+const dimension = value => isNumber(value) ? value : 0;
+
 function imageWidth(item, image) {
-  return item.width != null ? item.width
-    : !image || !image.width ? 0
-    : item.aspect !== false && item.height ? item.height * image.width / image.height
-    : image.width;
+  if (item.width != null) return item.width;
+  const width = image ? dimension(image.width) : 0,
+        height = image ? dimension(image.height) : 0;
+  return !width ? 0
+    : item.aspect !== false && item.height && height ? item.height * width / height
+    : width;
 }
 
 function imageHeight(item, image) {
-  return item.height != null ? item.height
-    : !image || !image.height ? 0
-    : item.aspect !== false && item.width ? item.width * image.height / image.width
-    : image.height;
+  if (item.height != null) return item.height;
+  const width = image ? dimension(image.width) : 0,
+        height = image ? dimension(image.height) : 0;
+  return !height ? 0
+    : item.aspect !== false && item.width && width ? item.width * height / width
+    : height;
 }
 
 function imageXOffset(align, w) {
@@ -45,7 +79,9 @@ function attr(emit, item, renderer) {
         h = imageHeight(item, img),
         x = (item.x || 0) - imageXOffset(item.align, w),
         y = (item.y || 0) - imageYOffset(item.baseline, h),
-        i = !img.src && img.toDataURL ? img.toDataURL() : img.src || '';
+        i = !img.src && isCanvas(img)
+          ? img.toDataURL()
+          : isString(img.src) ? img.src : '';
 
   emit('href', i, metadata['xmlns:xlink'], 'xlink:href');
   emit('transform', translate(x, y));
@@ -55,7 +91,8 @@ function attr(emit, item, renderer) {
 }
 
 function bound(bounds, item) {
-  const img = item.image,
+  const image = currentImage(item),
+        img = resolveCanvas(image) || image,
         w = imageWidth(item, img),
         h = imageHeight(item, img),
         x = (item.x || 0) - imageXOffset(item.align, w),
@@ -78,8 +115,10 @@ function draw(context, scene, bounds) {
         y = (item.y || 0) - imageYOffset(item.baseline, h),
         opacity, ar0, ar1, t;
 
-    if (item.aspect !== false) {
-      ar0 = img.width / img.height;
+    const imgWidth = dimension(img.width),
+          imgHeight = dimension(img.height);
+    if (item.aspect !== false && imgWidth && imgHeight) {
+      ar0 = imgWidth / imgHeight;
       ar1 = item.width / item.height;
       if (ar0 === ar0 && ar1 === ar1 && ar0 !== ar1) {
         if (ar1 < ar0) {
@@ -94,7 +133,8 @@ function draw(context, scene, bounds) {
       }
     }
 
-    if (img.complete || img.toDataURL) {
+    const isValidImage = img.complete === true && (dimension(img.naturalWidth) || imgWidth);
+    if (isValidImage || isCanvas(img)) {
       blend(context, item);
       context.globalAlpha = (opacity = item.opacity) != null ? opacity : 1;
       context.imageSmoothingEnabled = item.smooth !== false;

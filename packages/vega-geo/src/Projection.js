@@ -1,7 +1,7 @@
 import {Feature, FeatureCollection} from './constants.js';
 import {Transform} from 'vega-dataflow';
 import {projection, projectionProperties} from 'vega-projection';
-import {array, error, inherits, isFunction} from 'vega-util';
+import {array, error, inherits, isFunction, isString} from 'vega-util';
 
 /**
  * Maintains a cartographic projection.
@@ -20,7 +20,10 @@ inherits(Projection, Transform, {
     if (!proj || _.modified('type')) {
       this.value = (proj = create(_.type));
       projectionProperties.forEach(prop => {
-        if (_[prop] != null) set(proj, prop, _[prop]);
+        const value = _[prop];
+        if (prop === 'clipAngle' ? value !== undefined : value != null) {
+          set(proj, prop, value);
+        }
       });
     } else {
       projectionProperties.forEach(prop => {
@@ -42,6 +45,9 @@ function fit(proj, _) {
 }
 
 function create(type) {
+  if (type != null && !isString(type)) {
+    error('Projection type must be a string.');
+  }
   const constructor = projection((type || 'mercator').toLowerCase());
   if (!constructor) error('Unrecognized projection type: ' + type);
   return constructor();

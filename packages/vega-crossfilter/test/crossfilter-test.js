@@ -135,3 +135,43 @@ tape('Crossfilter consolidates after remove', t => {
 
   t.end();
 });
+
+tape('Crossfilter excludes null values without hiding in-range rows', t => {
+  const data = [
+    {day: 0, temp: -6}, {day: 1, temp: 4}, {day: 2, temp: null},
+    {day: 3, temp: -2}, {day: 4, temp: 9}, {day: 5, temp: null},
+    {day: 6, temp: 12}, {day: 7, temp: -9}, {day: 8, temp: 7}
+  ];
+
+  const f = field('temp'),
+        df = new Dataflow(),
+        q = df.add([-10, 16]),
+        c0 = df.add(Collect),
+        cf = df.add(CrossFilter, {fields: [f], query: [q], pulse: c0}),
+        rf = df.add(ResolveFilter, {ignore: 0, filter: cf, pulse: cf}),
+        out = df.add(Collect, {pulse: rf});
+
+  df.pulse(c0, changeset().insert(data)).run();
+
+  t.deepEqual(out.value.map(d => d.temp), [-6, 4, -2, 9, 12, -9, 7]);
+  t.end();
+});
+
+tape('ResolveFilter rejects non-CrossFilter bitmap objects', t => {
+  let calls = 0;
+  const cb = () => (++calls, []);
+  const errors = [];
+  const df = new Dataflow();
+  df.error = e => errors.push(String(e));
+  const c0 = df.add(Collect);
+  df.add(ResolveFilter, {
+    ignore: 0,
+    filter: {mask: 1, data: cb, curr: cb, prev: cb},
+    pulse: c0
+  });
+
+  df.pulse(c0, changeset().insert([{a: 1}])).run();
+  t.equal(calls, 0);
+  t.ok(errors.some(e => /ResolveFilter filter must be a CrossFilter bitmap/.test(e)));
+  t.end();
+});

@@ -1,9 +1,12 @@
 import tape from 'tape';
 import { truthy } from 'vega-util';
 import { Dataflow, changeset } from 'vega-dataflow';
-import {Bounds} from 'vega-scenegraph';
+import {canvas} from 'vega-canvas';
+import {Bounds, setLoadedImage} from 'vega-scenegraph';
 import {collect as Collect} from 'vega-transforms';
 import { label as Label } from '../index.js';
+import { markBitmaps } from '../src/util/markBitmaps.js';
+import scaler from '../src/util/scaler.js';
 
 function closeTo(t, a, b) {
   t.equal(a && a.toFixed(14), b && b.toFixed(14));
@@ -117,6 +120,58 @@ tape('Label performs label layout over input points', t => {
   t.equal(out[0].opacity, 1);
   t.equal(out[1].opacity, 0);
 
+  t.end();
+});
+
+tape('Label places rotated text to the right of a point', t => {
+  const df = new Dataflow(),
+        c0 = df.add(Collect),
+        x = 20,
+        y = 50,
+        offset = 4,
+        fontSize = 10;
+
+  df.add(Label, {
+    size: [40, 100],
+    anchor: ['right'],
+    offset: [offset],
+    avoidBaseMark: false,
+    pulse: c0
+  });
+
+  df.pulse(c0, changeset().insert({
+    text: 'Rotated label', x, y, fontSize, angle: 90
+  })).run();
+
+  const [label] = c0.value;
+  t.equal(label.opacity, 1);
+  t.equal(label.align, 'center');
+  t.equal(label.baseline, 'middle');
+  closeTo(t, label.x, x + offset + fontSize / 2);
+  closeTo(t, label.y, y);
+  t.end();
+});
+
+tape('Label permits angled labels outside the plot when padding is null', t => {
+  const df = new Dataflow(),
+        c0 = df.add(Collect);
+
+  df.add(Label, {
+    size: [100, 160],
+    anchor: ['left'],
+    offset: [4],
+    padding: null,
+    avoidBaseMark: false,
+    pulse: c0
+  });
+
+  df.pulse(c0, changeset().insert({
+    text: 'M', x: 0, y: 80, fontSize: 40, angle: 45
+  })).run();
+
+  const [label] = c0.value;
+  t.equal(label.opacity, 1);
+  t.ok(label.x < 0);
   t.end();
 });
 
@@ -434,5 +489,83 @@ tape('Label performs label layout over input multiple points outside of chart\'s
   t.equal(out[1].baseline, 'middle');
   t.equal(out[1].opacity, 1);
 
+  t.end();
+});
+tape('Label avoids previously placed labels for inside anchors', t => {
+  function data() {
+    const mk = id => ({
+      text: id, fontSize: 10,
+      datum: {
+        x: 10, y: 10, width: 80, height: 20, fill: '#ddd',
+        bounds: new Bounds().set(10, 10, 90, 30),
+        mark: {marktype: 'rect'}
+      }
+    });
+    return [mk('first'), mk('second')];
+  }
+
+  const df = new Dataflow(),
+        c0 = df.add(Collect),
+        lb = df.add(Label, {
+          size: [100, 40],
+          anchor: ['middle'],
+          offset: [1],
+          pulse: c0
+        });
+
+  df.pulse(c0, changeset().insert(data())).run();
+  t.equal(lb.stamp, df.stamp());
+  const out = c0.value;
+  t.equal(out.length, 2);
+  t.equal(out[0].opacity, 1);
+  t.equal(out[1].opacity, 0);
+
+  t.end();
+});
+
+tape('Label gives unplaced labels a position at the base mark center', t => {
+  function data() {
+    return [
+      {text: 'foo', x: 20, y: 15, fontSize: 10},
+      {text: 'bar', x: 20, y: 15, fontSize: 10}
+    ];
+  }
+
+  const df = new Dataflow(),
+        c0 = df.add(Collect);
+  df.add(Label, {
+    size: [50, 30],
+    anchor: ['left'],
+    offset: [2],
+    pulse: c0
+  });
+
+  df.pulse(c0, changeset().insert(data())).run();
+  const out = c0.value;
+  t.equal(out[0].opacity, 1);
+  t.equal(out[1].opacity, 0);
+  closeTo(t, out[1].x, 20);
+  closeTo(t, out[1].y, 15);
+  t.equal(out[1].align, 'center');
+  t.equal(out[1].baseline, 'middle');
+
+  t.end();
+});
+
+tape('Label avoids the loaded image of image marks', t => {
+  const image = canvas(10, 10);
+  image.getContext('2d').fillRect(0, 0, 10, 10);
+  image.url = 'a';
+
+  const item = {
+          mark: {marktype: 'image'}, bounds: new Bounds().set(5, 5, 15, 15),
+          x: 5, y: 5, width: 10, height: 10, url: 'a'
+        };
+  setLoadedImage(item, image);
+  const [fill, border] = markBitmaps(scaler(20, 20, 0), [item], [], true, false);
+
+  t.ok(fill.get(10, 10), 'fill');
+  t.ok(border.get(10, 10), 'border');
+  t.notOk(border.get(2, 2));
   t.end();
 });

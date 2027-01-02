@@ -1,7 +1,8 @@
 import {
   Aggregate, Collect, MultiExtent, MultiValues, Sieve, Values
 } from '../transforms.js';
-import {aggrField, isSignal, keyFieldRef, ref} from '../util.js';
+import {ingestDirective, keyFieldRef, ref} from '../directives.js';
+import {aggrField, isSignal} from '../util.js';
 
 import {isDiscrete, isQuantile, isValidScaleType} from 'vega-scale';
 import {
@@ -119,7 +120,7 @@ function fieldRef(data, scope) {
         coll = Collect({});
 
   if (isArray(data) && !data.some(isSignal)) {
-    coll.value = {$ingest: data};
+    coll.value = ingestDirective(data);
   } else {
     const values = isArray(data)
       ? '[' + data.map(v => isSignal(v) ? v.signal : stringValue(v)).join(',') + ']'

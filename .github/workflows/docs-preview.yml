@@ -1,0 +1,57 @@
+# Apply docs-preview to a PR targeting main to build the editor and docs.
+# docs-preview-deploy.yml publishes the artifact after checking the current PR.
+# Removing the label or closing the PR stops updates and keeps the last preview.
+name: Cloudflare docs preview
+run-name: "Docs preview for PR #${{ github.event.number }}"
+
+on:
+  pull_request:
+    branches: [main]
+    types: [labeled, synchronize, reopened]
+
+permissions: {}
+
+concurrency:
+  group: cloudflare-docs-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'docs-preview') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'docs-preview')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      DISABLE_POSTINSTALL_SCRIPT: 1
+      NOYARNPOSTINSTALL: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run build-editor-preview
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          ruby-version: '3.3'
+          working-directory: docs
+      - name: Build docs under /vega/
+        working-directory: docs
+        env:
+          JEKYLL_ENV: production
+        run: |
+          bundle install
+          bundle exec jekyll build --baseurl /vega --destination "$GITHUB_WORKSPACE/editor/dist/vega"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-preview
+          path: editor/dist
+          if-no-files-found: error
+          retention-days: 7

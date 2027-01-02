@@ -7,6 +7,8 @@ export default function(array, step, smooth, f) {
   const n = array.length,
         v = new Float64Array(n);
 
+  if (!n) return v;
+
   let i = 0, j = 1,
       a = f(array[0]),
       b = a,
@@ -52,7 +54,7 @@ function smoothing(v, thresh) {
     if (v[b] - v[b-1] < thresh) {
       d = b + ((a + c - b - b) >> 1);
       while (d < b) v[d++] = v[b];
-      while (d > b) v[d--] = v[a];
+      while (d > b) v[--d] = v[b-1];
     }
 
     // update left stack indices

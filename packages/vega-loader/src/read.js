@@ -1,15 +1,21 @@
 import {inferTypes, typeParsers} from './type.js';
 import {formats} from './formats/index.js';
 import {timeFormatDefaultLocale} from 'vega-format';
-import {error, hasOwnProperty} from 'vega-util';
+import {error, hasOwnProperty, isArray, isPrototypeOrBuiltin, isString, setProperty} from 'vega-util';
 
 export default function(data, schema, timeParser, utcParser) {
   schema = schema || {};
+
+  if (schema.type != null && !isString(schema.type)) {
+    error('Invalid data format type.');
+  }
 
   const reader = formats(schema.type || 'json');
   if (!reader) error('Unknown data format type: ' + schema.type);
 
   data = reader(data, schema);
+  // Array.prototype is an array, too
+  if (isPrototypeOrBuiltin(data)) error('Data must not be a function or prototype.');
   if (schema.parse) parse(data, schema.parse, timeParser, utcParser);
 
   if (hasOwnProperty(data, 'columns')) delete data.columns;
@@ -17,13 +23,18 @@ export default function(data, schema, timeParser, utcParser) {
 }
 
 function parse(data, types, timeParser, utcParser) {
-  if (!data.length) return; // early exit for empty data
+  if (!data.length) return; // early exit for empty data or a single object
+  if (!isArray(data)) error('Loaded data must be an array.');
 
   const locale = timeFormatDefaultLocale();
   timeParser = timeParser || locale.timeParse;
   utcParser = utcParser || locale.utcParse;
 
-  let fields = data.columns || Object.keys(data[0]),
+  for (let i = 0, n = data.length; i < n; ++i) {
+    if (isPrototypeOrBuiltin(data[i])) error('Data rows must not be functions or prototypes.');
+  }
+
+  let fields = isArray(data.columns) ? data.columns : Object.keys(data[0]),
       datum, field, i, j, n, m;
 
   if (types === 'auto') types = inferTypes(data, fields);
@@ -33,7 +44,11 @@ function parse(data, types, timeParser, utcParser) {
     const type = types[field];
     let parts, pattern;
 
-    if (type && (type.startsWith('date:') || type.startsWith('utc:'))) {
+    if (!isString(type)) {
+      error('Illegal format pattern: ' + field);
+    }
+
+    if (type.startsWith('date:') || type.startsWith('utc:')) {
       parts = type.split(/:(.+)?/, 2);  // split on first :
       pattern = parts[1];
 
@@ -46,7 +61,7 @@ function parse(data, types, timeParser, utcParser) {
       return parse(pattern);
     }
 
-    if (!typeParsers[type]) {
+    if (!hasOwnProperty(typeParsers, type)) {
       throw Error('Illegal format pattern: ' + field + ':' + type);
     }
 
@@ -57,7 +72,7 @@ function parse(data, types, timeParser, utcParser) {
     datum = data[i];
     for (j=0; j<m; ++j) {
       field = fields[j];
-      datum[field] = parsers[j](datum[field]);
+      setProperty(datum, field, parsers[j](datum[field]));
     }
   }
 }

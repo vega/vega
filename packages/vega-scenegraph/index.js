@@ -1,11 +1,22 @@
+import pkg from './package.json' with { type: 'json' };
+import {registerPackageInstance} from 'vega-util';
 import {resetSVGGradientId} from './src/Gradient.js';
 import {resetSVGClipId} from './src/util/svg/clip.js';
+
+registerPackageInstance(pkg.name, pkg.version);
 
 export {default as Bounds} from './src/Bounds.js';
 export {default as Gradient} from './src/Gradient.js';
 export {default as GroupItem} from './src/GroupItem.js';
 export {default as ResourceLoader} from './src/ResourceLoader.js';
 export {default as Item} from './src/Item.js';
+export {
+  SceneInternals,
+  copyLoadedImage,
+  setGroupContext,
+  setLoadedImage,
+  setMarkSource
+} from './src/internals.js';
 export {default as Scenegraph} from './src/Scenegraph.js';
 
 export {default as Handler} from './src/Handler.js';
@@ -36,6 +47,7 @@ export {default as pathParse} from './src/path/parse.js';
 export {default as pathRender} from './src/path/render.js';
 
 export {default as point} from './src/util/point.js';
+export {isClipFunction, registerClip} from './src/util/clip.js';
 export {domCreate, domFind, domChild, domClear} from './src/util/dom.js';
 export {markup, serializeXML} from './src/util/markup.js';
 export {

@@ -6,6 +6,7 @@ const protocol_re = /^(data:|([A-Za-z]+:)?\/\/)/;
 
 // Matches allowed URIs. From https://github.com/cure53/DOMPurify/blob/master/src/regexp.js with added file://
 const allowed_re = /^(?:(?:(?:f|ht)tps?|mailto|tel|callto|cid|xmpp|file|data):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i; // eslint-disable-line no-useless-escape
+const windows_drive_re = /^[a-z]:[/\\]/i; // windows drive letters ('C:/x', 'C:\\x') read like a scheme but are file paths
 const whitespace_re = /[\u0000-\u0020\u00A0\u1680\u180E\u2000-\u2029\u205f\u3000]/g; // eslint-disable-line no-control-regex
 
 
@@ -48,7 +49,7 @@ async function load(uri, options) {
 
   return opt.localFile
     ? this.file(url)
-    : this.http(url, options?.http);
+    : this.http(url, {...options?.http, response: options?.response});
 }
 
 /**
@@ -94,11 +95,11 @@ async function sanitize(uri, options) {
 
   if (isFile) {
     // strip file protocol
-    uri = uri.slice(fileProtocol.length);
+    uri = filePath(uri.slice(fileProtocol.length));
   } else if (uri.startsWith('//')) {
     if (options.defaultProtocol === 'file') {
       // if is file, strip protocol and set loadFile flag
-      uri = uri.slice(2);
+      uri = filePath(uri.slice(2));
       loadFile = true;
     } else {
       // if relative protocol (starts with '//'), prepend default protocol
@@ -130,6 +131,23 @@ async function sanitize(uri, options) {
 
   // return
   return result;
+}
+
+/**
+ * Mark a stripped file path as relative if it would read as a uri with a
+ * disallowed protocol. A relative path is not dereferenced as one. The
+ * allowlist test mirrors the uri entry check in sanitize. Keep the two in
+ * sync when the allowed set changes.
+ * @param {string} path - The path remaining after the file protocol was stripped.
+ * @return {string} The path, prefixed './' if it reads as a disallowed uri.
+ */
+function filePath(path) {
+  if (!path
+      || windows_drive_re.test(path)
+      || allowed_re.test(path.replace(whitespace_re, ''))) {
+    return path;
+  }
+  return './' + path;
 }
 
 /**

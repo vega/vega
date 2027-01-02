@@ -1,9 +1,7 @@
+import {Epsilon} from './util/constants.js';
 import {Transform} from 'vega-dataflow';
 import {bin} from 'vega-statistics';
 import {accessor, accessorFields, accessorName, inherits, toNumber} from 'vega-util';
-
-// epsilon bias to offset floating point error (#1737)
-const EPSILON = 1e-14;
 
 /**
  * Generates a binning function for discretizing data.
@@ -90,14 +88,18 @@ inherits(Bin, Transform, {
       stop += d;
     }
 
+    // start + n * step can round a few ulps below the extent maximum,
+    // so values within that error still go into the last bin
+    const eps = Epsilon * Math.max(Math.abs(start), Math.abs(stop));
+
     const f = function(t) {
       let v = toNumber(field(t));
       return v == null ? null
         : v < start ? -Infinity
-        : v > stop ? +Infinity
+        : v > stop + eps ? +Infinity
         : (
             v = Math.max(start, Math.min(v, stop - step)),
-            start + step * Math.floor(EPSILON + (v - start) / step)
+            start + step * Math.floor(Epsilon + (v - start) / step)
           );
     };
 

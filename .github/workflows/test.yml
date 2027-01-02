@@ -5,42 +5,193 @@ on:
     branches:
       - main
   pull_request:
+  workflow_call:
+    inputs:
+      node_versions:
+        type: string
+        required: true
+    secrets:
+      DD_API_KEY:
+        required: false
 
 permissions:
   contents: read
 
+# Cancel superseded pull request runs, but give pushes to main and calls from
+# test-compat.yml a unique group instead because sharing the caller's group
+# would deadlock
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && !inputs.node_versions && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && !inputs.node_versions }}
+
 jobs:
+  verify-actions-lock:
+    if: ${{ github.event_name == 'pull_request' && !inputs.node_versions }}
+    name: Verify GitHub Actions lockfile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the lockfile
+        run: |
+          gh extension install github/gh-actions-lock --pin v0.5.1
+          gh actions-lock --verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   test:
     runs-on: ubuntu-latest
 
     strategy:
       matrix:
-        node: [22, 23, 24]
+        node: ${{ fromJSON(inputs.node_versions || (github.event_name == 'pull_request' && '[22]' || '[22,24,26]')) }}
 
     name: Node ${{ matrix.node }}
 
+    env:
+      # Track coverage from main while keeping pull request checks fast.
+      COLLECT_COVERAGE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.node == 22 }}
+
     steps:
-      - uses: actions/checkout@v7
-
-      - name: Ensure apt-get is updated
-        run: sudo apt-get update
-
-      - name: Install xmllint
-        run: sudo apt-get install -y libxml2-utils
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: ${{ startsWith(github.head_ref, 'release-v') && '0' || '1' }}
 
       - name: Setup Node ${{ matrix.node }}
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
+          cache: npm
 
       - name: Install Node dependencies
-        run: npm ci
+        env:
+          DISABLE_POSTINSTALL_SCRIPT: 1
+        run: npm ci --prefer-offline
+
+      - name: Test release and CI scripts
+        run: node --test scripts/release/release.test.js scripts/bundle-size.test.js scripts/docs-preview.test.js scripts/workspace-graph.test.js scripts/workspaces.test.js
+
+      - name: Check release versions
+        if: startsWith(github.head_ref, 'release-v')
+        run: npm run release:check -- --expected "${GITHUB_HEAD_REF#release-v}"
+
+      - name: Build packages
+        run: node scripts/workspaces.js run build
+
+      - name: Measure bundle size
+        if: ${{ !inputs.node_versions && matrix.node == 22 }}
+        id: bundle-size
+        run: npm run size -- --summary --measures-file "$RUNNER_TEMP/bundle-size-measures.json"
 
       - name: Run tests
-        run: npm run test:no-lint
+        # Use the build above in place of package pretest builds. The vega-schema
+        # test script only builds the schema, and typings still need their pretest hook.
+        run: |
+          if [[ "$COLLECT_COVERAGE" == 'true' ]]; then
+            npx c8 npm run test:built
+          else
+            npm run test:built
+          fi
+        env:
+          # Write a JUnit XML report per package for Datadog Test Optimization.
+          TAPE_JUNIT_DIR: ${{ runner.temp }}/junit
+          NODE_OPTIONS: --import=${{ github.workspace }}/scripts/tape-junit-reporter.js
 
+      # Tests regenerate tracked files (for example, the vega-typings spec fixtures).
+      # Fail if they drift so that releases, which require a clean tree, don't break.
+      - name: Check for uncommitted generated files
+        shell: bash
+        run: |
+          if [ -n "$(git status --porcelain --untracked-files=all)" ]; then
+            echo "::error::Running the tests changed tracked files or created untracked files. If packages/vega/test/specs-valid changed, run 'npm run build-tests' in packages/vega-typings and commit the result (the pre-commit hook does this automatically when hooks are installed). Otherwise, run 'npm test' locally and commit any regenerated files."
+            git status --short --untracked-files=all
+            git --no-pager diff --stat
+            exit 1
+          fi
+
+      - name: Upload test results to Datadog
+        if: ${{ !cancelled() }}
+        # Upload problems are reported on this step but never fail the test job.
+        continue-on-error: true
+        shell: bash
+        run: |
+          if [ -z "$DD_API_KEY" ]; then
+            echo "::notice::Datadog upload skipped: DD_API_KEY is unavailable (for example, on fork pull requests)."
+            exit 0
+          fi
+          if ! compgen -G "$TAPE_JUNIT_DIR/*.xml" > /dev/null; then
+            echo "::error::Datadog upload failed: no JUnit reports were found in $TAPE_JUNIT_DIR."
+            exit 1
+          fi
+          npm install -g @datadog/datadog-ci@6.0.0
+          datadog-ci junit upload --service vega \
+            --tags runtime.name:node --tags "runtime.version:$(node --version)" \
+            "$TAPE_JUNIT_DIR"
+        env:
+          TAPE_JUNIT_DIR: ${{ runner.temp }}/junit
+          DD_API_KEY: ${{ secrets.DD_API_KEY }}
+          DD_SITE: datadoghq.com
+          DD_ENV: ci
+
+      - name: Upload code coverage to Datadog
+        if: ${{ env.COLLECT_COVERAGE == 'true' }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          if [ -z "$DD_API_KEY" ]; then
+            echo "::notice::Datadog coverage upload skipped: DD_API_KEY is unavailable."
+            exit 0
+          fi
+          if [ ! -s coverage/lcov.info ]; then
+            echo "::error::Datadog coverage upload failed: coverage/lcov.info was not found."
+            exit 1
+          fi
+          command -v datadog-ci > /dev/null || npm install -g @datadog/datadog-ci@6.0.0
+          datadog-ci coverage upload coverage/lcov.info
+        env:
+          DD_API_KEY: ${{ secrets.DD_API_KEY }}
+          DD_SITE: datadoghq.com
+
+      - name: Report bundle size to Datadog
+        if: ${{ !cancelled() && steps.bundle-size.outcome == 'success' }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          if [ -z "$DD_API_KEY" ]; then
+            echo "::notice::Datadog bundle size report skipped: DD_API_KEY is unavailable (for example, on fork pull requests)."
+            exit 0
+          fi
+          command -v datadog-ci > /dev/null || npm install -g @datadog/datadog-ci@6.0.0
+          datadog-ci measure --level job --measures-file "$RUNNER_TEMP/bundle-size-measures.json"
+        env:
+          DD_API_KEY: ${{ secrets.DD_API_KEY }}
+          DD_SITE: datadoghq.com
+          DD_GITHUB_JOB_NAME: Measure bundle size
+
+      - name: Check release bundles and schema
+        if: startsWith(github.head_ref, 'release-v')
+        run: npm run docsbuild -- --check
+
+      # Check public entry points and TypeScript resolution from packed typings.
+      - name: Check package contents
+        run: node scripts/publish.js --check-pack
+
+      # Compat runs skip these because results don't depend on the Node version
       - name: Run typecheck
+        if: ${{ !inputs.node_versions }}
         run: npm run typecheck
 
+      - name: Cache ESLint results
+        if: ${{ !inputs.node_versions }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/.eslintcache
+          # Save per commit and restore the latest compatible cache.
+          key: eslint-${{ runner.os }}-${{ matrix.node }}-${{ hashFiles('eslint.config.js', 'package.json', 'package-lock.json') }}-${{ github.sha }}
+          restore-keys: eslint-${{ runner.os }}-${{ matrix.node }}-${{ hashFiles('eslint.config.js', 'package.json', 'package-lock.json') }}-
+
       - name: Lint
-        run: npm run lint
+        if: ${{ !inputs.node_versions }}
+        run: npm run lint -- --cache-location "$RUNNER_TEMP/.eslintcache"

@@ -1,6 +1,6 @@
 import {Transform, ingest} from 'vega-dataflow';
 import {tickCount, tickFormat, tickValues, validTicks} from 'vega-scale';
-import {inherits} from 'vega-util';
+import {error, inherits, isArray} from 'vega-util';
 
 /**
  * Generates axis ticks for visualizing a spatial scale.
@@ -26,6 +26,10 @@ inherits(AxisTicks, Transform, {
   transform(_, pulse) {
     if (this.value && !_.modified()) {
       return pulse.StopPropagation;
+    }
+
+    if (_.values != null && !isArray(_.values)) {
+      error('Axis values must be an array.');
     }
 
     var locale = pulse.dataflow.locale(),

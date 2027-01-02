@@ -6,9 +6,31 @@
 
 **Vega** is a *visualization grammar*, a declarative format for creating, saving, and sharing interactive visualization designs. With Vega you can describe data visualizations in a JSON format, and generate interactive views using HTML5 Canvas or SVG.
 
-For [documentation](https://vega.github.io/vega/docs/), [tutorials](https://vega.github.io/vega/tutorials/), and [examples](https://vega.github.io/vega/examples/), see the [Vega website](https://vega.github.io/vega). For a description of changes between Vega 2 and later versions, please refer to the [Vega Porting Guide](https://vega.github.io/vega/docs/porting-guide/).
+For [documentation](https://vega.github.io/vega/docs/), [tutorials](https://vega.github.io/vega/tutorials/), and [examples](https://vega.github.io/vega/examples/), see the [Vega website](https://vega.github.io/vega).
 
 Try using Vega in the online [Vega Editor](https://vega.github.io/editor/#/examples/vega/bar-chart).
+
+## Install
+
+Import Vega from a CDN in a browser:
+
+```html
+<script type="module">
+  import * as vega from 'https://cdn.jsdelivr.net/npm/vega@6/+esm';
+</script>
+```
+
+Or install it with npm:
+
+```sh
+npm install vega
+```
+
+```js
+import * as vega from 'vega';
+```
+
+For more ways to use Vega, see the [usage guide](https://vega.github.io/vega/usage/).
 
 ## Contributions, Development, and Support
 

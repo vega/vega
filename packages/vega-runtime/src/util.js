@@ -1,4 +1,4 @@
-import {toSet} from 'vega-util';
+import {isArray, toSet} from 'vega-util';
 
 const Skip = toSet(['rule']),
       Swap = toSet(['group', 'image', 'rect']);
@@ -51,4 +51,15 @@ export function isOperator(type) {
 
 export function isCollect(type) {
   return canonicalType(type) === 'collect';
+}
+
+// Avoids sharing mutable literals across Views or subflows created from the same spec.
+export function cloneLiteral(v) {
+  if (!v || typeof v !== 'object') return v;
+  if (isArray(v)) return v.slice();
+  const proto = Object.getPrototypeOf(v);
+  if (proto === null) return Object.assign(Object.create(null), v);
+  // plain objects, including cross-realm
+  if (proto === Object.prototype || Object.getPrototypeOf(proto) === null) return {...v};
+  return v;
 }

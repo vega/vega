@@ -8,10 +8,14 @@
 /packages/*/build
 /packages/*/LICENSE
 
+# Lint
+/.cache/eslint/
+
 # Docs
 .sass-cache
 .jekyll-metadata
 /build
+/coverage
 /docs/_site
 /docs/Gemfile.lock
 /docs/.bundle/
