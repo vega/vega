@@ -1,0 +1,6 @@
+[
+  {"marks": [{"type": "symbol", "zindex": null}]},
+  {"marks": [{"type": "symbol", "zindex": false}]},
+  {"marks": [{"type": "symbol", "zindex": "1"}]},
+  {"marks": [{"type": "symbol", "zindex": {}}]}
+]
