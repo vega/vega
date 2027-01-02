@@ -117,20 +117,41 @@ h6 {
   color: #777;
   font-size: 1.1em;
 }
-.anchor {
+.page-content :is(h2, h3, h4, h5, h6):has(> .heading-link) {
+  --permalink-width: 20px;
+  padding-inline-start: var(--permalink-width);
+}
+.heading-link {
   display: inline-block;
-  margin-left: -22px;
-  width: 22px;
-  color: black;
-  outline: 0;
+  width: var(--permalink-width);
+  margin-inline-start: calc(-1 * var(--permalink-width));
+  outline-offset: -2px;
 }
-h2 .octicon-link, h3 .octicon-link, h4 .octicon-link, h5 .octicon-link, h6 .octicon-link {
-  color: #000;
-  vertical-align: middle;
-  visibility: hidden;
+.heading-link::before {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  vertical-align: baseline;
+  background-color: currentColor;
+  mask: url("heading-link.svg") center / contain no-repeat;
+  opacity: 0;
 }
-h2:hover .anchor .octicon-link, h3:hover .anchor .octicon-link, h4:hover .anchor .octicon-link, h5:hover .anchor .octicon-link, h6:hover .anchor .octicon-link {
-  visibility: visible;
+:is(h2, h3, h4, h5, h6):hover > .heading-link::before,
+.heading-link:focus-visible::before {
+  opacity: 1;
+}
+
+@media (hover: none), (forced-colors: active) {
+  .heading-link::before {
+    opacity: 1;
+  }
+}
+@media (forced-colors: active) {
+  .heading-link::before {
+    forced-color-adjust: none;
+    background-color: LinkText;
+  }
 }
 
 /* Code */
