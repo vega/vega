@@ -23,6 +23,7 @@ All Vega packages, by category:
   - [vega-hierarchy](/packages/vega-hierarchy): Dataflow transforms for generation and layout of hierarchical data.
   - [vega-label](/packages/vega-label): Dataflow transform for text label layout.
   - [vega-regression](/packages/vega-regression): Dataflow transforms for fitting regression models.
+  - [vega-sankey](/packages/vega-sankey): Dataflow transforms for Sankey diagram layout.
   - [vega-transforms](/packages/vega-transforms): Dataflow transforms for data processing, including binning, filtering, and aggregation.
   - [vega-view-transforms](/packages/vega-view-transforms): Dataflow transforms for view-related operations, including scenegraph binding and bounds calculation.
   - [vega-voronoi](/packages/vega-voronoi): Dataflow transform for computing Voronoi diagrams.
