@@ -46,6 +46,7 @@ interface EventStream {
   throttle?: number;
   /** Debounce interval in milliseconds. */
   debounce?: number;
+  /** The start and end streams that bound when this event is captured. */
   between?: Between;
 }
 
