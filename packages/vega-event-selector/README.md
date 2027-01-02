@@ -6,6 +6,6 @@ Exports the following method:
 
 <a name="parseSelector" href="#parseSelector">#</a>
 vega.<b>parseSelector</b>(<i>selector</i>[, <i>source</i>, <i>marks</i>])
-[<>](https://github.com/vega/vega/blob/master/packages/vega-event-selector/src/event-selector.js "Source")
+[<>](https://github.com/vega/vega/blob/main/packages/vega-event-selector/src/vega-event-selector.ts "Source")
 
-Takes an [event _selector_ string](https://vega.github.io/vega/docs/event-streams/#selector) as input and returns a parsed [event stream object](https://vega.github.io/vega/docs/event-streams/#object) definition. The optional _source_ argument takes a string indicating the source value to use by default (normally `"view"`). The optional _marks_ argument takes an object whose keys will be treated as the legal mark types, so long as the corresponding values are truthy. For more, see the [Vega Event Stream documentation](https://vega.github.io/vega/docs/event-streams).
+Takes an [event _selector_ string](https://vega.github.io/vega/docs/event-streams/#selector) as input and returns an array of parsed [event stream objects](https://vega.github.io/vega/docs/event-streams/#object). The optional _source_ argument takes a string indicating the source value to use by default (normally `"view"`). The optional _marks_ argument takes an object whose keys will be treated as the legal mark types, so long as the corresponding values are truthy. For more, see the [Vega Event Stream documentation](https://vega.github.io/vega/docs/event-streams).

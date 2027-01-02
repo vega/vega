@@ -1,5 +1,5 @@
 import tape from 'tape';
-import * as vega from '../index.js';
+import * as vega from 'vega-event-selector';
 
 tape('Parser parses event parseSelector strings', t => {
   let events;
@@ -185,6 +185,19 @@ tape('Parser allows configurable source', t => {
     type: 'mousedown',
     marktype: 'rect'
   });
+  t.end();
+});
+
+tape('Parser accepts custom event names and mark maps', t => {
+  const events = vega.parseSelector('widget:activate, rect:activate, panel:activate', 'custom', {
+    widget: {label: 'Widget'},
+    panel: false
+  });
+  t.deepEqual(events, [
+    {source: 'custom', type: 'activate', marktype: 'widget'},
+    {source: 'rect', type: 'activate'},
+    {source: 'panel', type: 'activate'}
+  ]);
   t.end();
 });
 

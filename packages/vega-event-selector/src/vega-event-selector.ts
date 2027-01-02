@@ -24,24 +24,72 @@ const VIEW    = 'view',
         trail: 1
       };
 
-let DEFAULT_SOURCE,
-    MARKS;
+/** The start and end streams, in that order. */
+type Between = [SelectorStream, SelectorStream];
+type StreamWithBetween = SelectorStream & {between: Between};
+
+/** An event stream parsed from a selector. */
+interface EventStream {
+  /** Explicit source or the default supplied to the parser. */
+  source: string;
+  /** Event name with a trailing `!` removed. */
+  type: string;
+  /** Mark name from an `@name:` prefix. */
+  markname?: string;
+  /** Mark type recognized by the mark map. */
+  marktype?: string;
+  /** Set to `true` by a trailing `!` on the event name. */
+  consume?: true;
+  /** Filter expressions in selector order. */
+  filter?: string[];
+  /** Throttle interval in milliseconds. */
+  throttle?: number;
+  /** Debounce interval in milliseconds. */
+  debounce?: number;
+  /** Start and end streams for capturing events. */
+  between?: Between;
+}
+
+/** A nested between selector, such as `[a, b] > [c, d] > e`. */
+interface BetweenStream {
+  between: Between;
+  stream: StreamWithBetween;
+}
+
+/**
+ * A parsed event stream or nested between selector.
+ * Use `'stream' in result` to distinguish a nested selector.
+ */
+export type SelectorStream = EventStream | BetweenStream;
+
+let DEFAULT_SOURCE: string,
+    MARKS: object;
 
 /**
  * Parse an event selector string.
- * Returns an array of event stream definitions.
+ *
+ * @param selector - A selector or a comma-separated list of selectors.
+ * @param source - Default event source. Defaults to `view`.
+ * @param marks - Replaces the built-in mark map. Keys with truthy values are mark types.
+ * @returns An array of event streams in selector order.
  */
-export default function(selector, source, marks) {
+function eventSelector(
+  selector: string,
+  source?: string | null,
+  marks?: object | null
+): SelectorStream[] {
   DEFAULT_SOURCE = source || VIEW;
   MARKS = marks || DEFAULT_MARKS;
   return parseMerge(selector.trim()).map(parseSelector);
 }
 
-function isMarkType(type) {
-  return MARKS[type];
+export { eventSelector as parseSelector };
+
+function isMarkType(type: string) {
+  return (MARKS as Record<string, unknown>)[type];
 }
 
-function find(s, i, endChar, pushChar, popChar) {
+function find(s: string, i: number, endChar: string, pushChar?: string, popChar?: string) {
   const n = s.length;
   let count = 0, c;
 
@@ -54,7 +102,7 @@ function find(s, i, endChar, pushChar, popChar) {
   return i;
 }
 
-function parseMerge(s) {
+function parseMerge(s: string) {
   const output = [],
         n = s.length;
   let start = 0, i = 0;
@@ -71,22 +119,21 @@ function parseMerge(s) {
   return output;
 }
 
-function parseSelector(s) {
+function parseSelector(s: string): SelectorStream {
   return s[0] === '['
     ? parseBetween(s)
     : parseStream(s);
 }
 
-function parseBetween(s) {
+function parseBetween(s: string): SelectorStream {
   const n = s.length;
-  let i = 1, b;
+  const i = find(s, 1, RBRACK, LBRACK, RBRACK);
 
-  i = find(s, i, RBRACK, LBRACK, RBRACK);
   if (i === n) {
     throw 'Empty between selector: ' + s;
   }
 
-  b = parseMerge(s.substring(1, i));
+  const b = parseMerge(s.substring(1, i));
   if (b.length !== 2) {
     throw 'Between selector must have two elements: ' + s;
   }
@@ -96,31 +143,29 @@ function parseBetween(s) {
     throw 'Expected \'>\' after between selector: ' + s;
   }
 
-  b = b.map(parseSelector);
-
+  const between = b.map(parseSelector) as Between;
   const stream = parseSelector(s.slice(1).trim());
   if (stream.between) {
     return {
-      between: b,
-      stream: stream
+      between,
+      stream: stream as StreamWithBetween
     };
-  } else {
-    stream.between = b;
   }
 
+  stream.between = between;
   return stream;
 }
 
-function parseStream(s) {
-  const stream = {source: DEFAULT_SOURCE},
-        source = [];
+function parseStream(s: string): EventStream {
+  const stream: {source: string} & Partial<EventStream> = {source: DEFAULT_SOURCE},
+        source: string[] = [];
 
   let throttle = [0, 0],
       markname = 0,
       start = 0,
       n = s.length,
       i = 0, j,
-      filter;
+      filter: string[] | undefined;
 
   // extract throttle from end
   if (s[n-1] === RBRACE) {
@@ -158,15 +203,15 @@ function parseStream(s) {
     filter = [];
     start = ++i;
     if (start === n) throw 'Unmatched left bracket: ' + s;
-  }
 
-  // extract filters
-  while (i < n) {
-    i = find(s, i, RBRACK);
-    if (i === n) throw 'Unmatched left bracket: ' + s;
-    filter.push(s.substring(start, i).trim());
-    if (i < n-1 && s[++i] !== LBRACK) throw 'Expected left bracket: ' + s;
-    start = ++i;
+    // extract filters
+    while (i < n) {
+      i = find(s, i, RBRACK);
+      if (i === n) throw 'Unmatched left bracket: ' + s;
+      filter.push(s.substring(start, i).trim());
+      if (i < n-1 && s[++i] !== LBRACK) throw 'Expected left bracket: ' + s;
+      start = ++i;
+    }
   }
 
   // marshall event stream specification
@@ -194,10 +239,10 @@ function parseStream(s) {
   if (throttle[0]) stream.throttle = throttle[0];
   if (throttle[1]) stream.debounce = throttle[1];
 
-  return stream;
+  return stream as EventStream;
 }
 
-function parseThrottle(s) {
+function parseThrottle(s: string) {
   const a = s.split(COMMA);
   if (!s.length || a.length > 2) throw s;
   return a.map(_ => {
