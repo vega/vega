@@ -30,15 +30,15 @@ type StreamWithBetween = SelectorStream & {between: Between};
 
 /** A parsed event with an optional `between` pair. */
 interface EventStream {
-  /** The explicit or default event source. Custom names are allowed. */
+  /** The source named in the selector, or the default source if omitted. */
   source: string;
-  /** The event name without the trailing `!`, if present. Custom names are allowed. */
+  /** The parsed event name with the trailing `!` modifier removed, if present. */
   type: string;
   /** The mark name from an `@name:` prefix. */
   markname?: string;
   /** The mark type from a prefix recognized by the mark map. */
   marktype?: string;
-  /** Present when the event type ends in `!`. */
+  /** Set to `true` by a trailing `!` on the event name. */
   consume?: true;
   /** Filter expressions in selector order. */
   filter?: string[];
