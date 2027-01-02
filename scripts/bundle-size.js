@@ -13,8 +13,10 @@ const bundles = [
 const buildCommand = 'npx lerna run build --scope vega --include-dependencies';
 const format = bytes => `${bytes.toLocaleString('en-US')} B`;
 const formatDelta = delta => `${delta > 0 ? '+' : ''}${format(delta)}`;
-const highlightBytes = 1024;
-const highlightSize = `${highlightBytes / 1024} KiB`;
+// Require relative growth or savings plus a byte floor to keep small changes quiet.
+const highlightBytes = 2 * 1024;
+const highlightPercent = 1;
+const highlightSize = `${highlightPercent}% and ${highlightBytes / 1024} KiB`;
 
 function readBaseline(file, measurements) {
   try {
@@ -32,7 +34,9 @@ function comparisonSummary(measurements, baseline) {
     const base = baseline[measurement.key];
     return {...measurement, base, delta: measurement.bytes - base};
   });
-  const highlighted = changes.filter(({delta}) => Math.abs(delta) >= highlightBytes);
+  const highlighted = changes.filter(({base, delta}) =>
+    Math.abs(delta) >= Math.max(highlightBytes, base * highlightPercent / 100)
+  );
   const summary = [];
 
   if (highlighted.length) {
@@ -59,7 +63,7 @@ function comparisonSummary(measurements, baseline) {
       '```'
     );
   } else {
-    summary.push(`All bundle size changes are below ${highlightSize}.`);
+    summary.push(`No bundle size change meets both chart thresholds of ${highlightSize}.`);
   }
 
   return summary.concat(
